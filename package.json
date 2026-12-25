@@ -1,7 +1,7 @@
 {
   "name": "embra",
   "version": "0.0.0",
-  "description": "A reactive foundation for UI, state, and beyond.",
+  "description": "Fine-grained reactive runtime with explicit lifecycle scopes, DOM views, and React bindings.",
   "homepage": "https://github.com/embrajs/embra#readme",
   "bugs": {
     "url": "https://github.com/embrajs/embra/issues"
@@ -10,15 +10,109 @@
     "type": "git",
     "url": "git+https://github.com/embrajs/embra.git"
   },
-  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "development": "./dist/index.dev.mjs",
+      "default": "./dist/index.mjs"
+    },
+    "./dom": {
+      "types": "./dist/dom.d.mts",
+      "development": "./dist/dom.dev.mjs",
+      "default": "./dist/dom.mjs"
+    },
+    "./react": {
+      "types": "./dist/react.d.mts",
+      "development": "./dist/react.dev.mjs",
+      "default": "./dist/react.mjs"
+    },
+    "./debug": {
+      "types": "./dist/debug.d.mts",
+      "development": "./dist/debug.dev.mjs",
+      "default": "./dist/debug.mjs"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "src",
+    "dist",
+    "skills",
+    "llms.txt"
+  ],
+  "scripts": {
+    "prepublishOnly": "npm run build",
+    "lint": "biome check",
+    "lint:fix": "biome check --write",
+    "lint:ci": "biome ci",
+    "ts-check": "tsc --noEmit",
+    "ts-watch": "tsc --noEmit -w",
+    "docs": "typedoc --options typedoc.json && biome format --write --config-path=biome.docs.json docs && export-size-svg && node scripts/gen-llms.ts docs/llms.txt",
+    "test": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:ci": "vitest run --coverage --coverage.reportsDirectory='./docs/coverage'",
+    "test:artifacts": "node --test test/artifacts/dist.test.mts && tsc -p test/artifacts/tsconfig.json && tsc -p test/artifacts/tsconfig.node.json",
+    "build": "node scripts/build.ts && node scripts/gen-llms.ts llms.txt",
+    "build:min": "MINIFY=true node scripts/build.ts && echo '' && gzip-size dist/index.mjs && gzip-size dist/dom.mjs && gzip-size dist/react.mjs",
+    "check": "npm run lint:fix && npm run ts-check && npm run test:coverage && npm run build && npm run test:artifacts",
+    "release": "commit-and-tag-version"
+  },
+  "keywords": [
+    "embra",
+    "reactivity",
+    "signals",
+    "disposable",
+    "scope",
+    "lifecycle",
+    "dom",
+    "react",
+    "fine-grained",
+    "ui",
+    "ai-agents"
+  ],
   "author": {
     "name": "CRIMX",
     "email": "straybugs@gmail.com",
     "url": "https://github.com/crimx/"
   },
-  "type": "module",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "maintainers": [
+    {
+      "name": "CRIMX",
+      "email": "straybugs@gmail.com",
+      "url": "https://github.com/crimx/"
+    }
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@embra/esbuild-plugin-prune-branches": "^0.1.0",
+    "@hyrious/dts": "^0.3.9",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@wopjs/gzip-size": "^0.1.5",
+    "commit-and-tag-version": "^13.5.0",
+    "esbuild": "^0.28.2",
+    "export-size-svg": "^0.1.1",
+    "jsdom": "^31.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typedoc": "^0.28.20",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^5.1.0"
+  },
+  "peerDependencies": {
+    "@types/react": ">=18.0.0",
+    "react": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@types/react": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
   }
 }

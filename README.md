@@ -1,5 +1,269 @@
-# 🔥 Embra — born from ember, built to embrace.
+<div align="center">
 
-A reactive foundation for UI, state, and beyond.
+<img width="128" src="https://raw.githubusercontent.com/embrajs/embra/main/assets/logo.svg" alt="embra">
 
-🚧 WIP
+# embra
+
+Fine-grained reactive runtime with explicit lifecycle scopes, native DOM views, and React bindings.
+
+[![Docs](https://img.shields.io/badge/Docs-read-%23fdf9f5)](https://embrajs.github.io/embra)
+[![Build Status](https://github.com/embrajs/embra/actions/workflows/build.yml/badge.svg)](https://github.com/embrajs/embra/actions/workflows/build.yml)
+[![npm-version](https://img.shields.io/npm/v/embra.svg)](https://www.npmjs.com/package/embra)
+[![Coverage Status](https://embrajs.github.io/embra/coverage-badges/embra.svg)](https://embrajs.github.io/embra/coverage/)
+
+</div>
+
+## Features
+
+- **Explicit lifecycle scopes everywhere**: Group timers, event listeners, subscriptions, signals, and child views into composable scopes with deterministic LIFO teardown and built-in `AbortSignal` support.
+- **Fine-grained reactivity without proxy magic**: State boundaries stay visible in plain TypeScript through read-only and writable signals, lazy static or dynamic derivations, and reactive collections—never hidden behind `Proxy` traps.
+- **Native DOM views with zero virtual DOM**: Build real HTML and SVG trees with scoped bindings, stable branches, and keyed list reconciliation directly on browser primitives, or enhance existing SSR and Web Component DOM incrementally.
+- **Zero-cost ownership boundaries**: Separate resource creators from consumers at the type level without runtime wrapper objects, while automatically detaching early-disposed effects and timers from parent scopes.
+- **Full-stack core with optional React bridge**: Run the exact same state and lifecycle layer across Node, Workers, Electron, and browsers, and subscribe from React components when needed.
+- **Deterministic debugging and leak detection**: Inspect scope trees and reactive dependency graphs, record plain-text timelines, and catch undisposed scopes or dangling effects in tests with zero production overhead.
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img width="48" src="https://raw.githubusercontent.com/embrajs/embra/main/assets/disposable.svg" alt="Scopes"><br>
+      <strong>Scopes</strong><br>
+      <sub>Explicit LIFO cleanup, AbortSignal, and zero-closure detachment</sub>
+    </td>
+    <td align="center" width="33%">
+      <img
+        width="48"
+        src="https://raw.githubusercontent.com/embrajs/embra/main/assets/reactivity.svg"
+        alt="Reactivity"
+      ><br>
+      <strong>Reactivity</strong><br>
+      <sub>Lazy signals, static/dynamic derivations, and reactive collections</sub>
+    </td>
+    <td align="center" width="33%">
+      <img width="48" src="https://raw.githubusercontent.com/embrajs/embra/main/assets/dom.svg" alt="Native DOM"><br>
+      <strong>Native DOM</strong><br>
+      <sub>Scoped views, keyed control flow, and incremental DOM bindings</sub>
+    </td>
+  </tr>
+</table>
+
+![export size](https://embrajs.github.io/embra/assets/export-size.svg)
+
+## Install
+
+```sh
+npm add embra
+```
+
+| Entry Point   | Purpose                                                                                                                                                                                                                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `embra`       | Runtime-agnostic core: scopes (`scope`, `scopeOne`, `scopeSet`, `scopeMap`, `AbstractScope`, `detachable`, `timeout`, `interval`, `dispose`) and reactivity (`writable`, `derived`, `computed`, `withSetter`, `watch`, `until`, `batch`, `flush`, `untrack`, `reactiveList`, `reactiveMap`, `reactiveSet`)                           |
+| `embra/dom`   | Native DOM views (`view`, `viewScope`, `cls`, `when`, `match`, `each`, `mount`, `isView`), bindings (`bindText`, `bindProp`, `bindAttr`, `bindStyle`, `bindClassToggle`, `bindValue`, `bindChecked`), events/observers (`listen`, `trackFocus`, `trackSize`, `trackPointerDrag`, `trackDragOver`), and static builders (`el`, `svg`) |
+| `embra/react` | React hooks (`useWritable`, `useDerived`, `useDerivedValue`, `useComputed`, `useComputedValue`, `useValue`, `useWatch`) and `<Reactive>` (`react >= 18` optional peer)                                                                                                                                                               |
+| `embra/debug` | Unified scope & reactive graph inspection (`inspect`, `formatTree`), leak tracking (`trackLeaks`, `createLeakTracker`), and live tracing (`getNodes`, `getNodeId`, `getDependencyTree`, `getObserverTree`, `spy`, `trace`, `untrace`, `record`, `customFormatter`)                                                                   |
+
+### For AI Agents
+
+- Install the Agent Skill:
+
+  ```sh
+  npx skills add embrajs/embra
+  ```
+
+- Or read the plain-text index [llms.txt](https://embrajs.github.io/embra/llms.txt) (also bundled at `node_modules/embra/llms.txt` alongside `skills/embra/references/`).
+
+## Usage
+
+### Quick Start
+
+```ts
+import { derived, writable } from "embra";
+import { cls, mount, view } from "embra/dom";
+
+function Counter() {
+  return view((s) => {
+    const count$ = s.use(writable(0));
+    const full$ = derived(count$, (n) => n >= 10);
+
+    return s.h(
+      "div",
+      { className: cls("counter", { full: full$ }) },
+      s.h("span", "Count: ", count$),
+      s.h(
+        "button",
+        {
+          disabled: full$,
+          on: { click: () => count$.update((n) => n + 1) },
+        },
+        "+1",
+      ),
+    );
+  });
+}
+
+const unmount = mount(document.body, Counter());
+// Call unmount() to remove DOM and dispose every signal and listener.
+```
+
+### Scopes & Reactivity (`embra`)
+
+State and business logic import only from `"embra"`—portable across browsers, Node, and Workers with zero DOM coupling:
+
+```ts
+import { batch, computed, derived, scope, timeout, watch, writable } from "embra";
+
+const s = scope();
+const first$ = s.use(writable("Ada"));
+const last$ = s.use(writable("Lovelace"));
+const formal$ = s.use(writable(true));
+
+// Prefer derived() for fixed dependencies; computed() for conditional/dynamic reads
+const full$ = derived([first$, last$], (f, l) => `${f} ${l}`);
+const greeting$ = computed(() => `Hello, ${formal$.value ? full$.value : first$.value}!`);
+
+// Effects and timers detach from `s` automatically if cancelled or completed early
+s.use(
+  watch(() => {
+    console.log(greeting$.value);
+  }),
+);
+s.use(timeout(() => formal$.set(false), 1000));
+
+batch(() => {
+  first$.set("Grace");
+  last$.set("Hopper");
+});
+
+// Disposes all managed signals, watchers, and pending timers in LIFO order
+s.dispose();
+```
+
+Four scope primitives cover every lifecycle pattern:
+
+- `scope()`: ordered LIFO stack (plus `AbstractScope` for custom domain scopes).
+- `scopeOne()`: single replaceable slot (disposes previous resource before storing the next).
+- `scopeMap<K>()`: keyed refreshable map (disposes previous entry when a key is replaced).
+- `scopeSet()`: deduplicated set supporting targeted `remove(item)` and `flush(item)`.
+
+Every scope accepts cleanup functions `() => void`, `{ dispose() }`, TC39 `{ [Symbol.dispose]() }` objects, and raw values via `adopt(value, cleanup)`. `watch()` and `source.subscribe()` participate in zero-closure reverse detachment so early disposal or `this.dispose()` immediately removes them from containing scopes.
+
+### Native DOM Views & Control Flow (`embra/dom`)
+
+Inside `view((s) => ...)`, use `s.h` for scoped HTML elements and child `View` adoption, and `when` / `match` / `each` for fine-grained control flow:
+
+```ts
+import { derived, writable } from "embra";
+import { bindValue, each, match, mount, view, when } from "embra/dom";
+
+type Status = { state: "loading" } | { state: "ready"; items: { id: number; title: string }[] };
+
+function TaskApp() {
+  return view((s) => {
+    const query$ = s.use(writable(""));
+    const status$ = s.use(writable<Status>({ state: "ready", items: [{ id: 1, title: "Ship embra" }] }));
+
+    return s.h(
+      "main",
+      s.h("input", {
+        type: "search",
+        placeholder: "Filter…",
+        setup: (node, owner) => owner.use(bindValue(node, query$)),
+      }),
+      s.h(
+        match(status$, "state", {
+          loading: (b) => b.h("p", "Loading…"),
+          ready: (b, data$) =>
+            b.h(
+              "ul",
+              b.h(
+                each(
+                  derived(data$, (d) => d.items),
+                  (item) => item.id,
+                  (row, item$) =>
+                    row.h(
+                      "li",
+                      derived(item$, (i) => i.title),
+                    ),
+                ),
+              ),
+            ),
+        }),
+      ),
+      s.h(
+        when(
+          derived(query$, (q) => q || null),
+          (b, q$) => b.h("p", "Filtering: ", q$),
+        ),
+      ),
+    );
+  });
+}
+
+const unmount = mount(document.body, TaskApp());
+```
+
+For existing DOM (SSR, Astro, `<template>`, Web Components), attach `bindText`, `bindProp`, `bindAttr`, `bindStyle`, `bindClassToggle`, `bindValue`, `bindChecked`, `listen`, and `track*` directly, or build static HTML/SVG trees with `el` and `svg`.
+
+### React Integration (`embra/react`)
+
+Share `"embra"` stores with React components using `useValue`, `useDerived`, `useComputed`, `useWatch`, or isolated `<Reactive>` boundaries:
+
+```tsx
+import { writable } from "embra";
+import { Reactive, useValue } from "embra/react";
+
+const count$ = writable(0);
+
+function Counter() {
+  const count = useValue(count$);
+  return <button onClick={() => count$.set(count + 1)}>{count}</button>;
+}
+
+function IsolatedCounter() {
+  return <Reactive>{() => <span>Count: {count$.value}</span>}</Reactive>;
+}
+```
+
+You can also mount `embra/dom` views directly inside React with `useEffect(() => mount(ref.current!, App()), [])`.
+
+### Unified Debugging (`embra/debug`)
+
+`inspect` and `formatTree` work across scopes, `View`s, signals, and reactive collections; `trackLeaks` catches both undisposed scopes and unowned active `watch` / `subscribe` effects:
+
+```ts
+import { derived, flush, scope, writable } from "embra";
+import { formatTree, inspect, record, trackLeaks } from "embra/debug";
+
+const report = trackLeaks(() => {
+  const s = scope({ name: "Demo" });
+  const a$ = s.use(writable(1, { name: "a" }));
+  const b$ = derived(a$, (n) => n * 2, { name: "b" });
+
+  console.log(formatTree(s));
+  console.log(formatTree(b$));
+
+  const rec = record(() => {
+    a$.set(2);
+    flush();
+  });
+  console.log(inspect(b$), rec.text);
+
+  s.dispose();
+});
+
+console.log(report.total, report.text); // 0, "No leaks."
+```
+
+## Design Contracts
+
+- **Explicit signals, zero implicit magic**: No `Proxy`, no `() => T` binding thunks, no implicit `number -> px` CSS conversion, and no top-down `scope` drilling.
+- **Zero-cost type boundaries**: `Owned<T>` and `OwnedScope<T>` restrict disposal to creators; passing `Readable<T>`, `Writable<T>`, or `Scope` hides `dispose()` with zero runtime wrapper overhead.
+- **Strict one-way vs. two-way forms**: `s.h` `value` / `checked` props are always one-way; `bindValue` and `bindChecked` require `Writable` so read-only boundaries cannot be mutated silently.
+- **Deterministic tests & fail-fast dev guards**: Writes batch in a microtask by default (`flush()` drains synchronously in tests); cycles, writes after disposal, duplicate `each` keys, and post-setup scope leaks fail loudly in development builds and prune cleanly in production.
+
+## Documentation
+
+Full API documentation is available at [embrajs.github.io/embra](https://embrajs.github.io/embra).
+
+## License
+
+MIT @ [embrajs](https://github.com/embrajs)

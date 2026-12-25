@@ -1,0 +1,65 @@
+import { readFile, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { pruneBranchesPlugin } from "@embra/esbuild-plugin-prune-branches";
+import { build as buildDts } from "@hyrious/dts";
+import { build } from "esbuild";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const outdir = join(root, "dist");
+const entryPoints = {
+  index: join(root, "src/index.ts"),
+  dom: join(root, "src/dom/index.ts"),
+  react: join(root, "src/react/index.ts"),
+  debug: join(root, "src/debug/index.ts"),
+};
+const { name: packageName } = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+const cachePath = join(root, "mangle-cache.json");
+const mangleCache: Record<string, string | false> = JSON.parse(await readFile(cachePath, "utf8"));
+const minify = Boolean(process.env.MINIFY);
+const agentRef = `Full usage guide and AI agent reference: \`../llms.txt\` (\`node_modules/${packageName}/llms.txt\`).`;
+const jsBanner = `/** ${agentRef} */`;
+const dtsBanner = `/**\n * ${agentRef}\n *\n * @packageDocumentation\n */\n`;
+
+await rm(outdir, { recursive: true, force: true });
+
+for (const [extension, isDev] of [
+  [".mjs", false],
+  [".dev.mjs", true],
+] as const) {
+  const result = await build({
+    absWorkingDir: root,
+    entryPoints,
+    outdir,
+    outExtension: { ".js": extension },
+    banner: { js: jsBanner },
+    bundle: true,
+    format: "esm",
+    platform: "neutral",
+    packages: "external",
+    external: [packageName],
+    target: "esnext",
+    treeShaking: true,
+    define: { __DEV__: String(isDev) },
+    minify: !isDev && minify,
+    mangleProps: /[^_]_$/,
+    mangleQuoted: true,
+    mangleCache,
+    plugins: [pruneBranchesPlugin({ __DEV__: isDev })],
+    logLevel: "info",
+  });
+
+  Object.assign(mangleCache, result.mangleCache);
+}
+
+await buildDts({
+  entryPoints,
+  outdir,
+  exclude: [packageName],
+  outputOptions: {
+    entryFileNames: "[name].d.mts",
+    banner: dtsBanner,
+  },
+});
+
+await writeFile(cachePath, `${JSON.stringify(mangleCache, null, 2)}\n`);

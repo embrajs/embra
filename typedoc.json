@@ -1,0 +1,38 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "categoryOrder": [
+    "Lifecycle",
+    "Primitives",
+    "Effects & Scheduling",
+    "ReactiveList",
+    "ReactiveMap",
+    "ReactiveSet",
+    "Utilities",
+    "Elements",
+    "Bindings",
+    "Views & Control Flow",
+    "Events & Observers",
+    "React",
+    "Debug",
+    "Types",
+    "*"
+  ],
+  "cleanOutputDir": true,
+  "customCss": "./assets/docs.css",
+  "entryPoints": ["./src/index.ts", "./src/dom/index.ts", "./src/react/index.ts", "./src/debug/index.ts"],
+  "excludeInternal": true,
+  "excludePrivate": true,
+  "excludeProtected": true,
+  "favicon": "./assets/logo.svg",
+  "hideGenerator": true,
+  "includeVersion": true,
+  "navigation": {
+    "includeCategories": true,
+    "includeGroups": false
+  },
+  "out": "docs",
+  "validation": {
+    "notExported": false
+  },
+  "visibilityFilters": {}
+}
