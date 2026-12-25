@@ -1,3 +1,4 @@
+import { isObject } from "../base/utils";
 import { type DevScopeMeta, getDevRegistry, isTrackedEffect, resolveDevScope } from "../disposable/dev";
 import type { BaseScope, ScopeKind } from "../disposable/types";
 
@@ -49,8 +50,7 @@ export interface LeakTracker {
 /** @internal */
 export function isBaseScope(target: unknown): target is BaseScope {
   return (
-    typeof target === "object" &&
-    target !== null &&
+    isObject(target) &&
     typeof (target as BaseScope).disposed === "boolean" &&
     typeof (target as BaseScope).size === "number" &&
     "signal" in target
@@ -60,8 +60,7 @@ export function isBaseScope(target: unknown): target is BaseScope {
 /** @internal */
 export function isScopeSnapshot(target: unknown): target is ScopeSnapshot {
   return (
-    typeof target === "object" &&
-    target !== null &&
+    isObject(target) &&
     "kind" in target &&
     typeof (target as ScopeSnapshot).disposed === "boolean" &&
     typeof (target as ScopeSnapshot).size === "number" &&
@@ -69,32 +68,35 @@ export function isScopeSnapshot(target: unknown): target is ScopeSnapshot {
   );
 }
 
-function inspectScopeNode(target: BaseScope, visited: Set<object>): ScopeSnapshot {
-  let meta: DevScopeMeta | undefined;
+function inspectScopeNode(target: BaseScope, visited?: Set<object>): ScopeSnapshot {
   if (__DEV__) {
-    meta = getDevRegistry().meta.get(target);
-  }
-  const children: ScopeSnapshot[] = [];
-  if (meta) {
-    visited.add(target);
-    for (const child of meta.children) {
-      if (!visited.has(child)) {
-        children.push(inspectScopeNode(child as BaseScope, visited));
+    const meta = getDevRegistry().meta.get(target);
+    if (meta) {
+      const children: ScopeSnapshot[] = [];
+      const seen = visited ?? new Set<object>();
+      seen.add(target);
+      for (const child of meta.children) {
+        if (!seen.has(child)) {
+          children.push(inspectScopeNode(child as BaseScope, seen));
+        }
       }
+      return {
+        name: meta.name,
+        kind: meta.kind,
+        disposed: target.disposed,
+        size: target.size,
+        children,
+        createdAt: meta.createdAt,
+        ...(meta.disposedAt !== undefined ? { disposedAt: meta.disposedAt } : {}),
+      };
     }
   }
   return {
-    name: meta?.name,
-    kind: meta ? meta.kind : "unknown",
+    name: undefined,
+    kind: "unknown",
     disposed: target.disposed,
     size: target.size,
-    children,
-    ...(meta
-      ? {
-          createdAt: meta.createdAt,
-          ...(meta.disposedAt !== undefined ? { disposedAt: meta.disposedAt } : {}),
-        }
-      : {}),
+    children: [],
   };
 }
 
@@ -105,12 +107,12 @@ export function inspectScope(target: unknown): ScopeSnapshot | null {
     if (resolved !== undefined) {
       const meta = getDevRegistry().meta.get(resolved) as DevScopeMeta;
       if (!isTrackedEffect(meta.kind)) {
-        return inspectScopeNode(resolved as BaseScope, new Set());
+        return inspectScopeNode(resolved as BaseScope);
       }
       return null;
     }
   }
-  return isBaseScope(target) ? inspectScopeNode(target, new Set()) : null;
+  return isBaseScope(target) ? inspectScopeNode(target) : null;
 }
 
 function formatLine(node: ScopeSnapshot): string {
@@ -200,69 +202,70 @@ function pruneDisposed(active: Set<object>, metaMap: WeakMap<object, DevScopeMet
 }
 
 function countActiveLeaks(active: Set<object>): number {
-  if (__DEV__) {
-    if (active.size === 0) return 0;
-    const { meta: metaMap } = getDevRegistry();
-    pruneDisposed(active, metaMap);
-    let count = 0;
-    for (const item of active) {
-      const meta = metaMap.get(item) as DevScopeMeta;
-      if (!isTrackedEffect(meta.kind) || !hasActiveParent(meta, active)) {
-        count++;
-      }
+  if (active.size === 0) return 0;
+  const { meta: metaMap } = getDevRegistry();
+  pruneDisposed(active, metaMap);
+  let count = 0;
+  for (const item of active) {
+    const meta = metaMap.get(item) as DevScopeMeta;
+    if (!isTrackedEffect(meta.kind) || !hasActiveParent(meta, active)) {
+      count++;
     }
-    return count;
   }
-  return 0;
+  return count;
 }
 
 function collectLeaks(active: Set<object>): ScopeSnapshot[] {
-  if (__DEV__) {
-    if (active.size === 0) return [];
-    const { meta: metaMap } = getDevRegistry();
-    pruneDisposed(active, metaMap);
-    if (active.size === 0) return [];
-    const roots: object[] = [];
-    const covered = new Set<object>();
+  if (active.size === 0) return [];
+  const { meta: metaMap } = getDevRegistry();
+  pruneDisposed(active, metaMap);
+  if (active.size === 0) return [];
+  const roots: object[] = [];
+  const covered = new Set<object>();
 
+  for (const item of active) {
+    const meta = metaMap.get(item) as DevScopeMeta;
+    if (isTrackedEffect(meta.kind)) {
+      if (!hasActiveParent(meta, active)) {
+        roots.push(item);
+      }
+      covered.add(item);
+    } else if (!hasActiveParent(meta, active)) {
+      roots.push(item);
+      markReachable(item, active, metaMap, covered);
+    }
+  }
+
+  if (covered.size < active.size) {
     for (const item of active) {
-      const meta = metaMap.get(item) as DevScopeMeta;
-      if (isTrackedEffect(meta.kind)) {
-        if (!hasActiveParent(meta, active)) {
-          roots.push(item);
-        }
-        covered.add(item);
-      } else if (!hasActiveParent(meta, active)) {
+      if (!covered.has(item)) {
         roots.push(item);
         markReachable(item, active, metaMap, covered);
       }
     }
-
-    if (covered.size < active.size) {
-      for (const item of active) {
-        if (!covered.has(item)) {
-          roots.push(item);
-          markReachable(item, active, metaMap, covered);
-        }
-      }
-    }
-
-    return roots.map((item) => {
-      const meta = metaMap.get(item) as DevScopeMeta;
-      return isTrackedEffect(meta.kind)
-        ? {
-            name: meta.name,
-            kind: meta.kind,
-            disposed: false,
-            size: 0,
-            children: [],
-            createdAt: meta.createdAt,
-          }
-        : inspectScopeNode(item as BaseScope, new Set());
-    });
   }
-  return [];
+
+  return roots.map((item) => {
+    const meta = metaMap.get(item) as DevScopeMeta;
+    return isTrackedEffect(meta.kind)
+      ? {
+          name: meta.name,
+          kind: meta.kind,
+          disposed: false,
+          size: 0,
+          children: [],
+          createdAt: meta.createdAt,
+        }
+      : inspectScopeNode(item as BaseScope);
+  });
 }
+
+const PROD_LEAK_TRACKER: LeakTracker = {
+  leaks: () => [],
+  size: 0,
+  format: () => "No leaks.",
+  stop: () => {},
+};
 
 /**
  * Create a leak tracker that records all scopes and active effects created until
@@ -272,34 +275,34 @@ function collectLeaks(active: Set<object>): ScopeSnapshot[] {
  * @category Debug
  */
 export function createLeakTracker(): LeakTracker {
-  const active = new Set<object>();
-  let unsub: (() => void) | undefined;
   if (__DEV__) {
+    const active = new Set<object>();
     const { leakTrackers } = getDevRegistry();
     leakTrackers.add(active);
-    unsub = () => {
+    let unsub: (() => void) | undefined = () => {
       leakTrackers.delete(active);
     };
+
+    const stop = (): void => {
+      if (unsub) {
+        const fn = unsub;
+        unsub = undefined;
+        fn();
+      }
+    };
+
+    const leaks = (): ScopeSnapshot[] => collectLeaks(active);
+
+    return {
+      leaks,
+      get size(): number {
+        return countActiveLeaks(active);
+      },
+      format: () => formatLeaks(leaks(), countActiveLeaks(active)),
+      stop,
+    };
   }
-
-  const stop = (): void => {
-    if (unsub) {
-      const fn = unsub;
-      unsub = undefined;
-      fn();
-    }
-  };
-
-  const leaks = (): ScopeSnapshot[] => collectLeaks(active);
-
-  return {
-    leaks,
-    get size(): number {
-      return countActiveLeaks(active);
-    },
-    format: () => formatLeaks(leaks(), countActiveLeaks(active)),
-    stop,
-  };
+  return PROD_LEAK_TRACKER;
 }
 
 /**
@@ -309,19 +312,27 @@ export function createLeakTracker(): LeakTracker {
  * @category Debug
  */
 export function trackLeaks<T>(fn: () => T): LeakReport<T> {
-  const tracker = createLeakTracker();
-  let result: T;
-  try {
-    result = fn();
-  } finally {
-    tracker.stop();
+  if (__DEV__) {
+    const tracker = createLeakTracker();
+    let result: T;
+    try {
+      result = fn();
+    } finally {
+      tracker.stop();
+    }
+    const leaks = tracker.leaks();
+    const total = tracker.size;
+    return {
+      result,
+      leaks,
+      total,
+      text: formatLeaks(leaks, total),
+    };
   }
-  const leaks = tracker.leaks();
-  const total = tracker.size;
   return {
-    result,
-    leaks,
-    total,
-    text: formatLeaks(leaks, total),
+    result: fn(),
+    leaks: [],
+    total: 0,
+    text: "No leaks.",
   };
 }

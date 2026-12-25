@@ -73,12 +73,11 @@ describe("readable predicates", () => {
   it("rejects method-shaped objects and incompatible contract versions", () => {
     const get = vi.fn(() => 1);
     const set = vi.fn();
-    const contract = Symbol.for("@embra/reactivity/contract");
 
     for (const value of [
       { get, set },
-      { [contract]: "v0", get, set },
-      { [contract]: true, get, set },
+      { [CONTRACT_SYMBOL]: "v0", get, set },
+      { [CONTRACT_SYMBOL]: true, get, set },
     ]) {
       expect(isReadable(value)).toBe(false);
       expect(isWritable(value)).toBe(false);
@@ -111,7 +110,7 @@ describe("readable predicates", () => {
   });
 
   it("brands Readable with the shared global contract symbol type", () => {
-    expectTypeOf(CONTRACT_SYMBOL).toEqualTypeOf<EmbraReactivityTypeSymbols["CONTRACT"]>();
+    expectTypeOf(CONTRACT_SYMBOL).toEqualTypeOf<EmbraTypeSymbols["CONTRACT"]>();
     expectTypeOf<Readable<number>[typeof CONTRACT_SYMBOL]>().toEqualTypeOf<CONTRACT_VERSION>();
     const plainLike = {
       value: 1,

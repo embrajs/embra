@@ -1,3 +1,5 @@
+import { getGlobalBucket } from "../base/global";
+import { isFn } from "../base/utils";
 import type { ScopeKind } from "./types";
 import type { ScopeEntry } from "./utils";
 
@@ -40,22 +42,19 @@ export interface DevRegistry {
   readonly leakTrackers: Set<Set<object>>;
 }
 
-const DEV_REGISTRY_KEY = /* @__PURE__ */ Symbol.for("embra/dev");
-
 /** @internal */
 export function getDevRegistry(): DevRegistry {
-  const globals = globalThis as Record<symbol, DevRegistry | undefined>;
-  return (globals[DEV_REGISTRY_KEY] ??= {
+  return (getGlobalBucket().__dev_scope ??= {
     meta: new WeakMap(),
     byDispose: new WeakMap(),
     leakTrackers: new Set(),
-  });
+  }) as DevRegistry;
 }
 
 type StackEntry = ((...args: any[]) => unknown) | (abstract new (...args: any[]) => unknown);
 
 function captureRawStack(entryFn?: StackEntry, fallbackSkip = 4): RawStack {
-  if (entryFn && typeof Error.captureStackTrace === "function") {
+  if (entryFn && isFn(Error.captureStackTrace)) {
     const err: { stack?: string } = {};
     Error.captureStackTrace(err, entryFn);
     return { err, skip: 1 };
@@ -94,9 +93,9 @@ export function resolveDevScope(value: unknown): object | undefined {
   if (value == null) return undefined;
   const { meta, byDispose } = getDevRegistry();
   if (meta.has(value as object)) return value as object;
-  if (typeof value === "function") return byDispose.get(value);
+  if (isFn(value)) return byDispose.get(value);
   const dispose = (value as { dispose?: unknown }).dispose;
-  return typeof dispose === "function" ? byDispose.get(dispose) : undefined;
+  return isFn(dispose) ? byDispose.get(dispose) : undefined;
 }
 
 /** @internal */

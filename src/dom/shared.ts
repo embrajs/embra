@@ -1,4 +1,5 @@
 import type { Scope } from "embra";
+import { getGlobalBucket } from "../base/global";
 import type { AttrValue, StyleValue, View } from "./types";
 
 /** @internal */
@@ -60,13 +61,6 @@ export function setAttr(el: Element, attr: string, value: AttrValue): void {
   }
 }
 
-/**
- * Shared `__DEV__`-only contract symbol and version: lazily stores flat `dev_*` registries
- * under `globalThis[Symbol.for("embra/dom")][version]` for cross-copy dev checks.
- */
-const dev_CONTRACT_SYM = /* @__PURE__ */ Symbol.for("embra/dom");
-const dev_CONTRACT_VERSION = "v1";
-
 /** @internal */
 export interface DevState {
   dev_dynamicFrags: WeakSet<Node>;
@@ -80,8 +74,7 @@ export interface DevState {
 
 /** @internal */
 export function dev_getState(): DevState {
-  const g = globalThis as Record<symbol, Record<string, DevState | undefined> | undefined>;
-  return ((g[dev_CONTRACT_SYM] ??= {})[dev_CONTRACT_VERSION] ??= {
+  return (getGlobalBucket().__dev_dom ??= {
     dev_dynamicFrags: new WeakSet(),
     dev_adoptedDynamicFrags: new WeakMap(),
     dev_dynamicAnchors: new WeakSet(),
@@ -89,7 +82,7 @@ export function dev_getState(): DevState {
     dev_sealedScopes: new WeakSet(),
     dev_nextScopeId: 1,
     dev_minScopeId: 0,
-  });
+  }) as DevState;
 }
 
 /** @internal */

@@ -1,16 +1,7 @@
+import { type DetachHost, type DetachListener, isHost, registerDetach, resolveDetachHost, unsubDetach } from "./detach";
 import { clearDevChildren, getDevDisposedMessage, linkDevValue, markDevDisposed, unlinkDevValue } from "./dev";
 import type { IDisposable } from "./types";
-import {
-  attachDetach,
-  type DetachHost,
-  type DetachListener,
-  disposeEntry,
-  isHost,
-  resolveDetachHost,
-  type ScopeEntry,
-  throwErrors,
-  unsubDetach,
-} from "./utils";
+import { disposeEntry, type ScopeEntry, throwErrors } from "./utils";
 
 /**
  * Minimal base class for all disposal scopes (shared public getters & `instanceof` identity).
@@ -115,14 +106,11 @@ export function flushMapKey<K>(s: MapScopeState<K>, key: K): void {
 
 /** @internal */
 export function setMapEntry<K>(s: MapScopeState<K>, key: K, entry: ScopeEntry): void {
-  const host = resolveDetachHost(entry.v);
-  if (host === true) return;
-  if (host) {
-    attachDetach(host, s);
-  }
-  (s.items_ ??= new Map()).set(key, entry);
-  if (__DEV__) {
-    linkDevValue(s, entry.v);
+  if (registerDetach(entry.v, s)) {
+    (s.items_ ??= new Map()).set(key, entry);
+    if (__DEV__) {
+      linkDevValue(s, entry.v);
+    }
   }
 }
 

@@ -1,10 +1,9 @@
+import { CONTRACT_SYMBOL } from "../base/global";
 import { isView, setAttr, setStyle } from "./shared";
 import type { ElChild, ElementOf, ElProps, SvgAttrs, SvgElementOf, SvgTagName, TagName } from "./types";
 
-const dev_REACTIVITY_SYM = /* @__PURE__ */ Symbol.for("embra/reactivity");
-
 function dev_isReadable(value: unknown): boolean {
-  return typeof (value as Record<symbol, unknown> | null | undefined)?.[dev_REACTIVITY_SYM] === "string";
+  return typeof (value as Record<symbol, unknown> | null | undefined)?.[CONTRACT_SYMBOL] === "string";
 }
 
 function dev_assertChild(child: unknown, fnName: string): void {

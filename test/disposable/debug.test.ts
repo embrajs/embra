@@ -120,10 +120,11 @@ describe("debug", () => {
     oneChild.dispose();
     one.dispose();
 
-    // Prod-created scope mutated in dev mode has no dev meta
+    // Prod-created scope mutated/inspected in dev mode has no dev meta
     setDevMode(false);
     const prodMap = scopeMap<string>();
     setDevMode(true);
+    expect(inspect(prodMap).kind).toBe("unknown");
     const prodChild = prodMap.use("c", scope());
     prodMap.remove("c");
     prodMap.use("d", () => {});
@@ -417,6 +418,7 @@ describe("debug", () => {
     const prodLeaked = scope();
     expect(prodTracker.size).toBe(0);
     expect(prodTracker.leaks()).toEqual([]);
+    expect(prodTracker.format()).toBe("No leaks.");
     prodTracker.stop();
     prodLeaked.dispose();
 

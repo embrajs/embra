@@ -1,6 +1,75 @@
+import { DETACH_SYMBOL } from "../base/global";
 import { aliasDevDispose } from "./dev";
 import type { Disposer } from "./types";
-import { type DetachHost, SYM_ON_DISPOSE } from "./utils";
+
+/** @internal */
+export interface DetachListener {
+  detach_(host: unknown): void;
+}
+
+/** @internal */
+export type DetachHost = { [DETACH_SYMBOL]?: boolean | DetachListener };
+
+class DetachSet extends Set<DetachListener> implements DetachListener {
+  detach_(host: unknown): void {
+    for (const s of this) {
+      s.detach_(host);
+    }
+  }
+}
+
+/** @internal */
+export const isHost = (value: unknown, host: unknown): boolean =>
+  value === host || (value as { dispose?: unknown }).dispose === host;
+
+/** @internal */
+export function resolveDetachHost(value: unknown): DetachHost | true | undefined {
+  const host = (
+    (value as DetachHost)[DETACH_SYMBOL] !== undefined ? value : (value as { dispose?: DetachHost }).dispose
+  ) as DetachHost | undefined;
+  const slot = host?.[DETACH_SYMBOL];
+  if (slot !== undefined) {
+    return slot === true ? true : host;
+  }
+}
+
+/**
+ * Attach `listener` to `value`'s detach host if detachable.
+ * Returns `false` if `value` is already detached (caller should skip storing it).
+ * @internal
+ */
+export function registerDetach(value: unknown, listener: DetachListener): boolean {
+  const host = resolveDetachHost(value);
+  if (host === true) {
+    return false;
+  }
+  if (host) {
+    const cur = host[DETACH_SYMBOL];
+    if (!cur) {
+      host[DETACH_SYMBOL] = listener;
+    } else if (cur !== listener) {
+      if ((cur as { dispose?: unknown }).dispose) {
+        host[DETACH_SYMBOL] = new DetachSet([cur as DetachListener, listener]);
+      } else {
+        (cur as DetachSet).add(listener);
+      }
+    }
+  }
+  return true;
+}
+
+/** @internal */
+export function unsubDetach(host: DetachHost, listener: DetachListener): void {
+  const cur = host[DETACH_SYMBOL];
+  if (cur === listener) {
+    host[DETACH_SYMBOL] = false;
+  } else {
+    (cur as DetachSet).delete(listener);
+    if (!(cur as DetachSet).size) {
+      host[DETACH_SYMBOL] = false;
+    }
+  }
+}
 
 /**
  * Mark a cleanup callback in place so it participates in reverse scope detachment
@@ -21,7 +90,7 @@ import { type DetachHost, SYM_ON_DISPOSE } from "./utils";
  * @category Lifecycle
  */
 export function detachable<T extends Disposer>(fn: T): T {
-  (fn as unknown as DetachHost)[SYM_ON_DISPOSE] = false;
+  (fn as unknown as DetachHost)[DETACH_SYMBOL] = false;
   return fn;
 }
 
@@ -34,16 +103,16 @@ export function detachable<T extends Disposer>(fn: T): T {
  * @category Lifecycle
  */
 export function detach(target: Disposer): boolean {
-  const d = (target as unknown as DetachHost)[SYM_ON_DISPOSE];
+  const d = (target as unknown as DetachHost)[DETACH_SYMBOL];
   if (__DEV__ && d === undefined) {
     throw new Error("detach() target was not marked with detachable().");
   }
   if (d === true) {
     return false;
   }
-  (target as unknown as DetachHost)[SYM_ON_DISPOSE] = true;
+  (target as unknown as DetachHost)[DETACH_SYMBOL] = true;
   if (d) {
-    d._detach(target);
+    d.detach_(target);
   }
   return true;
 }

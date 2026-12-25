@@ -125,7 +125,7 @@ each(
   // @ts-expect-error Dynamic row roots are unsafe
   (row) => row.h(when(active, () => input)),
 );
-const _dynamicMarker: DynamicFragment[EmbraDomTypeSymbols["DYNAMIC_ROOT"]] = true;
+const _dynamicMarker: DynamicFragment[EmbraTypeSymbols["DYNAMIC_ROOT"]] = true;
 void _dynamicMarker;
 declare const page: Readable<null | (() => View<HTMLElement>)>;
 match(page, (branch, Page) => Page && branch.h(Page()));

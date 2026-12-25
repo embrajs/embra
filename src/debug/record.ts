@@ -1,5 +1,6 @@
+import { isFn, isObject } from "../base/utils";
 import { formatNodeLabel } from "./inspect";
-import { type SpyCause, type SpyEvent, type SpyFilter, spy } from "./spy";
+import { type SpyCause, type SpyEvent, type SpyFilter, spy, warnDevOnly } from "./spy";
 
 /**
  * Options for {@link record}.
@@ -46,10 +47,10 @@ function formatRecordValue(value: unknown): string {
   if (typeof value === "string") {
     return JSON.stringify(value);
   }
-  if (typeof value === "function") {
+  if (isFn(value)) {
     return `[Function${value.name ? `: ${value.name}` : ""}]`;
   }
-  if (typeof value === "object" && value !== null) {
+  if (isObject(value)) {
     if (Array.isArray(value)) {
       return `Array(${value.length})`;
     }
@@ -164,65 +165,73 @@ export function record<T>(
     errors: 0,
   };
 
-  const lines: string[] = [];
-  const lineState = { depth: 0 };
-  const includeTiming = options?.timing ?? false;
+  let lines: string[] | undefined;
+  let stop: (() => void) | undefined;
 
-  const stop = spy(
-    (event) => {
-      events.push(event);
-      const line = formatEventLine(event, includeTiming, lineState);
-      if (line !== null) {
-        lines.push(line);
-      }
-      switch (event.type) {
-        case "set":
-          if (event.changed) {
-            stats.sets++;
-          } else {
-            stats.unchangedSets++;
-          }
-          break;
-        case "compute-end":
-          if (event.error !== undefined) {
-            stats.errors++;
-          } else if (event.changed) {
-            stats.computes++;
-          } else {
-            stats.unchangedComputes++;
-          }
-          break;
-        case "effect-end":
-          if (event.error !== undefined) {
-            stats.errors++;
-          } else {
-            stats.effects++;
-          }
-          break;
-        case "subscribe":
-          stats.subscribes++;
-          break;
-        case "dispose":
-          stats.disposes++;
-          break;
-        case "batch-end":
-        case "flush-end":
-          if (event.error !== undefined) {
-            stats.errors++;
-          }
-          break;
-      }
-    },
-    { filter: options?.filter },
-  );
+  if (__DEV__) {
+    lines = [];
+    const lineState = { depth: 0 };
+    const includeTiming = options?.timing ?? false;
+    stop = spy(
+      (event) => {
+        events.push(event);
+        const line = formatEventLine(event, includeTiming, lineState);
+        if (line !== null) {
+          lines!.push(line);
+        }
+        switch (event.type) {
+          case "set":
+            if (event.changed) {
+              stats.sets++;
+            } else {
+              stats.unchangedSets++;
+            }
+            break;
+          case "compute-end":
+            if (event.error !== undefined) {
+              stats.errors++;
+            } else if (event.changed) {
+              stats.computes++;
+            } else {
+              stats.unchangedComputes++;
+            }
+            break;
+          case "effect-end":
+            if (event.error !== undefined) {
+              stats.errors++;
+            } else {
+              stats.effects++;
+            }
+            break;
+          case "subscribe":
+            stats.subscribes++;
+            break;
+          case "dispose":
+            stats.disposes++;
+            break;
+          case "batch-end":
+          case "flush-end":
+            if (event.error !== undefined) {
+              stats.errors++;
+            }
+            break;
+        }
+      },
+      { filter: options?.filter },
+    );
+  } else {
+    warnDevOnly();
+  }
 
   const finalize = (result: T | undefined, hasError: boolean, error: unknown): RecordResult<T> => {
-    stop();
+    if (__DEV__) {
+      stop!();
+    }
     const out: RecordResult<T> = {
       result,
       events,
       stats,
-      text: lines.join("\n"),
+      text: __DEV__ ? lines!.join("\n") : "",
     };
     if (hasError) {
       out.error = error;
@@ -232,11 +241,7 @@ export function record<T>(
 
   try {
     const res = fn();
-    if (
-      res !== null &&
-      (typeof res === "object" || typeof res === "function") &&
-      typeof (res as PromiseLike<T>).then === "function"
-    ) {
+    if ((isObject(res) || isFn(res)) && isFn((res as PromiseLike<T>).then)) {
       return (res as Promise<T>).then(
         (resolved) => finalize(resolved, false, undefined),
         (err) => finalize(undefined, true, err),

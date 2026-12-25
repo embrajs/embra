@@ -388,21 +388,22 @@ describe("mount", () => {
     w.dispose();
   });
 
-  it("enforces View<DocumentFragment> self-cleanup contract, flat dev registry, and zero prod globals", () => {
-    const contractSym = Symbol.for("embra/dom");
+  it("enforces View<DocumentFragment> self-cleanup contract, unified global dev registry, and zero prod DOM globals", () => {
+    const contractSym = Symbol.for("embra");
     const globals = globalThis as Record<
       symbol,
       | Record<
           string,
           {
-            dev_dynamicFrags?: WeakSet<Node>;
-            dev_adoptedDynamicFrags?: WeakMap<Node, unknown>;
-            dev?: unknown;
+            __dev_dom?: {
+              dev_dynamicFrags?: WeakSet<Node>;
+              dev_adoptedDynamicFrags?: WeakMap<Node, unknown>;
+            };
           }
         >
       | undefined
     >;
-    const savedContract = globals[contractSym];
+    const savedDom = globals[contractSym]?.v1?.__dev_dom;
     const host = el("div");
 
     try {
@@ -422,16 +423,15 @@ describe("mount", () => {
       const unmountEmptyStatic = mount(host, emptyStaticView);
       unmountEmptyStatic();
 
-      // 2. Flat dev_* registry directly on globalThis[Symbol.for("embra/dom")].v1 (no .dev nesting)
+      // 2. Unified globalThis[Symbol.for("embra")].v1.__dev_dom registry
       expect(dev_getState()).toBe(dev_state);
-      expect(globals[contractSym]?.v1).toBe(dev_state);
-      expect(globals[contractSym]?.v1?.dev).toBeUndefined();
-      expect(globals[contractSym]?.v1?.dev_dynamicFrags).toBeInstanceOf(WeakSet);
+      expect(globals[contractSym]?.v1?.__dev_dom).toBe(dev_state);
+      expect(globals[contractSym]?.v1?.__dev_dom?.dev_dynamicFrags).toBeInstanceOf(WeakSet);
 
       // 3. Different contract version (v2) is isolated from v1
       const v2Frag = document.createDocumentFragment();
       v2Frag.append(el("span", "v2"));
-      (globals[contractSym] ??= {}).v2 = { dev_dynamicFrags: new WeakSet([v2Frag]) };
+      (globals[contractSym] ??= {}).v2 = { __dev_dom: { dev_dynamicFrags: new WeakSet([v2Frag]) } };
       const unmountV2 = mount(host, v2Frag);
       expect(host.textContent).toBe("v2");
       unmountV2();
@@ -461,9 +461,9 @@ describe("mount", () => {
       });
       unmountedWrap.dispose();
 
-      // 5. Custom/foreign View<DocumentFragment> works across copies in prod with zero globalThis writes
+      // 5. Custom/foreign View<DocumentFragment> works across copies in prod with zero DOM globalThis writes
       setDevMode(false);
-      delete globals[contractSym];
+      delete globals[contractSym]?.v1?.__dev_dom;
       const foreignFrag = document.createDocumentFragment();
       const foreignAnchor = document.createComment("foreign");
       const initialChild = el("span", "initial");
@@ -479,7 +479,7 @@ describe("mount", () => {
       const wrapped = view((s) => s.h(foreignView));
       const unmountForeign = mount(host, wrapped);
       expect(host.textContent).toBe("initial");
-      expect(globals[contractSym]).toBeUndefined();
+      expect(globals[contractSym]?.v1?.__dev_dom).toBeUndefined();
 
       // Simulate custom branch teardown removing initialChild before unmount; mount() did not snapshot it
       const removeSpy = vi.spyOn(initialChild, "remove");
@@ -510,12 +510,10 @@ describe("mount", () => {
       unmountOuter();
       expect(branchRemoveSpy).toHaveBeenCalledTimes(1);
       branchRemoveSpy.mockRestore();
-      expect(globals[contractSym]).toBeUndefined();
+      expect(globals[contractSym]?.v1?.__dev_dom).toBeUndefined();
     } finally {
-      if (savedContract === undefined) {
-        delete globals[contractSym];
-      } else {
-        globals[contractSym] = savedContract;
+      if (globals[contractSym]?.v1) {
+        globals[contractSym].v1.__dev_dom = savedDom;
       }
     }
   });

@@ -1,15 +1,8 @@
-import { CONTRACT_SYMBOL, CONTRACT_VERSION, NodeFlags } from "./constants";
+import { getGlobalBucket } from "../base/global";
+import { NodeFlags } from "./constants";
 import type { Observer, Source, WatchNode } from "./node";
 
 export type QueueItem = Source | WatchNode;
-
-interface EmbraReactivityGlobals {
-  [CONTRACT_SYMBOL]?: EmbraReactivityRuntimes;
-}
-
-interface EmbraReactivityRuntimes {
-  [CONTRACT_VERSION]?: Runtime;
-}
 
 export enum QueueFlags {
   None = 0,
@@ -67,12 +60,12 @@ export interface Runtime {
 }
 
 export const runtime: Runtime = /* @__PURE__ */ (() =>
-  (((globalThis as EmbraReactivityGlobals)[CONTRACT_SYMBOL] ??= {})[CONTRACT_VERSION] ??= {
+  (getGlobalBucket().runtime_ ??= {
     NOOP_() {},
     currentObserver_: null,
     syncQueue_: { flags_: QueueFlags.None, items_: [], head_: 0, tail_: 0 },
     asyncQueue_: { flags_: QueueFlags.None, items_: [], head_: 0, tail_: 0 },
-  }))();
+  }) as Runtime)();
 
 export function clearQueue(queue: RuntimeQueue): void {
   for (let i = queue.head_; i < queue.tail_; i++) {

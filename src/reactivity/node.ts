@@ -1,3 +1,4 @@
+import { notSameValueZero } from "../base/utils";
 import { detach, detachable } from "../disposable/detach";
 import { markDevDisposed, registerDevScope } from "../disposable/dev";
 import {
@@ -284,11 +285,7 @@ const ValueNode: ValueNodeConstructor = /* @__PURE__ */ defineNode(function Valu
     }
     const equal = this.equal_;
     const prev = this.value_;
-    if (
-      equal === null
-        ? prev !== value && (prev === prev || value === value)
-        : equal === false || different(equal, prev, value)
-    ) {
+    if (equal === null ? notSameValueZero(prev, value) : equal === false || different(equal, prev, value)) {
       if (__DEV__) {
         const prevValue = this.value_;
         this.value_ = value;
@@ -723,7 +720,7 @@ function updateComputed(node: ComputedNode): void {
     const prev = node.value_;
     if (
       equal === null
-        ? prev !== value && (prev === prev || value === value)
+        ? notSameValueZero(prev, value)
         : equal === false || !(node.flags_ & NodeFlags.Initialized) || different(equal, prev, value)
     ) {
       node.value_ = value;
@@ -925,11 +922,7 @@ function hasEffectChange(effect: WatchNode): boolean {
         const equal = source.equal_;
         const prev = link.value_;
         const next = source.value_;
-        if (
-          equal === null
-            ? prev !== next && (prev === prev || next === next)
-            : equal === false || different(equal, prev, next)
-        ) {
+        if (equal === null ? notSameValueZero(prev, next) : equal === false || different(equal, prev, next)) {
           return true;
         }
         link.flags_ &= ~(LinkFlags.Published | LinkFlags.PublishedMulti);

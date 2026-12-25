@@ -8,6 +8,7 @@
   - `./react` (`embra/react`): Externally imports `"embra"` and optional peer `"react"`.
   - `./debug` (`embra/debug`): Single unified debug & leak-tracking surface (no DOM types in `dist/debug.d.mts` so Node/backend projects compile cleanly). Production stubs (`getNodes`, `createLeakTracker`) must pull zero runtime globals.
 - **Contract Boundaries**:
+  - Cross-copy shared runtime and dev registries live under the single versioned global bucket `globalThis[Symbol.for("embra")][CONTRACT_VERSION]` in `src/base/global.ts` (`runtime_`, `__dev_scope`, `__dev_dom`); do not attach additional `globalThis` symbols. `DETACH_SYMBOL` (`Symbol.for("embra/detach")`) is stamped only on individual detachable disposers.
   - `[Symbol.dispose]` is accepted on consumer inputs (`dispose()`, `isDisposable()`, scopes) via native `Symbol.dispose` check only (no `Symbol.for("Symbol.dispose")` polyfill), and is NOT emitted on Embra-created objects (`ScopeBase`, `LeakTracker`, views, signals).
   - `WatchNode` (`watch()` and `source.subscribe()`) marks `this.dispose` via `detachable` / `detach` so early disposal or `this.dispose()` automatically detaches from containing scopes with zero wrapper closures.
   - `CONTRACT_VERSION` changes only on explicit request; keep `ValueNode` and `ComputedNode` shared field declaration/assignment order identical.

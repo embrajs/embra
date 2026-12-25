@@ -377,6 +377,10 @@ describe("inspect", () => {
     expect(getNodes()).toEqual([]);
     const pA$ = writable(1);
     const pB$ = writable(2);
+    const pList = reactiveList([1]);
+    expect(getNodeId(pA$)).toBeTypeOf("number");
+    expect(inspect(pList)?.disposedAt).toBeNull();
+    pList.dispose();
     const pD$ = derived([pA$, pB$], (x, y) => x + y);
     expect(pD$.get()).toBe(3);
     const pStop = watch(

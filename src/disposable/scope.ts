@@ -1,7 +1,8 @@
 import { assertAlive, flushScope, ScopeBase } from "./core";
+import { isHost, registerDetach } from "./detach";
 import { clearDevChildren, linkDevValue, registerDevScope } from "./dev";
 import type { DisposableLike, OwnedScope, ScopeOptions } from "./types";
-import { attachDetach, createIterableScope, dispose, isHost, resolveDetachHost } from "./utils";
+import { createIterableScope, dispose } from "./utils";
 
 interface ArrayScopeState extends ScopeBase {
   items_: DisposableLike[] | null;
@@ -58,14 +59,7 @@ export const AbstractScope: abstract new (options?: ScopeOptions) => OwnedScope 
 
   use<T extends DisposableLike | null | undefined>(value: T): T {
     assertAlive(this);
-    if (value != null) {
-      const host = resolveDetachHost(value);
-      if (host === true) {
-        return value;
-      }
-      if (host) {
-        attachDetach(host, this);
-      }
+    if (value != null && registerDetach(value, this)) {
       (this.items_ ??= []).push(value);
       if (__DEV__) {
         linkDevValue(this, value);
@@ -74,7 +68,7 @@ export const AbstractScope: abstract new (options?: ScopeOptions) => OwnedScope 
     return value;
   }
 
-  _detach(host: unknown): void {
+  detach_(host: unknown): void {
     const items = this.items_;
     if (items) {
       for (let i = items.length - 1; i >= 0; i--) {

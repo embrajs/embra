@@ -68,7 +68,7 @@ class ScopeSetImpl extends ScopeBase implements OwnedScope<ScopeSet>, MapScopeSt
     }
   }
 
-  _detach(host: unknown): void {
+  detach_(host: unknown): void {
     const items = this.items_;
     if (items) {
       const entry = items.get(host);

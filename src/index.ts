@@ -1,3 +1,4 @@
+export { arrayShallowEqual } from "./base/utils";
 export { detach, detachable, toDetachable } from "./disposable/detach";
 export { AbstractScope, scope } from "./disposable/scope";
 export { scopeMap } from "./disposable/scope-map";
@@ -61,4 +62,3 @@ export type {
   Subscriber,
   Writable,
 } from "./reactivity/types";
-export { arrayShallowEqual } from "./reactivity/utils";

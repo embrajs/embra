@@ -74,7 +74,7 @@ class ScopeMapImpl<K> extends ScopeBase implements OwnedScope<ScopeMap<K>>, MapS
     }
   }
 
-  _detach(host: unknown): void {
+  detach_(host: unknown): void {
     detachMap(this, host);
   }
 }

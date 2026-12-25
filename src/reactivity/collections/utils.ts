@@ -1,3 +1,4 @@
+import { notSameValueZero } from "../../base/utils";
 import { LinkFlags, NodeFlags } from "../constants";
 import { type Link, type Source, subscribeInternal, ValueNode, type WatchNode } from "../node";
 import { batch } from "../reactivity";
@@ -84,7 +85,7 @@ export function queueChannel<T>(channel: BatchChannel<T> | null, value: T): void
     const items = channel.value_;
     const last = items[items.length - 1];
 
-    if (items.length === 0 || (last !== value && (last === last || value === value))) {
+    if (items.length === 0 || notSameValueZero(last, value)) {
       items.push(value);
     }
   }
@@ -185,7 +186,7 @@ function setKeyNode(node: ValueNode, value: any, dirty: Source[] | undefined): v
   if (__DEV__ && dirty !== undefined) {
     const prev = node.value_;
     node.set(value);
-    if (prev !== value && (prev === prev || value === value)) {
+    if (notSameValueZero(prev, value)) {
       dirty.push(node);
     }
   } else {

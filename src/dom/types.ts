@@ -283,14 +283,8 @@ export interface ViewScope extends Scope {
   h<K extends TagName>(this: ViewScope, tag: K, props: HProps<ElementOf<K>>, ...children: HChild[]): ElementOf<K>;
 }
 
-declare global {
-  interface EmbraDomTypeSymbols {
-    readonly DYNAMIC_ROOT: unique symbol;
-  }
-}
-
 // Type-only marker for roots whose children can change after insertion.
-declare const dynamicRoot: EmbraDomTypeSymbols["DYNAMIC_ROOT"];
+declare const dynamicRoot: EmbraTypeSymbols["DYNAMIC_ROOT"];
 
 /**
  * A control-flow fragment whose children may change after insertion.

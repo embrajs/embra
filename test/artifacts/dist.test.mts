@@ -54,18 +54,18 @@ describe("packaged dist artifacts", () => {
     const allDts = (await Promise.all(dtsFiles.map((file) => readFile(join(outdir, file), "utf8")))).join("\n");
 
     assert.ok(
-      allDts.includes('declare const CONTRACT_SYMBOL: EmbraReactivityTypeSymbols["CONTRACT"]') &&
+      allDts.includes('declare const CONTRACT_SYMBOL: EmbraTypeSymbols["CONTRACT"]') &&
         allDts.includes("[CONTRACT_SYMBOL]: CONTRACT_VERSION"),
       "Global reactivity contract symbol missing from dist declarations",
     );
     assert.ok(
-      allDts.includes('declare const dynamicRoot: EmbraDomTypeSymbols["DYNAMIC_ROOT"]') &&
+      allDts.includes('declare const dynamicRoot: EmbraTypeSymbols["DYNAMIC_ROOT"]') &&
         allDts.includes("readonly [dynamicRoot]: true") &&
         allDts.includes("readonly [dynamicRoot]?: never"),
       "Global dynamicRoot symbol missing from dist declarations",
     );
     assert.ok(
-      !/EmbraReactivityGlobals|ValueNode|ComputedNode|ScopeBase/.test(allDts),
+      !/EmbraGlobalBucket|EmbraGlobalRoot|ValueNode|ComputedNode|ScopeBase/.test(allDts),
       "Internal declarations leaked into dist declarations",
     );
   });
@@ -86,14 +86,19 @@ describe("packaged dist artifacts", () => {
     }
 
     assert.ok(
-      !/__dev_|registerDevScope|getDevRegistry|checkCollectionWrite/.test(bundles["index.mjs"]),
-      "Dev diagnostics leaked into index.mjs",
+      !/__dev_|registerDevScope|getDevRegistry|checkCollectionWrite|_detach/.test(bundles["index.mjs"]),
+      "Dev diagnostics or unmangled internals leaked into index.mjs",
     );
     assert.ok(
       bundles["index.dev.mjs"].includes("__dev_disposed_at") && bundles["index.dev.mjs"].includes("Originally"),
       "Dev diagnostics missing from index.dev.mjs",
     );
-    assert.ok(!/getDevRegistry/.test(bundles["debug.mjs"]), "Dev registry leaked into debug.mjs");
+    assert.ok(
+      !/getDevRegistry|__dev_scope|__dev_staticDeps|__dev_disposed_at|__dev_collectionBySource|nodeEntries|nodeSpyCleanup|getSpyCause/.test(
+        bundles["debug.mjs"],
+      ),
+      "Dev-only fields leaked into debug.mjs",
+    );
     assert.ok(!/\bdev_/.test(bundles["dom.mjs"]), "Dev identifier leaked into dom.mjs");
     assert.ok(
       bundles["dom.mjs"].includes('"embra"') && !/ValueNode|ComputedNode|ScopeBase/.test(bundles["dom.mjs"]),
@@ -160,16 +165,16 @@ describe("packaged dist artifacts", () => {
     assert.ok(!/globalThis|onDisposeValue|loop detected|AbortController/.test(isReadableCode));
 
     const scopeCode = await bundleConsumer('export { scope } from "./dist/index.mjs";', { minify: true });
-    assert.ok(!/loop detected|onDisposeValue|embra\/reactivity/.test(scopeCode));
+    assert.ok(!/loop detected|onDisposeValue|Symbol\.for\("embra"\)/.test(scopeCode));
 
     const signalCode = await bundleConsumer('export { writable, derived } from "./dist/index.mjs";', { minify: true });
     assert.ok(!/onDisposeValue|AbortController/.test(signalCode));
 
     const debugStubCode = await bundleConsumer(
-      'import { getNodes, createLeakTracker } from "./dist/debug.mjs"; console.log(getNodes(), createLeakTracker().size);',
+      'import { getNodes, createLeakTracker, trackLeaks, spy, record } from "./dist/debug.mjs"; console.log(getNodes(), createLeakTracker().size, trackLeaks(() => 1), spy(), record(() => 1));',
       { minify: true },
     );
-    assert.ok(!/globalThis|Symbol\.for|embra\/reactivity|embra\/dev/.test(debugStubCode));
+    assert.ok(!/globalThis|Symbol\.for|formatEventLine|__dev_scope/.test(debugStubCode));
   });
 
   it("preserves runtime behavior of tree-shaken withSetter and core reactive graphs", async () => {

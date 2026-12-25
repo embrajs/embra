@@ -1,3 +1,4 @@
+import { isFn, isObject } from "../base/utils";
 import type { ReactiveList, ReadonlyReactiveList } from "../reactivity/collections/reactiveList";
 import type { ReactiveMap, ReadonlyReactiveMap } from "../reactivity/collections/reactiveMap";
 import type { ReactiveSet, ReadonlyReactiveSet } from "../reactivity/collections/reactiveSet";
@@ -296,17 +297,21 @@ function traceFn<T extends (...args: any[]) => any>(fn: T, config?: TraceConfig)
       const observer = runtime.currentObserver_;
       const kind: NodeKind = getNodeKind(observer) ?? "watch";
       const deps = observer !== null ? diffDeps(entry.oldDeps, collectObserverDeps(observer, true)) : [];
-      const cause = getSpyCause(observer);
 
       const traceEvent: TraceEvent = {
         target: fn,
         kind,
         name: fn.name || "",
         duration,
-        ...(cause !== undefined ? { cause } : {}),
         ...(hasError ? { error } : {}),
         deps,
       };
+      if (__DEV__) {
+        const cause = getSpyCause(observer);
+        if (cause !== undefined) {
+          traceEvent.cause = cause;
+        }
+      }
 
       logTraceEvent(traceEvent, entry.traceLocation, entry.config);
 
@@ -355,7 +360,7 @@ export function trace(target: unknown, config?: TraceConfig): unknown {
     traceNode(unwrapSource(target) as object, config);
     return target;
   }
-  if (typeof target === "function") {
+  if (isFn(target)) {
     return traceFn(target as (...args: any[]) => any, config);
   }
   throw new TypeError("trace expects a Readable, reactive collection, WatchEffect, or compute function");
@@ -367,19 +372,21 @@ export function trace(target: unknown, config?: TraceConfig): unknown {
  * @category Debug
  */
 export function untrace(target: unknown): void {
-  if (typeof target === "function") {
+  if (isFn(target)) {
     const entry = fnEntries.get(target as (...args: never) => unknown);
     if (entry !== undefined) {
       entry.enabled = false;
     }
     return;
   }
-  const resolved = unwrapSource(target);
-  if (typeof resolved === "object" && resolved !== null && nodeEntries.delete(resolved)) {
-    activeNodeCount--;
-    if (activeNodeCount === 0 && nodeSpyCleanup !== null) {
-      nodeSpyCleanup();
-      nodeSpyCleanup = null;
+  if (__DEV__) {
+    const resolved = unwrapSource(target);
+    if (isObject(resolved) && nodeEntries.delete(resolved)) {
+      activeNodeCount--;
+      if (activeNodeCount === 0 && nodeSpyCleanup !== null) {
+        nodeSpyCleanup();
+        nodeSpyCleanup = null;
+      }
     }
   }
 }

@@ -1,3 +1,4 @@
+import { isFn, isObject } from "../base/utils";
 import type { BaseScope, IDisposable } from "../disposable/types";
 import type { ReadonlyReactiveList } from "../reactivity/collections/reactiveList";
 import type { ReadonlyReactiveMap } from "../reactivity/collections/reactiveMap";
@@ -73,8 +74,7 @@ const COLLECTION_KIND_MASK = CollectionFlags.KindList | CollectionFlags.KindMap 
 /** @internal */
 export function isReactiveCollection(target: unknown): target is ReactiveCollectionInternal {
   return (
-    typeof target === "object" &&
-    target !== null &&
+    isObject(target) &&
     !isReadable(target) &&
     typeof (target as ReactiveCollectionInternal).flags_ === "number" &&
     Boolean((target as ReactiveCollectionInternal).flags_ & COLLECTION_KIND_MASK) &&
@@ -86,8 +86,7 @@ export function isReactiveCollection(target: unknown): target is ReactiveCollect
 /** @internal */
 export function isWatchNode(target: unknown): target is WatchNode {
   return (
-    typeof target === "object" &&
-    target !== null &&
+    isObject(target) &&
     !isReadable(target) &&
     typeof (target as WatchNode).flags_ === "number" &&
     Boolean((target as WatchNode).flags_ & NodeFlags.KindSubscriberNode) &&
@@ -143,11 +142,11 @@ export function getNodeName(target: unknown): string {
 }
 
 function canonicalizeNode(target: unknown): object | null {
-  if (typeof target !== "object" || target === null) {
+  if (!isObject(target)) {
     return null;
   }
   const unwrapped = unwrapSource(target) as object;
-  return runtime.__dev_collectionBySource?.get(unwrapped) ?? unwrapped;
+  return __DEV__ ? (runtime.__dev_collectionBySource?.get(unwrapped) ?? unwrapped) : unwrapped;
 }
 
 /**
@@ -269,7 +268,7 @@ export function inspectReactive(node: unknown): NodeSnapshot | null {
       running: false,
       connected: source !== null && source.subHead_ !== null,
       disposed: !!(collection.flags_ & CollectionFlags.Disposed),
-      disposedAt: collection.__dev_disposed_at ?? null,
+      disposedAt: __DEV__ ? (collection.__dev_disposed_at ?? null) : null,
       deps: [],
       subs: source !== null ? collectSourceSubs(source) : [],
       syncSubscriberCount: source !== null ? countSubscribers(source, false) : 0,
@@ -300,11 +299,7 @@ export function inspectReactive(node: unknown): NodeSnapshot | null {
   const source = ((node as Lens).lens_ ?? node) as Source;
   const flags = source.flags_;
   const isComputed = !!(flags & NodeFlags.KindComputedNode);
-  const staticDeps =
-    __DEV__ && isComputed && (source as ComputedNode).__dev_staticDeps
-      ? (source as ComputedNode).__dev_staticDeps!.slice()
-      : undefined;
-  return {
+  const snap: NodeSnapshot = {
     kind,
     name: getNodeName(source),
     value: source.value_,
@@ -314,13 +309,16 @@ export function inspectReactive(node: unknown): NodeSnapshot | null {
     running: !!(flags & NodeFlags.Running),
     connected: isComputed ? !!(flags & NodeFlags.Connected) : source.subHead_ !== null,
     disposed: !!(flags & NodeFlags.Disposed),
-    disposedAt: isComputed ? null : ((source as ValueNode).__dev_disposed_at ?? null),
+    disposedAt: __DEV__ && !isComputed ? ((source as ValueNode).__dev_disposed_at ?? null) : null,
     deps: isComputed ? collectObserverDeps(source as ComputedNode) : [],
-    ...(staticDeps !== undefined ? { staticDeps } : {}),
     subs: collectSourceSubs(source),
     syncSubscriberCount: countSubscribers(source, false),
     asyncSubscriberCount: countSubscribers(source, true),
   };
+  if (__DEV__ && isComputed && (source as ComputedNode).__dev_staticDeps) {
+    snap.staticDeps = (source as ComputedNode).__dev_staticDeps!.slice();
+  }
+  return snap;
 }
 
 /**
@@ -444,10 +442,10 @@ function formatValueSummary(value: unknown): string {
   if (typeof value === "string") {
     return JSON.stringify(value);
   }
-  if (typeof value === "function") {
+  if (isFn(value)) {
     return `[Function${value.name ? `: ${value.name}` : ""}]`;
   }
-  if (typeof value === "object" && value !== null) {
+  if (isObject(value)) {
     if (Array.isArray(value)) {
       return `Array(${value.length})`;
     }
@@ -518,8 +516,7 @@ export function formatTree(targetOrTree: unknown, direction: "deps" | "subs" = "
     return formatScopeTree(targetOrTree);
   }
   const isTree =
-    typeof targetOrTree === "object" &&
-    targetOrTree !== null &&
+    isObject(targetOrTree) &&
     "children" in targetOrTree &&
     "node" in targetOrTree &&
     Array.isArray((targetOrTree as GraphTreeNode).children);

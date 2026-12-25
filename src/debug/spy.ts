@@ -1,3 +1,4 @@
+import { isFn, isObject } from "../base/utils";
 import { NodeFlags } from "../reactivity/constants";
 import type { Source } from "../reactivity/node";
 import { type DevSpyEvent, runtime } from "../reactivity/runtime";
@@ -131,8 +132,10 @@ function syncCauses(): WeakMap<object, SpyCause[]> {
 }
 
 function getNodeCauses(node: unknown): SpyCause[] | undefined {
-  return typeof node === "object" && node !== null ? syncCauses().get(node) : undefined;
+  return isObject(node) ? syncCauses().get(node) : undefined;
 }
+
+const NOOP = (): void => {};
 
 /** @internal */
 export function getSpyCause(node: unknown): SpyCause | undefined {
@@ -205,7 +208,7 @@ function recordCauses(sourceNode: unknown, prevValue: unknown, nextValue: unknow
 }
 
 function matchesFilter(target: unknown, filter: SpyFilter): boolean {
-  if (typeof filter === "function") {
+  if (isFn(filter)) {
     return filter(target);
   }
   const name = getNodeName(target);
@@ -265,7 +268,7 @@ function dispatchSpyEvent(raw: DevSpyEvent): void {
   } else {
     if (raw.type === "set" && raw.changed) {
       recordCauses(raw.node, raw.prevValue, raw.nextValue);
-    } else if (raw.type === "dispose" && typeof raw.node === "object" && raw.node !== null) {
+    } else if (raw.type === "dispose" && isObject(raw.node)) {
       syncCauses().delete(raw.node);
     }
     event = raw;
@@ -500,10 +503,9 @@ export function spy(options?: SpyConsoleOptions): Cleanup;
 export function spy(listener: SpyListener, options?: SpyOptions): Cleanup;
 export function spy(listenerOrOptions?: SpyListener | SpyConsoleOptions, maybeOptions?: SpyOptions): Cleanup {
   if (__DEV__) {
-    const entry: ActiveListener =
-      typeof listenerOrOptions === "function"
-        ? { fn: listenerOrOptions, filter: maybeOptions?.filter }
-        : { fn: createConsoleListener(listenerOrOptions), filter: listenerOrOptions?.filter };
+    const entry: ActiveListener = isFn(listenerOrOptions)
+      ? { fn: listenerOrOptions, filter: maybeOptions?.filter }
+      : { fn: createConsoleListener(listenerOrOptions), filter: listenerOrOptions?.filter };
 
     if (listeners.size === 0) {
       (runtime.__dev_spies ??= new Set()).add(dispatchSpyEvent);
@@ -521,6 +523,6 @@ export function spy(listenerOrOptions?: SpyListener | SpyConsoleOptions, maybeOp
     };
   } else {
     warnDevOnly();
-    return runtime.NOOP_;
+    return NOOP;
   }
 }

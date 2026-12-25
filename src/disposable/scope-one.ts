@@ -1,15 +1,8 @@
 import { assertAlive, flushScope, ScopeBase } from "./core";
+import { type DetachHost, registerDetach, resolveDetachHost, unsubDetach } from "./detach";
 import { clearDevChildren, linkDevValue, registerDevScope, unlinkDevValue } from "./dev";
 import type { DisposableLike, ScopeOne, ScopeOptions } from "./types";
-import {
-  attachDetach,
-  type DetachHost,
-  disposeEntry,
-  isDisposable,
-  resolveDetachHost,
-  type ScopeEntry,
-  unsubDetach,
-} from "./utils";
+import { disposeEntry, isDisposable, type ScopeEntry } from "./utils";
 
 function drainOne<T>(s: ScopeOneImpl<T>): unknown[] | undefined {
   const entry = s.entry_;
@@ -53,16 +46,11 @@ class ScopeOneImpl<T> extends ScopeBase implements ScopeOne<T> {
     }
     if (!existing || existing.f || existing.v !== value) {
       this.flush();
-      const host = resolveDetachHost(value);
-      if (host === true) {
-        return value;
-      }
-      if (host) {
-        attachDetach(host, this);
-      }
-      this.entry_ = { v: value };
-      if (__DEV__) {
-        linkDevValue(this, value);
+      if (registerDetach(value, this)) {
+        this.entry_ = { v: value };
+        if (__DEV__) {
+          linkDevValue(this, value);
+        }
       }
     }
     return value;
@@ -96,7 +84,7 @@ class ScopeOneImpl<T> extends ScopeBase implements ScopeOne<T> {
     }
   }
 
-  _detach(): void {
+  detach_(): void {
     this.entry_ = null;
   }
 
