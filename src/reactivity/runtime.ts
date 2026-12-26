@@ -1,4 +1,5 @@
 import { getGlobalBucket } from "../base/global";
+import { DETACHED_DISPOSER } from "../disposable/detach";
 import { NodeFlags } from "./constants";
 import type { Observer, Source, WatchNode } from "./node";
 
@@ -61,7 +62,7 @@ export interface Runtime {
 
 export const runtime: Runtime = /* @__PURE__ */ (() =>
   (getGlobalBucket().runtime_ ??= {
-    NOOP_() {},
+    NOOP_: DETACHED_DISPOSER,
     currentObserver_: null,
     syncQueue_: { flags_: QueueFlags.None, items_: [], head_: 0, tail_: 0 },
     asyncQueue_: { flags_: QueueFlags.None, items_: [], head_: 0, tail_: 0 },

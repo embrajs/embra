@@ -1,5 +1,6 @@
 import {
   AbstractScope,
+  DETACHED_DISPOSER,
   type DisposableLike,
   type Disposer,
   detach,
@@ -332,12 +333,6 @@ export function view<T extends Node>(fn: (s: ViewScope) => T | View<T>, options?
   }
 }
 
-const NOOP_UNMOUNT: Disposer = /* @__PURE__ */ (() => {
-  const fn = detachable(() => {});
-  detach(fn);
-  return fn;
-})();
-
 /**
  * Mounts a native `Node` (`HTMLElement`, `DocumentFragment`, `Text`, etc.) or {@link View}
  * into `host` (`Element`, `ShadowRoot`, `DocumentFragment`, or a `Comment` anchor with a parent node)
@@ -364,7 +359,7 @@ export function mount(host: MountHost, target: MountTarget): Disposer {
     );
   }
   if (!target) {
-    return NOOP_UNMOUNT;
+    return DETACHED_DISPOSER;
   }
 
   const v = isView(target) ? target : null;

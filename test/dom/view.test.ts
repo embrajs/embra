@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { flush, scope, scopeOne, scopeSet, writable } from "embra";
+import { DETACHED_DISPOSER, flush, scope, scopeOne, scopeSet, writable } from "embra";
 import { formatTree, inspect, trackLeaks } from "embra/debug";
 import { bindText, el, isView, listen, mount, type View, type ViewScope, view, when } from "embra/dom";
 import { describe, expect, it, vi } from "vitest";
@@ -239,6 +239,7 @@ describe("mount", () => {
       const host = el("div");
       const noopScope = scope();
       const noop = noopScope.use(mount(host, null));
+      expect(noop).toBe(DETACHED_DISPOSER);
       expect(noopScope.size).toBe(0);
       noop();
       noopScope.dispose();

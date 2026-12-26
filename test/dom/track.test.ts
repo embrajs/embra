@@ -214,6 +214,120 @@ describe("trackFocus", () => {
     host.remove();
     outside.remove();
   });
+
+  it("tracks focus across Shadow DOM slots, nested shadow roots, and re-slotted elements", async () => {
+    const report = trackLeaks(() => {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      const wrapper = document.createElement("div");
+      const triggerSlot = document.createElement("slot");
+      triggerSlot.name = "trigger";
+      const menuSlot = document.createElement("slot");
+      menuSlot.name = "menu";
+      const shadowBtn = document.createElement("button");
+      wrapper.append(triggerSlot, menuSlot, shadowBtn);
+
+      const otherSlot = document.createElement("slot");
+      otherSlot.name = "other";
+      shadow.append(wrapper, otherSlot);
+
+      const triggerBtn = document.createElement("button");
+      triggerBtn.slot = "trigger";
+      const menuBox = document.createElement("div");
+      menuBox.slot = "menu";
+      const menuItem = document.createElement("button");
+      const nestedHost = document.createElement("div");
+      const nestedShadow = nestedHost.attachShadow({ mode: "open" });
+      const nestedInput = document.createElement("input");
+      nestedShadow.append(nestedInput);
+      menuBox.append(menuItem, nestedHost);
+
+      const otherBtn = document.createElement("button");
+      otherBtn.slot = "other";
+      const outside = document.createElement("button");
+
+      host.append(triggerBtn, menuBox, otherBtn);
+      document.body.append(host, outside);
+
+      // Initial focus already on a slotted Light DOM descendant is respected
+      menuItem.focus();
+      const events: boolean[] = [];
+      const stop = trackFocus(wrapper, (focused) => events.push(focused));
+      wrapper.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      expect(events).toEqual([]);
+
+      // Slotted -> slotted across slots inside the same tracked wrapper does not flicker
+      wrapper.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: triggerBtn }));
+      triggerBtn.focus();
+      wrapper.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      expect(events).toEqual([]);
+
+      // Slotted -> shadow-internal sibling inside wrapper does not flicker
+      wrapper.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: shadowBtn }));
+      shadowBtn.focus();
+      wrapper.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      expect(events).toEqual([]);
+
+      // Shadow-internal -> nested open Shadow DOM inside a slotted element does not flicker
+      wrapper.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: nestedInput }));
+      nestedInput.focus();
+      wrapper.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      expect(events).toEqual([]);
+
+      // Moving to another slot outside wrapper (still on same host) emits false immediately
+      wrapper.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: otherBtn }));
+      otherBtn.focus();
+      expect(events).toEqual([false]);
+
+      // Re-enter via slotted element inside nested ShadowRoot
+      nestedInput.focus();
+      wrapper.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      expect(events).toEqual([false, true]);
+
+      stop();
+      host.remove();
+      outside.remove();
+    });
+
+    expect(report.leaks).toEqual([]);
+
+    // Async microtask verification: null relatedTarget while focus stays on slotted element vs leaves,
+    // plus open ShadowRoot nested inside an outer closed ShadowRoot
+    const outerHost = document.createElement("div");
+    const outerClosed = outerHost.attachShadow({ mode: "closed" });
+    const innerHost = document.createElement("div");
+    const innerOpen = innerHost.attachShadow({ mode: "open" });
+    const innerWrapper = document.createElement("div");
+    const innerSlot = document.createElement("slot");
+    innerWrapper.append(innerSlot);
+    innerOpen.append(innerWrapper);
+
+    const closedBtn = document.createElement("button");
+    const closedOutside = document.createElement("button");
+    innerHost.append(closedBtn);
+    outerClosed.append(innerHost, closedOutside);
+    document.body.append(outerHost);
+
+    closedBtn.focus();
+    const events: boolean[] = [];
+    const stop = trackFocus(innerWrapper, (focused) => events.push(focused));
+    innerWrapper.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    expect(events).toEqual([]);
+
+    // Null relatedTarget while focus stays on button in outer closed ShadowRoot slotted into innerWrapper
+    innerWrapper.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+    await Promise.resolve();
+    expect(events).toEqual([]);
+
+    // Focus moves to sibling inside outer closed ShadowRoot outside innerWrapper
+    closedOutside.focus();
+    innerWrapper.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+    await Promise.resolve();
+    expect(events).toEqual([false]);
+
+    stop();
+    outerHost.remove();
+  });
 });
 
 describe("trackSize", () => {

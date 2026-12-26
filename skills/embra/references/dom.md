@@ -69,7 +69,7 @@ Every `bind*`, `listen`, and `track*` primitive operates directly on an existing
 - **`bindClassToggle(el, token, active$)`**: toggles single token or whitespace-separated Tailwind utility group on `el.classList` without clobbering unrelated classes (disjoint token contract).
 - **`bindValue(el, value$)` / `bindChecked(el, checked$)`**: strictly `Writable`-backed synchronous two-way bindings with IME protection and `withSetter` snap-back.
 - **`listen(target, type, fn, opts?)`**: typed `addEventListener` / `removeEventListener` cleanup.
-- **`trackFocus(el, onChange)`**: flicker-free subtree focus tracking (including Shadow DOM).
+- **`trackFocus(el, onChange)`**: flicker-free subtree focus tracking (including Shadow DOM and slotted descendants).
 - **`trackSize(el, onResize, opts?)`**: shared per-`box` `ResizeObserver` forwarding native `ResizeObserverEntry`.
 - **`trackPointerDrag(el, { onStart?, onMove, onEnd? })`**: element-scoped pointer drag with `setPointerCapture` (`window` fallback).
 - **`trackDragOver(target, { onEnter?, onOver?, onLeave?, onDrop? })`**: nested-safe HTML5 drag-and-drop depth counter.

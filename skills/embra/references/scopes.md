@@ -58,11 +58,12 @@ class ApiClient {
 }
 ```
 
-## Reverse Detachment (`detachable` / `detach` / `toDetachable`) & Timers
+## Reverse Detachment (`detachable` / `detach` / `toDetachable` / `DETACHED_DISPOSER`) & Timers
 
 - `watch()`, `source.subscribe()`, `timeout()`, `interval()`, and `mount()` already participate in zero-closure reverse detachment: invoking their disposer early (or calling `this.dispose()` inside a watcher, or letting a `timeout` fire) immediately removes them from containing scopes so long-lived scopes never accumulate dead slots.
 - Use `toDetachable(fn)` to wrap an uncontrolled external cleanup callback (or encapsulated `readonly dispose = toDetachable(this.#scope.dispose)`).
 - Use `detachable(fn)` + `detach(fn)` to mark your own cleanup callback in place with zero wrapper closure allocation.
+- Use `DETACHED_DISPOSER` in no-op early-return branches of functions whose signature returns a non-null `Disposer` (e.g. `if (!target) return DETACHED_DISPOSER`); it is pre-detached so scopes skip storing it without retaining references. Prefer returning `undefined` when cleanup is optional, and use a plain `() => {}` (not `DETACHED_DISPOSER`) for `.dispose` on a live object stored in `scopeOne` / `scopeMap` / `scopeSet`.
 
 ```ts
 import { detach, detachable, interval, scope, timeout, toDetachable } from "embra";

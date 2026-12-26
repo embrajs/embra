@@ -22,13 +22,19 @@ function containsNode(root: Element, node: Node | null | undefined): boolean {
       return true;
     }
     cur =
-      cur.parentNode ?? (cur.nodeType === 11 /* DOCUMENT_FRAGMENT_NODE */ ? ((cur as ShadowRoot).host ?? null) : null);
+      (cur as Element).assignedSlot ??
+      cur.parentNode ??
+      (cur.nodeType === 11 /* DOCUMENT_FRAGMENT_NODE */ ? (cur as ShadowRoot).host : null);
   }
   return false;
 }
 
 function getDeepActiveElement(el: Element): Element | null | undefined {
-  let active = (el.getRootNode() as Document | ShadowRoot).activeElement;
+  let root: Node | undefined = el.getRootNode();
+  let active: Element | null | undefined;
+  while (root && !(active = (root as Document | ShadowRoot).activeElement)) {
+    root = (root as ShadowRoot).host?.getRootNode();
+  }
   while (active?.shadowRoot?.activeElement) {
     active = active.shadowRoot.activeElement;
   }
@@ -36,9 +42,9 @@ function getDeepActiveElement(el: Element): Element | null | undefined {
 }
 
 /**
- * Tracks whether keyboard/DOM focus resides anywhere inside `el` (including Shadow DOM descendants)
- * without emitting spurious blur/focus flickers when focus moves between child elements or recovers
- * within the same microtask turn.
+ * Tracks whether keyboard/DOM focus resides anywhere inside `el` (including Shadow DOM and slotted
+ * descendants) without emitting spurious blur/focus flickers when focus moves between child
+ * elements or recovers within the same microtask turn.
  *
  * Returns a `Disposer` composable directly with `s.use(trackFocus(el, ...))`.
  *

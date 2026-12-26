@@ -1,4 +1,18 @@
-import { detach, detachable, scope, scopeMap, scopeOne, scopeSet, toDetachable, watch, writable } from "embra";
+import {
+  DETACHED_DISPOSER,
+  detach,
+  detachable,
+  dispose,
+  isDisposable,
+  reactiveMap,
+  scope,
+  scopeMap,
+  scopeOne,
+  scopeSet,
+  toDetachable,
+  watch,
+  writable,
+} from "embra";
 import { formatTree } from "embra/debug";
 import { describe, expect, it, vi } from "vitest";
 import { setDevMode } from "../setup";
@@ -237,6 +251,44 @@ describe("detachable / detach", () => {
     expect(s.size).toBe(0);
     s.dispose();
     setDevMode(true);
+  });
+
+  it("exports DETACHED_DISPOSER as a pre-detached sentinel skipped by all scopes", () => {
+    expect(isDisposable(DETACHED_DISPOSER)).toBe(true);
+    expect(() => DETACHED_DISPOSER()).not.toThrow();
+    expect(() => dispose(DETACHED_DISPOSER)).not.toThrow();
+    expect(detach(DETACHED_DISPOSER)).toBe(false);
+
+    const s = scope();
+    const ss = scopeSet();
+    const sm = scopeMap<string>();
+    const so = scopeOne();
+    const prevMap = vi.fn();
+    const prevOne = vi.fn();
+    sm.use("k", prevMap);
+    so.use(prevOne);
+
+    expect(s.use(DETACHED_DISPOSER)).toBe(DETACHED_DISPOSER);
+    expect(ss.use(DETACHED_DISPOSER)).toBe(DETACHED_DISPOSER);
+    expect(sm.use("k", DETACHED_DISPOSER)).toBe(DETACHED_DISPOSER);
+    expect(so.use(DETACHED_DISPOSER)).toBe(DETACHED_DISPOSER);
+    expect(prevMap).toHaveBeenCalledTimes(1);
+    expect(prevOne).toHaveBeenCalledTimes(1);
+    expect([s.size, ss.size, sm.size, so.size]).toEqual([0, 0, 0, 0]);
+    expect(so.current).toBeUndefined();
+
+    // Disposed collections also return DETACHED_DISPOSER so scopes do not retain dead slots
+    const map = reactiveMap<string, number>();
+    map.dispose();
+    const lateStop = map.onChanged(() => {});
+    expect(lateStop).toBe(DETACHED_DISPOSER);
+    s.use(lateStop);
+    expect(s.size).toBe(0);
+
+    s.dispose();
+    ss.dispose();
+    sm.dispose();
+    so.dispose();
   });
 });
 

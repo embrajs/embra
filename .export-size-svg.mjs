@@ -29,21 +29,21 @@ export default defineConfig({
       title: "import { ... } from 'embra'",
       exports: [
         {
-          title: "{ scope } (default scope)",
-          code: "export { scope } from './src'",
-        },
-        {
-          title: "{ scope, scopeSet, scopeMap, scopeOne, ... } (lifecycle)",
-          code: "export { scope, scopeSet, scopeMap, scopeOne, AbstractScope, detach, detachable, toDetachable, timeout, interval, dispose, isDisposable } from './src'",
-        },
-        {
           title: "{ writable, computed, derived, watch } (core signals)",
           code: "export { writable, computed, derived, watch } from './src'",
+        },
+        {
+          title: "{ scope } (default scope)",
+          code: "export { scope } from './src'",
         },
         {
           title: "{ reactiveList, reactiveMap, reactiveSet } (collections)",
           code: "export { reactiveList, reactiveMap, reactiveSet } from './src/reactivity/collections'",
           externals: ["../node", "../constants", "../reactivity", "../runtime"],
+        },
+        {
+          title: "{ scope, scopeSet, scopeMap, scopeOne, ... } (lifecycle)",
+          code: "export { scope, scopeSet, scopeMap, scopeOne, AbstractScope, detach, detachable, toDetachable, DETACHED_DISPOSER, timeout, interval, dispose, isDisposable } from './src'",
         },
         {
           title: "{ batch, flush, untrack, withSetter, until, ... } (utils)",

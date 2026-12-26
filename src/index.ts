@@ -1,5 +1,5 @@
 export { arrayShallowEqual } from "./base/utils";
-export { detach, detachable, toDetachable } from "./disposable/detach";
+export { DETACHED_DISPOSER, detach, detachable, toDetachable } from "./disposable/detach";
 export { AbstractScope, scope } from "./disposable/scope";
 export { scopeMap } from "./disposable/scope-map";
 export { scopeOne } from "./disposable/scope-one";

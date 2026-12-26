@@ -167,6 +167,11 @@ describe("packaged dist artifacts", () => {
     const scopeCode = await bundleConsumer('export { scope } from "./dist/index.mjs";', { minify: true });
     assert.ok(!/loop detected|onDisposeValue|Symbol\.for\("embra"\)/.test(scopeCode));
 
+    const detachedCode = await bundleConsumer('export { DETACHED_DISPOSER } from "./dist/index.mjs";', {
+      minify: true,
+    });
+    assert.ok(!/AbortController|loop detected|detach\(\) target/.test(detachedCode));
+
     const signalCode = await bundleConsumer('export { writable, derived } from "./dist/index.mjs";', { minify: true });
     assert.ok(!/onDisposeValue|AbortController/.test(signalCode));
 

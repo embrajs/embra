@@ -72,6 +72,26 @@ export function unsubDetach(host: DetachHost, listener: DetachListener): void {
 }
 
 /**
+ * Shared, pre-detached no-op {@link Disposer} sentinel.
+ *
+ * Calling it does nothing, and registering it with any scope (`scope`, `scopeSet`, `scopeMap`,
+ * `scopeOne`) skips storing it without retaining scope references (while still flushing any
+ * previous entry on `scopeOne` / `scopeMap`).
+ *
+ * Use this in no-op early-return branches of functions whose signature returns a non-null
+ * `Disposer` (prefer returning `undefined` when optional). Do not assign it as `.dispose` on a
+ * live object registered in `scopeOne` / `scopeMap` / `scopeSet` — scopes inspect `.dispose` and
+ * would skip storing that object; use a plain `() => {}` for a live object with no teardown.
+ *
+ * @category Lifecycle
+ */
+export const DETACHED_DISPOSER: Disposer = /* @__PURE__ */ (() => {
+  const fn: Disposer = () => {};
+  (fn as unknown as DetachHost)[DETACH_SYMBOL] = true;
+  return fn;
+})();
+
+/**
  * Mark a cleanup callback in place so it participates in reverse scope detachment
  * without allocating a wrapper closure. Pair with {@link detach} inside the callback.
  *
