@@ -54,12 +54,12 @@ Fine-grained reactive runtime with explicit lifecycle scopes, native DOM views, 
 npm add embra
 ```
 
-| Entry Point   | Purpose                                                                                                                                                                                                                                                                                                                              |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `embra`       | Runtime-agnostic core: scopes (`scope`, `scopeOne`, `scopeSet`, `scopeMap`, `AbstractScope`, `detachable`, `timeout`, `interval`, `dispose`) and reactivity (`writable`, `derived`, `computed`, `withSetter`, `watch`, `until`, `batch`, `flush`, `untrack`, `reactiveList`, `reactiveMap`, `reactiveSet`)                           |
-| `embra/dom`   | Native DOM views (`view`, `viewScope`, `cls`, `when`, `match`, `each`, `mount`, `isView`), bindings (`bindText`, `bindProp`, `bindAttr`, `bindStyle`, `bindClassToggle`, `bindValue`, `bindChecked`), events/observers (`listen`, `trackFocus`, `trackSize`, `trackPointerDrag`, `trackDragOver`), and static builders (`el`, `svg`) |
-| `embra/react` | React hooks (`useWritable`, `useDerived`, `useDerivedValue`, `useComputed`, `useComputedValue`, `useValue`, `useWatch`) and `<Reactive>` (`react >= 18` optional peer)                                                                                                                                                               |
-| `embra/debug` | Unified scope & reactive graph inspection (`inspect`, `formatTree`), leak tracking (`trackLeaks`, `createLeakTracker`), and live tracing (`getNodes`, `getNodeId`, `getDependencyTree`, `getObserverTree`, `spy`, `trace`, `untrace`, `record`, `customFormatter`)                                                                   |
+| Entry Point   | Purpose                                                                                                                                                                                                                                                                                                                                                                |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `embra`       | Runtime-agnostic core: scopes (`scope`, `scopeOne`, `scopeSet`, `scopeMap`, `AbstractScope`, `detachable`, `DETACHED_DISPOSER`, `timeout`, `interval`, `dispose`), events (`event`, `emitter`, `remit`), and reactivity (`writable`, `derived`, `computed`, `withSetter`, `watch`, `until`, `batch`, `flush`, `untrack`, `reactiveList`, `reactiveMap`, `reactiveSet`) |
+| `embra/dom`   | Native DOM views (`view`, `viewScope`, `cls`, `when`, `match`, `each`, `mount`, `isView`), bindings (`bindText`, `bindProp`, `bindAttr`, `bindStyle`, `bindClassToggle`, `bindValue`, `bindChecked`), events/observers (`listen`, `trackFocus`, `trackSize`, `trackPointerDrag`, `trackDragOver`), and static builders (`el`, `svg`)                                   |
+| `embra/react` | React hooks (`useWritable`, `useDerived`, `useDerivedValue`, `useComputed`, `useComputedValue`, `useValue`, `useWatch`) and `<Reactive>` (`react >= 18` optional peer)                                                                                                                                                                                                 |
+| `embra/debug` | Unified scope & reactive graph inspection (`inspect`, `formatTree`), leak tracking (`trackLeaks`, `createLeakTracker`), and live tracing (`getNodes`, `getNodeId`, `getDependencyTree`, `getObserverTree`, `spy`, `trace`, `untrace`, `record`, `customFormatter`)                                                                                                     |
 
 ### For AI Agents
 
@@ -144,7 +144,30 @@ Four scope primitives cover every lifecycle pattern:
 - `scopeMap<K>()`: keyed refreshable map (disposes previous entry when a key is replaced).
 - `scopeSet()`: deduplicated set supporting targeted `remove(item)` and `flush(item)`.
 
-Every scope accepts cleanup functions `() => void`, `{ dispose() }`, TC39 `{ [Symbol.dispose]() }` objects, and raw values via `adopt(value, cleanup)`. `watch()` and `source.subscribe()` participate in zero-closure reverse detachment so early disposal or `this.dispose()` immediately removes them from containing scopes.
+Every scope accepts cleanup functions `() => void`, `{ dispose() }`, TC39 `{ [Symbol.dispose]() }` objects, and raw values via `adopt(value, cleanup)`. `watch()`, `source.subscribe()`, and event subscriptions participate in zero-closure reverse detachment so early disposal or `{ once: true }` firing immediately removes them from containing scopes.
+
+### Events & Lazy Bridging (`embra`)
+
+Use `event()` for single-channel notifications, `emitter()` for typed multi-channel events with `onAny`, and `remit()` for lazy `0 -> 1` / `1 -> 0` upstream bridges with automatic `AbortSignal` cancellation:
+
+```ts
+import { emitter, event, remit, scope, until } from "embra";
+
+const s = scope();
+const onSave = s.use(event<string>());
+s.use(onSave.on((id) => console.log("saved:", id)));
+s.use(onSave.on((id) => console.log("first save:", id), { once: true }));
+onSave.emit("doc-1");
+
+const bus = s.use(emitter<{ ready: void; message: string }>());
+s.use(bus.onAny(({ event, data }) => console.log(event, data)));
+
+// Activates on first listener, aborts ctx.signal and disposes cleanup on last unsubscribe or bus.dispose()
+remit(bus, "message", async (emit, ctx) => {
+  const conn = await until(connection$.get, { signal: ctx.signal });
+  return conn.onMessage(emit);
+});
+```
 
 ### Native DOM Views & Control Flow (`embra/dom`)
 

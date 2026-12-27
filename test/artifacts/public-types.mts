@@ -2,8 +2,17 @@
 
 import {
   AbstractScope,
+  type Emitter,
+  type EventChannel,
+  emitter,
+  event,
+  type Listener,
+  type Owned,
   type OwnedScope,
   type Readable,
+  type ReadonlyEmitter,
+  type ReadonlyEventChannel,
+  remit,
   type Scope,
   scope,
   scopeMap,
@@ -28,6 +37,97 @@ void [_ss, _sm, _so, AbstractScope, watch];
 ownedS[Symbol.dispose]();
 // @ts-expect-error borrowed Scope hides dispose()
 borrowedS.dispose();
+
+// Core event packaged types & DOM global non-collision
+declare const domEvent: Event;
+declare const domListener: EventListener;
+void [domEvent, domListener];
+
+const pingEv: Owned<EventChannel<void>> = event();
+pingEv.emit();
+const msgEv: Owned<EventChannel<string>> = event<string>();
+const borrowedEv: EventChannel<string> = msgEv;
+const roEv: ReadonlyEventChannel<string> = borrowedEv;
+const _evListener: Listener<string> = (s) => void s;
+const _hasEv: boolean = roEv.has();
+void _hasEv;
+roEv.on(_evListener, { once: true });
+msgEv.emit("ok");
+// @ts-expect-error EventChannel does not emit [Symbol.dispose]
+msgEv[Symbol.dispose]();
+// @ts-expect-error borrowed EventChannel hides dispose()
+borrowedEv.dispose();
+// @ts-expect-error ReadonlyEventChannel hides emit()
+roEv.emit("nope");
+// @ts-expect-error ReadonlyEventChannel hides clear()
+roEv.clear();
+// @ts-expect-error ReadonlyEventChannel cannot be passed to remit()
+remit(roEv, () => {});
+const { emit: detachedEvEmit } = msgEv;
+// @ts-expect-error Detached EventChannel.emit requires receiver
+detachedEvEmit("nope");
+
+interface BusEvents {
+  ready: void;
+  msg: string;
+  count: number;
+}
+const bus: Owned<Emitter<BusEvents>> = emitter<BusEvents>();
+const borrowedBus: Emitter<BusEvents> = bus;
+const roBus: ReadonlyEmitter<BusEvents> = borrowedBus;
+const _hasBus: boolean = roBus.has() && roBus.has("msg");
+void _hasBus;
+bus.emit("ready");
+bus.emit("msg", "hello");
+// @ts-expect-error Missing required payload for "msg"
+bus.emit("msg");
+// @ts-expect-error Emitter does not emit [Symbol.dispose]
+bus[Symbol.dispose]();
+// @ts-expect-error borrowed Emitter hides dispose()
+borrowedBus.dispose();
+// @ts-expect-error ReadonlyEmitter hides emit()
+roBus.emit("ready");
+// @ts-expect-error ReadonlyEmitter cannot be passed to remit()
+remit(roBus, () => {});
+// @ts-expect-error ReadonlyEmitter is not assignable to ReadonlyEventChannel
+const _wrongAssign: ReadonlyEventChannel<any> = roBus;
+void _wrongAssign;
+const { emit: detachedBusEmit } = bus;
+// @ts-expect-error Detached Emitter.emit requires receiver
+detachedBusEmit("ready");
+
+roBus.onAny((payload) => {
+  if (payload.event === "count") {
+    const _n: number = payload.data;
+    void _n;
+  }
+});
+
+// Generic forwarding works cleanly without deferred conditional rest-tuple errors
+function _forwardOne<T>(ch: EventChannel<T>, data: T) {
+  ch.emit(data);
+}
+function _forwardBus<E, K extends keyof E>(target: Emitter<E>, key: K, data: E[K]) {
+  target.emit(key, data);
+}
+void [_forwardOne, _forwardBus];
+
+// Remit overloads (single, named, bus-wide, sync and async)
+remit(msgEv, (emit, ctx) => {
+  if (!ctx.aborted) emit("hi");
+  return () => {};
+});
+remit(bus, "msg", async (emit, ctx) => {
+  void ctx.signal.aborted;
+  emit("async");
+  return scope();
+});
+remit(bus, (emit, ctx) => {
+  if (!ctx.aborted) {
+    emit("ready");
+    emit("count", 1);
+  }
+});
 
 // Unified debug packaged types
 const _scopeSnap = inspect(ownedS);

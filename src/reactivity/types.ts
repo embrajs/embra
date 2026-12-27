@@ -36,14 +36,17 @@ export type EqualityConfig<T> = Equality<T> | false | null | undefined;
 export type Setter<T = any> = (value: T) => void;
 
 /**
- * A reactive resource that owns graph resources and must be disposed when no longer needed.
+ * A resource (signal, reactive collection, or event channel/emitter) that owns
+ * lifecycle resources and must be disposed when no longer needed.
+ *
+ * Passing an owned value as its base interface hides `dispose()` at the type
+ * level with zero runtime wrapper overhead.
  *
  * @category Primitives
  */
 export type Owned<T> = T & {
   /**
-   * Disconnects this resource from the reactive graph while preserving its last
-   * value as a frozen input. Callers must not write to a disposed source.
+   * Releases resources owned by this instance and permanently closes it.
    */
   dispose(): void;
 };

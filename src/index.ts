@@ -20,6 +20,26 @@ export type {
 } from "./disposable/types";
 export { dispose, isDisposable } from "./disposable/utils";
 export {
+  type AnyEventData,
+  type AnyListener,
+  type DatalessEventKey,
+  type Emitter,
+  type EmitterEmit,
+  type EmitterRemit,
+  type EventChannel,
+  type EventEmit,
+  type EventListenOptions,
+  type EventRemit,
+  emitter,
+  event,
+  type Listener,
+  type ReadonlyEmitter,
+  type ReadonlyEventChannel,
+  type RemitCleanup,
+  type RemitContext,
+  remit,
+} from "./event";
+export {
   type ReactiveList,
   type ReactiveMap,
   type ReactiveSet,

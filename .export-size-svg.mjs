@@ -46,6 +46,14 @@ export default defineConfig({
           code: "export { scope, scopeSet, scopeMap, scopeOne, AbstractScope, detach, detachable, toDetachable, DETACHED_DISPOSER, timeout, interval, dispose, isDisposable } from './src'",
         },
         {
+          title: "{ event } (single-channel event)",
+          code: "export { event } from './src'",
+        },
+        {
+          title: "{ event, emitter, remit } (events)",
+          code: "export { event, emitter, remit } from './src'",
+        },
+        {
           title: "{ batch, flush, untrack, withSetter, until, ... } (utils)",
           code: "export { batch, flush, untrack, withSetter, until, isReadable, isWritable, arrayShallowEqual } from './src'",
           externals: ["./reactivity/node", "./reactivity/constants", "./reactivity/runtime"],

@@ -65,7 +65,9 @@ describe("packaged dist artifacts", () => {
       "Global dynamicRoot symbol missing from dist declarations",
     );
     assert.ok(
-      !/EmbraGlobalBucket|EmbraGlobalRoot|ValueNode|ComputedNode|ScopeBase/.test(allDts),
+      !/EmbraGlobalBucket|EmbraGlobalRoot|ValueNode|ComputedNode|ScopeBase|EventChannelImpl|EmitterImpl|RelayCtxImpl/.test(
+        allDts,
+      ),
       "Internal declarations leaked into dist declarations",
     );
   });
@@ -165,15 +167,33 @@ describe("packaged dist artifacts", () => {
     assert.ok(!/globalThis|onDisposeValue|loop detected|AbortController/.test(isReadableCode));
 
     const scopeCode = await bundleConsumer('export { scope } from "./dist/index.mjs";', { minify: true });
-    assert.ok(!/loop detected|onDisposeValue|Symbol\.for\("embra"\)/.test(scopeCode));
+    assert.ok(!/loop detected|onDisposeValue|Symbol\.for\("embra"\)|onAny/.test(scopeCode));
 
     const detachedCode = await bundleConsumer('export { DETACHED_DISPOSER } from "./dist/index.mjs";', {
       minify: true,
     });
-    assert.ok(!/AbortController|loop detected|detach\(\) target/.test(detachedCode));
+    assert.ok(!/AbortController|loop detected|detach\(\) target|onAny/.test(detachedCode));
 
     const signalCode = await bundleConsumer('export { writable, derived } from "./dist/index.mjs";', { minify: true });
-    assert.ok(!/onDisposeValue|AbortController/.test(signalCode));
+    assert.ok(!/onDisposeValue|AbortController|onAny/.test(signalCode));
+
+    const eventCode = await bundleConsumer('export { event } from "./dist/index.mjs";', { minify: true });
+    assert.ok(
+      !/AbortController|onAny|new Map|Symbol\.for\("embra"\)|loop detected|onDisposeValue/.test(eventCode),
+      "Single-channel event() pulled emitter, remit, or unrelated core internals",
+    );
+
+    const emitterCode = await bundleConsumer('export { emitter } from "./dist/index.mjs";', { minify: true });
+    assert.ok(
+      !/AbortController|Symbol\.for\("embra"\)|loop detected|onDisposeValue/.test(emitterCode),
+      "Multi-channel emitter() pulled remit or unrelated core internals",
+    );
+
+    const eventRemitCode = await bundleConsumer('export { event, remit } from "./dist/index.mjs";', { minify: true });
+    assert.ok(
+      !/onAny|new Map|Symbol\.for\("embra"\)|loop detected|onDisposeValue/.test(eventRemitCode),
+      "event() + remit() pulled multi-channel emitter or unrelated core internals",
+    );
 
     const debugStubCode = await bundleConsumer(
       'import { getNodes, createLeakTracker, trackLeaks, spy, record } from "./dist/debug.mjs"; console.log(getNodes(), createLeakTracker().size, trackLeaks(() => 1), spy(), record(() => 1));',

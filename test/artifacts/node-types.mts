@@ -1,6 +1,6 @@
 // Verify that `embra` and `embra/debug` declarations compile without DOM lib types. Never executed.
 
-import { derived, scope, watch, writable } from "embra";
+import { derived, emitter, event, remit, scope, watch, writable } from "embra";
 import { createLeakTracker, formatTree, getNodes, inspect, record, trackLeaks } from "embra/debug";
 
 const s = scope();
@@ -11,6 +11,20 @@ s.use(
     void b$.get();
   }),
 );
+const ev = s.use(event<string>());
+const bus = s.use(emitter<{ ready: void; msg: string }>());
+s.use(ev.on((v) => void v, { once: true }));
+s.use(bus.on("msg", (v) => void v));
+s.use(bus.onAny((p) => void p.event));
+void [ev.has(), bus.has(), bus.has("msg")];
+s.use(
+  remit(ev, async (emit, ctx) => {
+    if (!ctx.aborted) emit("hi");
+    void ctx.signal.aborted;
+  }),
+);
+s.use(remit(bus, "msg", (emit) => void emit("ok")));
+s.use(remit(bus, (emit) => void emit("ready")));
 const _snap1 = inspect(s);
 const _snap2 = inspect(b$);
 const _tree1: string = formatTree(s);
