@@ -1,3 +1,4 @@
+import { isFn } from "../base/utils";
 import { registerDevScope } from "../disposable/dev";
 import { CONTRACT_SYMBOL, CONTRACT_VERSION, NodeFlags } from "./constants";
 import {
@@ -73,7 +74,7 @@ export function isWritable<T, S = T>(value: Readable<T> | null | undefined): val
  */
 export function isWritable<T = any, S = T>(value: unknown): value is Writable<T, S>;
 export function isWritable(value: unknown): value is Writable {
-  return isReadable(value) && ((value as Writable).set || runtime.NOOP_) !== runtime.NOOP_;
+  return isReadable(value) && isFn((value as Writable).set);
 }
 
 /**
@@ -289,16 +290,15 @@ export interface UntilOptions extends WatchOptions {
 }
 
 /**
- * Waits until `predicate()` returns a truthy value and resolves with that value.
- * Tracks reactive reads inside `predicate` via {@link watch}.
+ * Waits until `source` resolves to a truthy value and resolves with that value.
  *
- * Pass a source's bound {@link Readable.get | get} method directly to wait for
- * a single source to become truthy.
+ * Pass a {@link Readable} directly to wait for a single source to become truthy,
+ * or pass a predicate function to track arbitrary reactive reads via {@link watch}.
  *
  * @example
  * ```ts
  * const user = writable<User | null>(null);
- * const loaded = await until(user.get);
+ * const loaded = await until(user);
  *
  * const controller = new AbortController();
  * await until(() => count.value >= 3, { signal: controller.signal });
@@ -307,7 +307,32 @@ export interface UntilOptions extends WatchOptions {
  * @category Effects & Scheduling
  */
 export function until<T>(
+  source: Readable<T>,
+  options?: UntilOptions,
+): Promise<Exclude<T, false | 0 | 0n | "" | null | undefined>>;
+/**
+ * Waits until `predicate()` returns a truthy value and resolves with that value.
+ * Tracks reactive reads inside `predicate` via {@link watch}.
+ *
+ * @category Effects & Scheduling
+ */
+export function until<T>(
   predicate: () => T,
+  options?: UntilOptions,
+): Promise<Exclude<T, false | 0 | 0n | "" | null | undefined>>;
+/**
+ * Waits until a {@link Readable} or predicate produces a truthy value and resolves with that value.
+ *
+ * @category Effects & Scheduling
+ */
+export function until<T extends Readable | (() => any)>(
+  source: T,
+  options?: UntilOptions,
+): Promise<
+  Exclude<T extends Readable<infer V> ? V : T extends () => infer V ? V : never, false | 0 | 0n | "" | null | undefined>
+>;
+export function until<T>(
+  source: Readable<T> | (() => T),
   options?: UntilOptions,
 ): Promise<Exclude<T, false | 0 | 0n | "" | null | undefined>> {
   return new Promise((resolve, reject) => {
@@ -323,10 +348,14 @@ export function until<T>(
     };
     signal?.addEventListener("abort", onAbort, { once: true });
 
+    const isSource = isReadable(source);
     stop = watch(function () {
       try {
-        const value = predicate();
+        const value = isSource ? source.get() : source();
         if (!value) {
+          if (isSource && (unwrapDep(source) as Source).flags_ & NodeFlags.Disposed) {
+            this.dispose();
+          }
           return;
         }
         resolve(value as Exclude<T, false | 0 | 0n | "" | null | undefined>);

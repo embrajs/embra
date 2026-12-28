@@ -16,8 +16,8 @@ describe("derived", () => {
     expect(upstreamCompute).not.toHaveBeenCalled();
     expect(compute).not.toHaveBeenCalled();
     source.set(2);
-    const get = value.get;
-    expect(get()).toBe(5);
+    expect(Object.hasOwn(value, "get")).toBe(false);
+    expect(value.get()).toBe(5);
     expect(value.value).toBe(5);
     expect(upstreamCompute).toHaveBeenCalledOnce();
     expect(compute).toHaveBeenCalledOnce();

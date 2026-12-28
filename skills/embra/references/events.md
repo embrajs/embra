@@ -91,7 +91,7 @@ remit(onResize, (emit) => listen(window, "resize", () => emit({ w: window.innerW
 // 2. Async bridge with lazy ctx.signal cancellation (prevents until()/fetch() leaks on 1 -> 0)
 const onData = s.use(event<string>());
 remit(onData, async (emit, ctx) => {
-  const client = await until(client$.get, { signal: ctx.signal });
+  const client = await until(client$, { signal: ctx.signal });
   if (ctx.aborted) return;
   return client.onData(emit);
 });

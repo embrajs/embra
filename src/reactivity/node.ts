@@ -11,15 +11,7 @@ import {
   removeSub,
 } from "./broadcast";
 import { CONTRACT_SYMBOL, CONTRACT_VERSION, LinkFlags, NodeFlags } from "./constants";
-import {
-  clearDevCauses,
-  clearQueue,
-  QueueFlags,
-  type Runtime,
-  registerDevNode,
-  runtime,
-  unregisterDevNode,
-} from "./runtime";
+import { clearDevCauses, clearQueue, QueueFlags, registerDevNode, runtime, unregisterDevNode } from "./runtime";
 import type {
   Cleanup,
   EffectContext,
@@ -108,14 +100,17 @@ function createLink(source: Source, observer: Observer): Link {
   };
 }
 
-function defineNode<T>(ctor: unknown, proto: Record<PropertyKey, any>): T {
-  proto[CONTRACT_SYMBOL] = CONTRACT_VERSION;
+function defineNode<T>(ctor: unknown, proto: Record<PropertyKey, any>, parent?: object): T {
+  if (parent) {
+    Object.setPrototypeOf(proto, parent);
+  } else {
+    proto[CONTRACT_SYMBOL] = CONTRACT_VERSION;
+  }
   (ctor as any).prototype = proto;
   return ctor as T;
 }
 
 interface ValueNode<T = any> extends ISubList, Writable<T> {
-  runtime_: Runtime;
   // Keep the shared Source fields in the same construction order as ComputedNode.
   flags_: NodeFlags;
   subHead_: Link | null;
@@ -125,9 +120,9 @@ interface ValueNode<T = any> extends ISubList, Writable<T> {
   equal_: NormalizedEquality<T>;
   __dev_disposed_at?: Error;
   value: T;
-  get: () => T;
+  get(): T;
   peek(): T;
-  set: Setter<T>;
+  set(value: T): void;
   update(updater: (value: T) => T): void;
   dispose(): void;
   subscribe(callback: Subscriber, options?: SubscribeOptions): Cleanup;
@@ -142,19 +137,16 @@ interface ValueNodeConstructor {
 }
 
 interface ComputedNode<T = any> extends ISubList, IDepList, Readable<T> {
-  runtime_: Runtime;
   // Keep the shared Source fields in the same construction order as ValueNode.
   flags_: NodeFlags;
   subHead_: Link | null;
   [CONTRACT_SYMBOL]: CONTRACT_VERSION;
   name: string;
   value_: T | undefined;
-  value: T;
+  readonly value: T;
   equal_: NormalizedEquality<T>;
-  get: () => T;
+  get(): T;
   peek(): T;
-  set: (value: T) => void;
-  update(updater: (value: T) => T): void;
   depHead_: Link | null;
   // The confirmed tail during collection; the actual tail outside collection.
   depTail_: Link | null;
@@ -175,17 +167,25 @@ interface ComputedNodeConstructor {
 
 const sourceProto = /* @__PURE__ */ (() =>
   ({
-    runtime_: runtime,
+    [CONTRACT_SYMBOL]: CONTRACT_VERSION,
 
     get value(): any {
       return this.get();
     },
 
-    set value(value: any) {
-      this.set(value);
+    get(): any {
+      const observer = runtime.currentObserver_;
+      if (this.flags_ & (NodeFlags.Dirty | NodeFlags.Pending | NodeFlags.Running)) {
+        updateComputed(this as ComputedNode);
+        if (observer === null && this.subHead_ === null && !(this.flags_ & NodeFlags.Disposed)) {
+          scheduleDisconnect(this as ComputedNode);
+        }
+      }
+      if (observer !== null && !(this.flags_ & NodeFlags.Disposed)) {
+        trackDependency(this, observer);
+      }
+      return this.value_;
     },
-
-    set: runtime.NOOP_,
 
     peek(): any {
       if (
@@ -198,10 +198,6 @@ const sourceProto = /* @__PURE__ */ (() =>
         }
       }
       return this.value_;
-    },
-
-    update(updater: (value: any) => any): void {
-      this.set(updater(this.value_));
     },
 
     toJSON(key?: string): unknown {
@@ -251,71 +247,83 @@ const sourceProto = /* @__PURE__ */ (() =>
     },
   }) satisfies ThisType<ValueNode | ComputedNode>)();
 
-const ValueNode: ValueNodeConstructor = /* @__PURE__ */ defineNode(function ValueNode<T>(
-  this: ValueNode<T>,
-  value: T,
-  options?: ReadableOptions<T>,
-) {
-  this.flags_ = NodeFlags.None;
-  this.subHead_ = null;
-  this.name = options?.name ?? "";
-  this.value_ = value;
-  this.equal_ = options?.equal ?? null;
+const ValueNode: ValueNodeConstructor = /* @__PURE__ */ defineNode(
+  function ValueNode<T>(this: ValueNode<T>, value: T, options?: ReadableOptions<T>) {
+    this.flags_ = NodeFlags.None;
+    this.subHead_ = null;
+    this.name = options?.name ?? "";
+    this.value_ = value;
+    this.equal_ = options?.equal ?? null;
+  },
+  {
+    get value(): any {
+      return this.get();
+    },
 
-  this.get = () => {
-    const observer = this.runtime_.currentObserver_;
-    if (observer !== null && !(this.flags_ & NodeFlags.Disposed)) {
-      this.flags_ &= ~(NodeFlags.Dirty | NodeFlags.WatchSingleWrite);
-      trackDependency(this, observer);
-    }
-    return this.value_;
-  };
+    set value(value: any) {
+      this.set(value);
+    },
 
-  this.set = (value) => {
-    if (__DEV__) {
-      if (this.flags_ & NodeFlags.Disposed) {
-        if (this.__dev_disposed_at) {
-          console.error("ValueNode disposed at:", this.__dev_disposed_at);
-        }
-        throw new Error("disposed");
+    get(): any {
+      const observer = runtime.currentObserver_;
+      if (observer !== null && !(this.flags_ & NodeFlags.Disposed)) {
+        this.flags_ &= ~(NodeFlags.Dirty | NodeFlags.WatchSingleWrite);
+        trackDependency(this, observer);
       }
-      if (runtime.__dev_currentComputation) {
-        throw new Error("write during computation");
-      }
-    }
-    const equal = this.equal_;
-    const prev = this.value_;
-    if (equal === null ? notSameValueZero(prev, value) : equal === false || different(equal, prev, value)) {
+      return this.value_;
+    },
+
+    set(value: any): void {
       if (__DEV__) {
-        const prevValue = this.value_;
-        this.value_ = value;
-        if (!(this.flags_ & NodeFlags.Internal)) {
-          runtime.__dev_spy?.({ type: "set", node: this, prevValue, nextValue: value, changed: true });
+        if (this.flags_ & NodeFlags.Disposed) {
+          if (this.__dev_disposed_at) {
+            console.error("ValueNode disposed at:", this.__dev_disposed_at);
+          }
+          throw new Error("disposed");
+        }
+        if (runtime.__dev_currentComputation) {
+          throw new Error("write during computation");
+        }
+      }
+      const equal = this.equal_;
+      const prev = this.value_;
+      if (equal === null ? notSameValueZero(prev, value) : equal === false || different(equal, prev, value)) {
+        if (__DEV__) {
+          const prevValue = this.value_;
+          this.value_ = value;
+          if (!(this.flags_ & NodeFlags.Internal)) {
+            runtime.__dev_spy?.({ type: "set", node: this, prevValue, nextValue: value, changed: true });
+          }
+        } else {
+          this.value_ = value;
+        }
+        if (this.subHead_ !== null) {
+          if (!(this.flags_ & NodeFlags.Dirty)) {
+            this.flags_ |= NodeFlags.Dirty;
+            propagate(this);
+          } else if (this.flags_ & NodeFlags.WatchSingleWrite) {
+            markRepeatedWatchWrites(this);
+          }
+          const syncQueue = runtime.syncQueue_;
+          if (!(syncQueue.flags_ & QueueFlags.Running) && syncQueue.head_ < syncQueue.tail_) {
+            flushEffects(NodeFlags.None);
+          }
         }
       } else {
-        this.value_ = value;
-      }
-      if (this.subHead_ !== null) {
-        if (!(this.flags_ & NodeFlags.Dirty)) {
-          this.flags_ |= NodeFlags.Dirty;
-          propagate(this);
-        } else if (this.flags_ & NodeFlags.WatchSingleWrite) {
-          markRepeatedWatchWrites(this);
-        }
-        const syncQueue = this.runtime_.syncQueue_;
-        if (!(syncQueue.flags_ & QueueFlags.Running) && syncQueue.head_ < syncQueue.tail_) {
-          flushEffects(NodeFlags.None);
+        if (__DEV__) {
+          if (!(this.flags_ & NodeFlags.Internal)) {
+            runtime.__dev_spy?.({ type: "set", node: this, prevValue: this.value_, nextValue: value, changed: false });
+          }
         }
       }
-    } else {
-      if (__DEV__) {
-        if (!(this.flags_ & NodeFlags.Internal)) {
-          runtime.__dev_spy?.({ type: "set", node: this, prevValue: this.value_, nextValue: value, changed: false });
-        }
-      }
-    }
-  };
-}, sourceProto);
+    },
+
+    update(updater: (value: any) => any): void {
+      this.set(updater(this.value_));
+    },
+  } satisfies ThisType<ValueNode>,
+  sourceProto,
+);
 
 const ComputedNode: ComputedNodeConstructor = /* @__PURE__ */ defineNode(function ComputedNode<T>(
   this: ComputedNode<T>,
@@ -327,19 +335,6 @@ const ComputedNode: ComputedNodeConstructor = /* @__PURE__ */ defineNode(functio
   this.name = options?.name ?? "";
   this.value_ = undefined;
   this.equal_ = options?.equal ?? null;
-  this.get = () => {
-    const observer = this.runtime_.currentObserver_;
-    if (this.flags_ & (NodeFlags.Dirty | NodeFlags.Pending | NodeFlags.Running)) {
-      updateComputed(this);
-      if (observer === null && this.subHead_ === null && !(this.flags_ & NodeFlags.Disposed)) {
-        scheduleDisconnect(this);
-      }
-    }
-    if (observer !== null && !(this.flags_ & NodeFlags.Disposed)) {
-      trackDependency(this, observer);
-    }
-    return this.value_ as T;
-  };
   this.depHead_ = null;
   this.depTail_ = null;
   this.compute_ = compute;
@@ -349,7 +344,7 @@ interface Lens<T = any, S = T> extends Writable<T, S> {
   [CONTRACT_SYMBOL]: CONTRACT_VERSION;
   lens_: Source<T>;
   value: T;
-  get: () => T;
+  get(): T;
   peek(): T;
   set: Setter<S>;
   update(updater: (value: T) => S): void;
@@ -367,12 +362,15 @@ interface LensConstructor {
 const Lens: LensConstructor = /* @__PURE__ */ defineNode(
   function Lens<T, S>(this: Lens<T, S>, source: Source<T>, set: Setter<S>) {
     this.lens_ = source;
-    this.get = source.get;
     this.set = set;
   },
   {
+    get(): any {
+      return this.lens_.get();
+    },
+
     get value(): any {
-      return this.get();
+      return this.lens_.get();
     },
 
     set value(value: any) {
@@ -699,6 +697,10 @@ function updateComputed(node: ComputedNode): void {
       return;
     }
   }
+  recomputeComputed(node);
+}
+
+function recomputeComputed(node: ComputedNode): void {
   const previousObserver = runtime.currentObserver_;
   const track = !(node.flags_ & NodeFlags.DepsStatic) || node.depHead_ === null;
   node.flags_ |= NodeFlags.Running | NodeFlags.Connected;

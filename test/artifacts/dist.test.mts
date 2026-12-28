@@ -161,7 +161,7 @@ describe("packaged dist artifacts", () => {
     assert.ok(!/globalThis|Symbol\.for|loop detected|AbortController/.test(arrayEqCode));
 
     const isReadableCode = await bundleConsumer(
-      'import { isReadable } from "./dist/index.mjs"; console.log(isReadable(null));',
+      'import { isReadable, isWritable } from "./dist/index.mjs"; console.log(isReadable(null), isWritable(null));',
       { minify: true },
     );
     assert.ok(!/globalThis|onDisposeValue|loop detected|AbortController/.test(isReadableCode));
@@ -233,7 +233,9 @@ describe("packaged dist artifacts", () => {
       globalThis.__ts_core = {
         value: doubled.value,
         seen,
-        sharedProto: Object.getPrototypeOf(count) === Object.getPrototypeOf(doubled),
+        sharedBaseProto: Object.getPrototypeOf(Object.getPrototypeOf(count)) === Object.getPrototypeOf(doubled),
+        ownMethods: Object.hasOwn(count, "get") || Object.hasOwn(count, "set") || Object.hasOwn(doubled, "get"),
+        computedHasSet: "set" in doubled || "update" in doubled,
       };`,
       { format: "iife", minify: true },
     );
@@ -241,9 +243,28 @@ describe("packaged dist artifacts", () => {
 
     try {
       new Function(coreCode)();
-      assert.deepEqual(g.__ts_core, { value: 10, seen: [4, 10], sharedProto: true });
+      assert.deepEqual(g.__ts_core, {
+        value: 10,
+        seen: [4, 10],
+        sharedBaseProto: true,
+        ownMethods: false,
+        computedHasSet: false,
+      });
     } finally {
       delete g.__ts_core;
+    }
+
+    const writableOnlyCode = await bundleConsumer(
+      `import { writable, isReadable, isWritable } from "./dist/index.mjs";
+      const w = writable(1);
+      globalThis.__ts_writable = [isReadable(w), isWritable(w), w.value];`,
+      { format: "iife", minify: true },
+    );
+    try {
+      new Function(writableOnlyCode)();
+      assert.deepEqual((g as { __ts_writable?: unknown }).__ts_writable, [true, true, 1]);
+    } finally {
+      delete (g as { __ts_writable?: unknown }).__ts_writable;
     }
   });
 });

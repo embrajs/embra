@@ -454,7 +454,7 @@ describe("remit (lazy bridges for event and emitter)", () => {
         const ready$ = s.use(writable(false));
         const ev = s.use(event<string>());
         remit(ev, async (emit, ctx) => {
-          await until(ready$.get, { signal: ctx.signal });
+          await until(ready$, { signal: ctx.signal });
           emit("ready");
         });
         const stop = ev.on(() => {});
@@ -613,7 +613,7 @@ describe("remit (lazy bridges for event and emitter)", () => {
             failCtxAborted = ctx.aborted;
           });
           // Parallel signal-bound until() must be aborted and release its watch() on rejection
-          void until(blocker$.get, { signal: ctx.signal }).catch(() => {});
+          void until(blocker$, { signal: ctx.signal }).catch(() => {});
           await dFail.promise;
         }
       });
@@ -660,7 +660,7 @@ describe("remit (lazy bridges for event and emitter)", () => {
         // First read of ctx.signal happens AFTER 1 -> 0 deactivation
         sig1 = ctx.signal;
         sig2 = ctx.signal;
-        await until(ready$.get, { signal: ctx.signal });
+        await until(ready$, { signal: ctx.signal });
         emit("unreachable");
       });
       const stop = evStep.on(() => {});

@@ -56,7 +56,7 @@ const cached$ = computed(() => cache.get("item-1"));
 - `watch()` and `source.subscribe()` batch in a **microtask by default** (`sync: false`). Pass `{ sync: true }` for synchronous delivery, or call `flush()` to drain pending sync and async queues (essential in tests).
 - `source.subscribe()` delivers immediately by default (`immediate: true`).
 - `watch()` and `source.subscribe()` return `detachable` disposers — calling the returned disposer or `this.dispose()` inside the callback automatically detaches them from containing scopes (`scope`, `scopeOne`, `scopeSet`, `scopeMap`).
-- `source.get` and `source.set` are bound (safe to pass detached, e.g. `await until(ready$.get)`). `source.peek()` and `source.update()` are prototype methods — never detach them.
+- All signal methods (`get`, `set`, `peek`, `update`, `subscribe`, `dispose`) are prototype methods — call them on the signal instance, never detached. Pass a `Readable` directly to `until(ready$)` and use `source.peek()` instead of `untrack(() => source.get())`.
 
 ```ts
 import { batch, flush, scope, until, untrack, watch, writable } from "embra";
@@ -93,7 +93,8 @@ batch(() => {
 });
 flush();
 
-const raw = untrack(count$.get); // or count$.peek()
+const raw = count$.peek(); // or untrack(() => count$.value)
+await until(ready$, { signal: s.signal });
 await until(() => count$.value >= 3, { signal: s.signal });
 s.dispose();
 ```

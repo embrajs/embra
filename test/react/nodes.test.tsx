@@ -23,7 +23,7 @@ describe("local node hooks (useWritable, useComputed, useDerived)", () => {
       parentRender();
       const count$ = useWritable(1, { name: "localCount" });
       expect(isWritable(count$)).toBe(true);
-      externalSet = count$.set;
+      externalSet = (v) => count$.set(v);
       return <Child count$={count$} />;
     }
 

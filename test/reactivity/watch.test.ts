@@ -853,5 +853,28 @@ describe("watch", () => {
       expect(seen).toEqual([0, 2]);
       expect(comp.get()).toBe(4);
     });
+
+    it("accepts void-returning effects while rejecting async and non-cleanup return values at compile time", () => {
+      const source = writable(0);
+      const target = writable(0);
+      const voidCb: () => void = () => {
+        source.get();
+      };
+
+      const stop1 = watch(() => target.set(source.get()), { sync: true });
+      const stop2 = watch(voidCb, { sync: true });
+      source.set(2);
+      expect(target.get()).toBe(2);
+      stop1();
+      stop2();
+
+      // @ts-expect-error Async watch callbacks return Promise and must be rejected
+      const _badAsync = () => watch(async () => {});
+      // @ts-expect-error Non-cleanup return values must be rejected
+      const _badNum = () => watch(() => source.get());
+      // @ts-expect-error Returning null must be rejected
+      const _badNull = () => watch(() => null);
+      expect([_badAsync, _badNum, _badNull]).toHaveLength(3);
+    });
   });
 });

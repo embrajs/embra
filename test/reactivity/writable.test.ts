@@ -30,12 +30,16 @@ describe("writable", () => {
       expect(spy.mock.calls).toEqual([[0], [2]]);
     });
 
-    it("allows get and set to be passed without a receiver", () => {
-      const source = writable(0);
-      const get = source.get;
-      const set = source.set;
-      set(1);
-      expect(get()).toBe(1);
+    it("defines get and set on the prototype rather than each instance", () => {
+      const a = writable(0);
+      const b = writable(1);
+      expect(Object.hasOwn(a, "get")).toBe(false);
+      expect(Object.hasOwn(a, "set")).toBe(false);
+      expect(a.get).toBe(b.get);
+      expect(a.set).toBe(b.set);
+      a.set(2);
+      expect(a.get()).toBe(2);
+      expect(b.get()).toBe(1);
     });
 
     it("stores function values without calling them", () => {
@@ -520,10 +524,12 @@ describe("writable.value", () => {
     expect(source.get()).toBeUndefined();
   });
 
-  it("uses the current setter for property writes", () => {
+  it("delegates property writes through set", () => {
     const source = writable(0);
     const set = source.set;
-    source.set = (value) => set(value * 2);
+    (source as { set: (value: number) => void }).set = function (this: typeof source, value: number) {
+      set.call(this, value * 2);
+    };
 
     source.value = 3;
     expect(source.get()).toBe(6);

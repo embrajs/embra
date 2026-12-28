@@ -164,7 +164,7 @@ s.use(bus.onAny(({ event, data }) => console.log(event, data)));
 
 // Activates on first listener, aborts ctx.signal and disposes cleanup on last unsubscribe or bus.dispose()
 remit(bus, "message", async (emit, ctx) => {
-  const conn = await until(connection$.get, { signal: ctx.signal });
+  const conn = await until(connection$, { signal: ctx.signal });
   return conn.onMessage(emit);
 });
 ```

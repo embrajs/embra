@@ -86,7 +86,7 @@ export interface EffectContext {
  *
  * @category Effects & Scheduling
  */
-export type WatchEffect = (this: EffectContext) => undefined | Cleanup;
+export type WatchEffect = (this: EffectContext) => void | Cleanup;
 
 /**
  * Listener callback passed to {@link Readable.subscribe}.
@@ -122,17 +122,10 @@ export interface Readable<T = any> {
    */
   readonly value: T;
   /**
-   * Bound getter that returns the current value.
+   * Returns the current value and tracks this source as a dependency when called
+   * inside {@link computed} or {@link watch}.
    *
-   * Tracks this source as a dependency when called inside {@link computed} or
-   * {@link watch}. Safe to pass around without a receiver.
-   *
-   * @example
-   * ```ts
-   * const count = writable(0);
-   * const getCount = count.get;
-   * getCount(); // 0
-   * ```
+   * Defined on the prototype; call as a method (`source.get()`).
    */
   get(): T;
   /**
@@ -222,22 +215,20 @@ export interface Writable<T = any, S = T> extends Readable<T> {
   get value(): T;
   set value(value: S);
   /**
-   * Bound setter that writes a new value and notifies dependents if changed
-   * according to the configured equality check (`SameValueZero` by default).
+   * Writes a new value and notifies dependents if changed according to the
+   * configured equality check (`SameValueZero` by default).
    *
-   * Safe to pass around without a receiver. Must not be called after
-   * {@link Owned | dispose()} or during {@link computed} / {@link derived}
-   * evaluation.
+   * Defined on the prototype for {@link writable}; call as a method
+   * (`source.set(value)`). Must not be called after {@link Owned | dispose()}
+   * or during {@link computed} / {@link derived} evaluation.
    *
    * @example
    * ```ts
    * const name = writable("");
    * input.addEventListener("input", () => name.set(input.value));
-   * // Or pass directly as a callback:
-   * onChange(name.set);
    * ```
    */
-  set: Setter<S>;
+  readonly set: Setter<S>;
   /**
    * Computes and writes the next value from the current value without tracking
    * this source as a dependency.

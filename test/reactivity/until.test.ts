@@ -1,4 +1,5 @@
-import { batch, computed, derived, reactiveList, until, watch, writable } from "embra";
+import { batch, computed, derived, type Readable, reactiveList, until, watch, withSetter, writable } from "embra";
+import { trackLeaks } from "embra/debug";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 async function tick() {
@@ -45,11 +46,11 @@ describe("until", () => {
       expect(resolved).toBe("hello");
     });
 
-    it("supports passing source.get directly and narrows falsy types", async () => {
+    it("supports passing a Readable directly and narrows falsy types", async () => {
       const name$ = writable<string | null>(null);
       const formatted$ = computed(() => (name$.get() ? `${name$.get()}!` : ""));
 
-      const promise = until(formatted$.get);
+      const promise = until(formatted$);
       expectTypeOf(promise).toEqualTypeOf<Promise<string>>();
 
       let resolved: string | undefined;
@@ -65,16 +66,67 @@ describe("until", () => {
       expect(resolved).toBe("embra!");
     });
 
-    it("supports derived sources and narrowed return values", async () => {
+    it("supports derived, lens, function-valued Readable, and union/generic types without collapsing to Object", async () => {
       type State = { status: "loading" } | { status: "ready"; data: number };
       const state$ = writable<State>({ status: "loading" });
       const readyState$ = derived(state$, (s) => (s.status === "ready" ? s : null));
 
-      const promise = until(readyState$.get);
+      const promise = until(readyState$);
       expectTypeOf(promise).toEqualTypeOf<Promise<{ status: "ready"; data: number }>>();
 
       state$.set({ status: "ready", data: 42 });
       expect(await promise).toEqual({ status: "ready", data: 42 });
+
+      // Lens (withSetter)
+      const base$ = writable(0);
+      const lens$ = withSetter(base$, (v: number) => base$.set(v));
+      const lensPromise = until(lens$);
+      base$.set(7);
+      expect(await lensPromise).toBe(7);
+
+      // Function-valued Readable resolves to the function without calling it
+      const handler = vi.fn();
+      const fn$ = writable<(() => void) | null>(null);
+      const fnPromise = until(fn$);
+      expectTypeOf(fnPromise).toEqualTypeOf<Promise<() => void>>();
+      fn$.set(handler);
+      expect(await fnPromise).toBe(handler);
+      expect(handler).not.toHaveBeenCalled();
+
+      // TypeScript 6 inference regression checks (must not widen to Promise<Object>)
+      const objPromise = until(() => ({ a: 1 }));
+      expectTypeOf(objPromise).toEqualTypeOf<Promise<{ a: number }>>();
+      expect(await objPromise).toEqual({ a: 1 });
+
+      const unionInput = base$ as Readable<number | null> | (() => string | false);
+      const unionPromise = until(unionInput);
+      expectTypeOf(unionPromise).toEqualTypeOf<Promise<number | string>>();
+      expect(await unionPromise).toBe(7);
+
+      function forward<U>(input: Readable<U> | (() => U)) {
+        return until(input);
+      }
+      expectTypeOf(forward(base$)).toEqualTypeOf<Promise<number>>();
+    });
+
+    it("handles already-disposed Readable sources cleanly without leaking WatchNodes", async () => {
+      const truthy$ = writable("ready");
+      truthy$.dispose();
+      expect(await until(truthy$)).toBe("ready");
+
+      const controller = new AbortController();
+      const reason = new Error("aborted disposed");
+      const falsy$ = writable<string | null>(null);
+      falsy$.dispose();
+
+      let pending!: Promise<string>;
+      const report = trackLeaks(() => {
+        pending = until(falsy$, { signal: controller.signal });
+      });
+      expect(report.total).toBe(0);
+
+      controller.abort(reason);
+      await expect(pending).rejects.toBe(reason);
     });
   });
 
@@ -82,7 +134,7 @@ describe("until", () => {
     it("coalesces transient changes by default (sync: false)", async () => {
       const flag$ = writable(false);
       let settled = false;
-      const promise = until(flag$.get).then(() => {
+      const promise = until(flag$).then(() => {
         settled = true;
       });
 
@@ -98,7 +150,7 @@ describe("until", () => {
 
     it("observes synchronous transient values when sync is true", async () => {
       const value$ = writable(0);
-      const promise = until(value$.get, { sync: true });
+      const promise = until(value$, { sync: true });
 
       value$.set(1);
       value$.set(0);
@@ -139,7 +191,7 @@ describe("until", () => {
       const controller = new AbortController();
       const count$ = writable(1);
 
-      const result = await until(count$.get, { signal: controller.signal });
+      const result = await until(count$, { signal: controller.signal });
       expect(result).toBe(1);
 
       controller.abort(new Error("late abort"));
@@ -186,6 +238,11 @@ describe("until", () => {
           throw initialErr;
         }),
       ).rejects.toBe(initialErr);
+
+      const badComputed$ = computed(() => {
+        throw initialErr;
+      });
+      await expect(until(badComputed$)).rejects.toBe(initialErr);
 
       const trigger$ = writable(0);
       const updateErr = new Error("update fail");

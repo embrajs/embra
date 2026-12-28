@@ -20,10 +20,10 @@ describe("untrack", () => {
     expect(computeSpy).toHaveBeenCalledTimes(2);
   });
 
-  it("supports passing source.get directly without a wrapper closure", () => {
+  it("supports reading via get() inside untrack", () => {
     const tracked$ = writable(1);
     const untracked$ = writable(100);
-    const result$ = computed(() => tracked$.value + untrack(untracked$.get));
+    const result$ = computed(() => tracked$.value + untrack(() => untracked$.get()));
 
     expect(result$.value).toBe(101);
 
@@ -43,7 +43,7 @@ describe("untrack", () => {
     const stop = watch(
       () => {
         trigger$.value;
-        log.push(untrack(doubled$.get));
+        log.push(untrack(() => doubled$.get()));
       },
       { sync: true },
     );

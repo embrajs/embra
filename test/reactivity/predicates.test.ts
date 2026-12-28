@@ -1,5 +1,6 @@
 import {
   computed,
+  DETACHED_DISPOSER,
   derived,
   isReadable,
   isWritable,
@@ -7,6 +8,7 @@ import {
   type ReadableValue,
   type ReadableValues,
   type Writable,
+  withSetter,
   writable,
 } from "embra";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
@@ -86,10 +88,16 @@ describe("readable predicates", () => {
     expect(set).not.toHaveBeenCalled();
   });
 
-  it("treats a contract-compatible readable without a set property as non-writable", () => {
+  it("treats a contract-compatible readable without a function set property as non-writable", () => {
     const readOnlyLike = { [CONTRACT_SYMBOL]: CONTRACT_VERSION, get: () => 1 };
+    const nonFnSet = { [CONTRACT_SYMBOL]: CONTRACT_VERSION, get: () => 1, set: 123 };
     expect(isReadable(readOnlyLike)).toBe(true);
     expect(isWritable(readOnlyLike)).toBe(false);
+    expect(isReadable(nonFnSet)).toBe(true);
+    expect(isWritable(nonFnSet)).toBe(false);
+
+    const noopLens = withSetter(writable(1), DETACHED_DISPOSER);
+    expect(isWritable(noopLens)).toBe(true);
   });
 
   it("narrows unknown values and extracts readable value types", () => {

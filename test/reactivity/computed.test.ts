@@ -12,13 +12,19 @@ describe("computed", () => {
     const value = computed(compute);
     expect(compute).not.toHaveBeenCalled();
 
-    const get = value.get;
-    expect(get()).toBe(2);
+    expect(Object.hasOwn(value, "get")).toBe(false);
+    expect("set" in value).toBe(false);
+    expect("update" in value).toBe(false);
+    expect(() => {
+      (value as unknown as { value: number }).value = 10;
+    }).toThrow(TypeError);
+
+    expect(value.get()).toBe(2);
     expect(value.value).toBe(2);
     expect(compute).toHaveBeenCalledOnce();
     source.set(2);
     expect(compute).toHaveBeenCalledOnce();
-    expect(get()).toBe(4);
+    expect(value.get()).toBe(4);
     expect(compute).toHaveBeenCalledTimes(2);
   });
 

@@ -446,6 +446,7 @@ describe("bindValue & bindChecked", () => {
     const roStr$: Readable<string> = derived(writable("a"), (x) => x);
     const roBool$: Readable<boolean> = derived(writable(false), (x) => x);
     const numWritable$ = withSetter(writable("1"), (_v: number) => {});
+    const mode$ = writable<"light" | "dark">("light");
 
     // @ts-expect-error Readable<string> rejected by bindValue
     const _bad1 = () => bindValue(input, roStr$);
@@ -453,6 +454,8 @@ describe("bindValue & bindChecked", () => {
     const _bad2 = () => bindChecked(cb, roBool$);
     // @ts-expect-error Writable<string, number> rejected by bindValue
     const _bad3 = () => bindValue(input, numWritable$);
-    expect([_bad1, _bad2, _bad3]).toHaveLength(3);
+    // @ts-expect-error Narrowed Owned<Writable<"light" | "dark">> rejected by bindValue
+    const _bad4 = () => bindValue(input, mode$);
+    expect([_bad1, _bad2, _bad3, _bad4]).toHaveLength(4);
   });
 });
