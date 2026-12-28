@@ -24,12 +24,12 @@ Fine-grained reactive runtime with explicit lifecycle scopes, native DOM views, 
 
 <table>
   <tr>
-    <td align="center" width="33%">
+    <td align="center" width="25%">
       <img width="48" src="https://raw.githubusercontent.com/embrajs/embra/main/assets/disposable.svg" alt="Scopes"><br>
       <strong>Scopes</strong><br>
       <sub>Explicit LIFO cleanup, AbortSignal, and zero-closure detachment</sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="25%">
       <img
         width="48"
         src="https://raw.githubusercontent.com/embrajs/embra/main/assets/reactivity.svg"
@@ -38,7 +38,12 @@ Fine-grained reactive runtime with explicit lifecycle scopes, native DOM views, 
       <strong>Reactivity</strong><br>
       <sub>Lazy signals, static/dynamic derivations, and reactive collections</sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="25%">
+      <img width="48" src="https://raw.githubusercontent.com/embrajs/embra/main/assets/event.svg" alt="Events"><br>
+      <strong>Events</strong><br>
+      <sub>Typed channels, scoped subscriptions, and lazy upstream bridges</sub>
+    </td>
+    <td align="center" width="25%">
       <img width="48" src="https://raw.githubusercontent.com/embrajs/embra/main/assets/dom.svg" alt="Native DOM"><br>
       <strong>Native DOM</strong><br>
       <sub>Scoped views, keyed control flow, and incremental DOM bindings</sub>
