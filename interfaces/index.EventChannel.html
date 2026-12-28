@@ -1,0 +1,623 @@
+<!doctype html>
+<html class="default" lang="en" data-base="../">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="IE=edge">
+    <title>EventChannel | embra - v0.0.0</title>
+    <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+    <meta name="description" content="Documentation for embra">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="../assets/style.css">
+    <link rel="stylesheet" href="../assets/highlight.css">
+    <link rel="stylesheet" href="../assets/custom.css">
+    <script defer src="../assets/main.js"></script>
+    <script async src="../assets/icons.js" id="tsd-icons-script"></script>
+    <script async src="../assets/search.js" id="tsd-search-script"></script>
+    <script async src="../assets/navigation.js" id="tsd-nav-script"></script>
+    <script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script>
+  </head>
+  <body>
+    <script>
+    document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";
+    document.body.style.display = "none";
+    setTimeout(() => (window.app ? app.showPage() : document.body.style.removeProperty("display")), 500);
+    </script>
+    <header class="tsd-page-toolbar">
+      <div class="tsd-toolbar-contents container">
+        <a href="../index.html" class="title">embra - v0.0.0</a>
+        <div id="tsd-toolbar-links"></div>
+        <button id="tsd-search-trigger" class="tsd-widget" aria-label="Search">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <use href="../assets/icons.svg#icon-search"></use>
+          </svg>
+        </button>
+        <dialog id="tsd-search" aria-label="Search">
+          <input
+            role="combobox"
+            id="tsd-search-input"
+            aria-controls="tsd-search-results"
+            aria-autocomplete="list"
+            aria-expanded="true"
+            autocapitalize="off"
+            autocomplete="off"
+            placeholder="Search the docs"
+            maxlength="100"
+          >
+          <ul role="listbox" id="tsd-search-results"></ul>
+          <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+            <div>Preparing search index...</div>
+          </div>
+        </dialog>
+        <a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"
+          ><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <use href="../assets/icons.svg#icon-menu"></use>
+          </svg></a
+        >
+      </div>
+    </header>
+    <div class="container container-main">
+      <div class="col-content">
+        <div class="tsd-page-title">
+          <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+            <li><a href="../modules/index.html">index</a></li>
+            <li><a href="" aria-current="page">EventChannel</a></li>
+          </ul>
+          <h1>Interface EventChannel&lt;T&gt;</h1>
+        </div>
+        <section class="tsd-panel tsd-comment">
+          <div class="tsd-comment tsd-typography">
+            <p>Producer and subscription surface of a single-channel event (without <code>dispose</code>).</p>
+            <p>
+              Returned as an <a href="../types/index.Owned.html" class="tsd-kind-type-alias">Owned</a>
+              <a href="#" class="tsd-kind-interface">EventChannel</a> by
+              <a href="../functions/index.event.html" class="tsd-kind-function">event</a>. Pass as
+              <code>EventChannel&lt;T&gt;</code> when granting emit/clear/remit rights without disposal ownership, or
+              narrow to
+              <a href="index.ReadonlyEventChannel.html" class="tsd-kind-interface">ReadonlyEventChannel</a> for
+              subscribers.
+            </p>
+          </div>
+        </section>
+        <div class="tsd-signature">
+          <span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">EventChannel</span
+          ><span class="tsd-signature-symbol">&lt;</span
+          ><a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a>
+          <span class="tsd-signature-symbol">=</span> <span class="tsd-signature-type">void</span
+          ><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">{</span><br>    <a
+            class="tsd-kind-call-signature"
+            href="#clear-1"
+            >clear</a
+          ><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span>
+          <span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">;</span><br>    <a
+            class="tsd-kind-call-signature"
+            href="#emit-1"
+            >emit</a
+          ><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">this</span
+          ><span class="tsd-signature-symbol">:</span>
+          <a href="" class="tsd-signature-type tsd-kind-interface">EventChannel</a><span class="tsd-signature-symbol"
+            >&lt;</span
+          ><span class="tsd-signature-type">void</span> <span class="tsd-signature-symbol">|</span>
+          <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">&gt;</span
+          ><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span>
+          <span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">;</span><br>    <a
+            class="tsd-kind-call-signature"
+            href="#emit-2"
+            >emit</a
+          ><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">this</span
+          ><span class="tsd-signature-symbol">:</span>
+          <a href="" class="tsd-signature-type tsd-kind-interface">EventChannel</a><span class="tsd-signature-symbol"
+            >&lt;</span
+          ><span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">&gt;</span
+          ><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">data</span
+          ><span class="tsd-signature-symbol">:</span>
+          <a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a><span class="tsd-signature-symbol"
+            >)</span
+          ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span
+          ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-call-signature" href="#has-1">has</a
+          ><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span>
+          <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br>    <a
+            class="tsd-kind-call-signature"
+            href="#on-1"
+            >on</a
+          ><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">listener</span
+          ><span class="tsd-signature-symbol">:</span>
+          <a href="../types/index.Listener.html" class="tsd-signature-type tsd-kind-type-alias">Listener</a><span
+            class="tsd-signature-symbol"
+            >&lt;</span
+          ><a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a
+          ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span>
+          <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span>
+          <a href="index.EventListenOptions.html" class="tsd-signature-type tsd-kind-interface"
+            >EventListenOptions</a
+          ><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span>
+          <a href="../types/index.Disposer.html" class="tsd-signature-type tsd-kind-type-alias">Disposer</a><span
+            class="tsd-signature-symbol"
+            >;</span
+          ><br><span class="tsd-signature-symbol">}</span>
+        </div>
+        <section class="tsd-panel">
+          <h4>Type Parameters</h4>
+          <ul class="tsd-type-parameter-list">
+            <li>
+              <span id="t"
+                ><span class="tsd-kind-type-parameter">T</span> = <span class="tsd-signature-type">void</span></span
+              >
+            </li>
+          </ul>
+        </section>
+        <section class="tsd-panel tsd-hierarchy" data-refl="253">
+          <h4>Hierarchy (<a href="../hierarchy.html#index.EventChannel">View Summary</a>)</h4>
+          <ul class="tsd-hierarchy">
+            <li class="tsd-hierarchy-item">
+              <a href="index.ReadonlyEventChannel.html" class="tsd-signature-type tsd-kind-interface"
+                >ReadonlyEventChannel</a
+              ><span class="tsd-signature-symbol">&lt;</span
+              ><a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a
+              ><span class="tsd-signature-symbol">&gt;</span>
+              <ul class="tsd-hierarchy">
+                <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">EventChannel</span></li>
+              </ul>
+            </li>
+          </ul>
+        </section>
+        <aside class="tsd-sources">
+          <ul>
+            <li>
+              Defined in
+              <a
+                href="https://github.com/embrajs/embra/blob/005cc9fdf73defdd2b3937043ff7beafa6cb6746/src/event/types.ts#L77"
+                >src/event/types.ts:77</a
+              >
+            </li>
+          </ul>
+        </aside>
+        <section class="tsd-panel-group tsd-index-group">
+          <section class="tsd-panel tsd-index-panel">
+            <details class="tsd-index-content tsd-accordion" open>
+              <summary class="tsd-accordion-summary tsd-index-summary">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <use href="../assets/icons.svg#icon-chevronDown"></use>
+                </svg>
+                <h5 class="tsd-index-heading uppercase">Index</h5>
+              </summary>
+              <div class="tsd-accordion-details">
+                <section class="tsd-index-section">
+                  <h3 class="tsd-index-heading tsd-anchor-link" id="methods">
+                    Methods<a href="#methods" aria-label="Permalink" class="tsd-anchor-icon"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <use href="../assets/icons.svg#icon-anchor"></use>
+                      </svg></a
+                    >
+                  </h3>
+                  <div class="tsd-index-list">
+                    <a href="#clear" class="tsd-index-link"
+                      ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method">
+                        <use href="../assets/icons.svg#icon-2048"></use>
+                      </svg><span>clear</span></a
+                    >
+                    <a href="#emit" class="tsd-index-link"
+                      ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method">
+                        <use href="../assets/icons.svg#icon-2048"></use>
+                      </svg><span>emit</span></a
+                    >
+                    <a href="#has" class="tsd-index-link"
+                      ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method">
+                        <use href="../assets/icons.svg#icon-2048"></use>
+                      </svg><span>has</span></a
+                    >
+                    <a href="#on" class="tsd-index-link"
+                      ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method">
+                        <use href="../assets/icons.svg#icon-2048"></use>
+                      </svg><span>on</span></a
+                    >
+                  </div>
+                </section>
+              </div>
+            </details>
+          </section>
+        </section>
+        <details class="tsd-panel-group tsd-member-group tsd-accordion" open>
+          <summary class="tsd-accordion-summary" data-key="section-Methods">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <use href="../assets/icons.svg#icon-chevronDown"></use>
+            </svg>
+            <h2 class="tsd-anchor-link" id="methods-1">
+              Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a
+              >
+            </h2>
+          </summary>
+          <section>
+            <section class="tsd-panel tsd-member">
+              <h3 class="tsd-anchor-link" id="clear">
+                <span>clear</span
+                ><a href="#clear" aria-label="Permalink" class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </h3>
+              <ul class="tsd-signatures">
+                <li class="">
+                  <div class="tsd-signature tsd-anchor-link" id="clear-1">
+                    <span class="tsd-kind-call-signature">clear</span><span class="tsd-signature-symbol">()</span
+                    ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span
+                    ><a href="#clear-1" aria-label="Permalink" class="tsd-anchor-icon"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <use href="../assets/icons.svg#icon-anchor"></use>
+                      </svg></a
+                    >
+                  </div>
+                  <div class="tsd-description">
+                    <div class="tsd-comment tsd-typography">
+                      <p>
+                        Remove all current listeners without disposing the channel or unregistering attached
+                        <a href="../functions/index.remit.html" class="tsd-kind-function">remit</a> bridges (active
+                        bridges are deactivated until the next listener arrives).
+                      </p>
+                    </div>
+                    <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4>
+                    <aside class="tsd-sources">
+                      <ul>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/005cc9fdf73defdd2b3937043ff7beafa6cb6746/src/event/types.ts#L93"
+                            >src/event/types.ts:93</a
+                          >
+                        </li>
+                      </ul>
+                    </aside>
+                  </div>
+                </li>
+              </ul>
+            </section>
+            <section class="tsd-panel tsd-member">
+              <h3 class="tsd-anchor-link" id="emit">
+                <span>emit</span
+                ><a href="#emit" aria-label="Permalink" class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </h3>
+              <ul class="tsd-signatures">
+                <li class="">
+                  <div class="tsd-signature tsd-anchor-link" id="emit-1">
+                    <span class="tsd-kind-call-signature">emit</span><span class="tsd-signature-symbol">(</span
+                    ><span class="tsd-kind-parameter">this</span><span class="tsd-signature-symbol">:</span>
+                    <a href="" class="tsd-signature-type tsd-kind-interface">EventChannel</a><span
+                      class="tsd-signature-symbol"
+                      >&lt;</span
+                    ><span class="tsd-signature-type">void</span> <span class="tsd-signature-symbol">|</span>
+                    <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">&gt;</span
+                    ><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span>
+                    <span class="tsd-signature-type">void</span><a
+                      href="#emit-1"
+                      aria-label="Permalink"
+                      class="tsd-anchor-icon"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <use href="../assets/icons.svg#icon-anchor"></use>
+                      </svg></a
+                    >
+                  </div>
+                  <div class="tsd-description">
+                    <div class="tsd-comment tsd-typography">
+                      <p>
+                        Emit a dataless event synchronously to current listeners. Must be called as a method (<code
+                          >ev.emit()</code
+                        >).
+                      </p>
+                    </div>
+                    <div class="tsd-parameters">
+                      <h4 class="tsd-parameters-title">Parameters</h4>
+                      <ul class="tsd-parameter-list">
+                        <li>
+                          <span
+                            ><span class="tsd-kind-parameter">this</span>:
+                            <a href="" class="tsd-signature-type tsd-kind-interface">EventChannel</a><span
+                              class="tsd-signature-symbol"
+                              >&lt;</span
+                            ><span class="tsd-signature-type">void</span> <span class="tsd-signature-symbol">|</span>
+                            <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol"
+                              >&gt;</span
+                            ></span
+                          >
+                        </li>
+                      </ul>
+                    </div>
+                    <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4>
+                    <aside class="tsd-sources">
+                      <ul>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/005cc9fdf73defdd2b3937043ff7beafa6cb6746/src/event/types.ts#L82"
+                            >src/event/types.ts:82</a
+                          >
+                        </li>
+                      </ul>
+                    </aside>
+                  </div>
+                </li>
+                <li class="">
+                  <div class="tsd-signature tsd-anchor-link" id="emit-2">
+                    <span class="tsd-kind-call-signature">emit</span><span class="tsd-signature-symbol">(</span
+                    ><span class="tsd-kind-parameter">this</span><span class="tsd-signature-symbol">:</span>
+                    <a href="" class="tsd-signature-type tsd-kind-interface">EventChannel</a><span
+                      class="tsd-signature-symbol"
+                      >&lt;</span
+                    ><span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">&gt;</span
+                    ><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">data</span
+                    ><span class="tsd-signature-symbol">:</span>
+                    <a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a><span
+                      class="tsd-signature-symbol"
+                      >)</span
+                    ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span
+                    ><a href="#emit-2" aria-label="Permalink" class="tsd-anchor-icon"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <use href="../assets/icons.svg#icon-anchor"></use>
+                      </svg></a
+                    >
+                  </div>
+                  <div class="tsd-description">
+                    <div class="tsd-comment tsd-typography">
+                      <p>
+                        Emit a payload synchronously to current listeners. Must be called as a method (<code
+                          >ev.emit(data)</code
+                        >).
+                      </p>
+                    </div>
+                    <div class="tsd-parameters">
+                      <h4 class="tsd-parameters-title">Parameters</h4>
+                      <ul class="tsd-parameter-list">
+                        <li>
+                          <span
+                            ><span class="tsd-kind-parameter">this</span>:
+                            <a href="" class="tsd-signature-type tsd-kind-interface">EventChannel</a><span
+                              class="tsd-signature-symbol"
+                              >&lt;</span
+                            ><span class="tsd-signature-type">any</span
+                            ><span class="tsd-signature-symbol">&gt;</span></span
+                          >
+                        </li>
+                        <li>
+                          <span
+                            ><span class="tsd-kind-parameter">data</span>:
+                            <a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a></span
+                          >
+                        </li>
+                      </ul>
+                    </div>
+                    <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4>
+                    <aside class="tsd-sources">
+                      <ul>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/005cc9fdf73defdd2b3937043ff7beafa6cb6746/src/event/types.ts#L87"
+                            >src/event/types.ts:87</a
+                          >
+                        </li>
+                      </ul>
+                    </aside>
+                  </div>
+                </li>
+              </ul>
+            </section>
+            <section class="tsd-panel tsd-member">
+              <h3 class="tsd-anchor-link" id="has">
+                <span>has</span
+                ><a href="#has" aria-label="Permalink" class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </h3>
+              <ul class="tsd-signatures">
+                <li class="">
+                  <div class="tsd-signature tsd-anchor-link" id="has-1">
+                    <span class="tsd-kind-call-signature">has</span><span class="tsd-signature-symbol">()</span
+                    ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span
+                    ><a href="#has-1" aria-label="Permalink" class="tsd-anchor-icon"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <use href="../assets/icons.svg#icon-anchor"></use>
+                      </svg></a
+                    >
+                  </div>
+                  <div class="tsd-description">
+                    <div class="tsd-comment tsd-typography">
+                      <p>Whether any listener is currently subscribed to this channel.</p>
+                    </div>
+                    <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4>
+                    <aside class="tsd-sources">
+                      <p>
+                        Inherited from <a href="index.ReadonlyEventChannel.html">ReadonlyEventChannel</a>.<a
+                          href="index.ReadonlyEventChannel.html#has"
+                          >has</a
+                        >
+                      </p>
+                      <ul>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/005cc9fdf73defdd2b3937043ff7beafa6cb6746/src/event/types.ts#L57"
+                            >src/event/types.ts:57</a
+                          >
+                        </li>
+                      </ul>
+                    </aside>
+                  </div>
+                </li>
+              </ul>
+            </section>
+            <section class="tsd-panel tsd-member">
+              <h3 class="tsd-anchor-link" id="on">
+                <span>on</span
+                ><a href="#on" aria-label="Permalink" class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </h3>
+              <ul class="tsd-signatures">
+                <li class="">
+                  <div class="tsd-signature tsd-anchor-link" id="on-1">
+                    <span class="tsd-kind-call-signature">on</span><span class="tsd-signature-symbol">(</span
+                    ><span class="tsd-kind-parameter">listener</span><span class="tsd-signature-symbol">:</span>
+                    <a href="../types/index.Listener.html" class="tsd-signature-type tsd-kind-type-alias"
+                      >Listener</a
+                    ><span class="tsd-signature-symbol">&lt;</span
+                    ><a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a
+                    ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span>
+                    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span>
+                    <a href="index.EventListenOptions.html" class="tsd-signature-type tsd-kind-interface"
+                      >EventListenOptions</a
+                    ><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span>
+                    <a href="../types/index.Disposer.html" class="tsd-signature-type tsd-kind-type-alias">Disposer</a><a
+                      href="#on-1"
+                      aria-label="Permalink"
+                      class="tsd-anchor-icon"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <use href="../assets/icons.svg#icon-anchor"></use>
+                      </svg></a
+                    >
+                  </div>
+                  <div class="tsd-description">
+                    <div class="tsd-comment tsd-typography">
+                      <p>Subscribe to emissions on this channel.</p>
+                      <p>
+                        Returns an idempotent, scope-detachable
+                        <a href="../types/index.Disposer.html" class="tsd-kind-type-alias">Disposer</a>. On a disposed
+                        channel, returns
+                        <a href="../variables/index.DETACHED_DISPOSER.html" class="tsd-kind-variable"
+                          >DETACHED_DISPOSER</a
+                        >
+                        without registering the listener.
+                      </p>
+                    </div>
+                    <div class="tsd-parameters">
+                      <h4 class="tsd-parameters-title">Parameters</h4>
+                      <ul class="tsd-parameter-list">
+                        <li>
+                          <span
+                            ><span class="tsd-kind-parameter">listener</span>:
+                            <a href="../types/index.Listener.html" class="tsd-signature-type tsd-kind-type-alias"
+                              >Listener</a
+                            ><span class="tsd-signature-symbol">&lt;</span
+                            ><a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a
+                            ><span class="tsd-signature-symbol">&gt;</span></span
+                          >
+                        </li>
+                        <li>
+                          <span
+                            ><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">options</span>:
+                            <a href="index.EventListenOptions.html" class="tsd-signature-type tsd-kind-interface"
+                              >EventListenOptions</a
+                            ></span
+                          >
+                        </li>
+                      </ul>
+                    </div>
+                    <h4 class="tsd-returns-title">
+                      Returns
+                      <a href="../types/index.Disposer.html" class="tsd-signature-type tsd-kind-type-alias">Disposer</a>
+                    </h4>
+                    <aside class="tsd-sources">
+                      <p>
+                        Inherited from <a href="index.ReadonlyEventChannel.html">ReadonlyEventChannel</a>.<a
+                          href="index.ReadonlyEventChannel.html#on"
+                          >on</a
+                        >
+                      </p>
+                      <ul>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/005cc9fdf73defdd2b3937043ff7beafa6cb6746/src/event/types.ts#L65"
+                            >src/event/types.ts:65</a
+                          >
+                        </li>
+                      </ul>
+                    </aside>
+                  </div>
+                </li>
+              </ul>
+            </section>
+          </section>
+        </details>
+      </div>
+      <div class="col-sidebar">
+        <div class="page-menu">
+          <div class="tsd-navigation settings">
+            <details class="tsd-accordion">
+              <summary class="tsd-accordion-summary">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <use href="../assets/icons.svg#icon-chevronDown"></use>
+                </svg>
+                <h3>Settings</h3>
+              </summary>
+              <div class="tsd-accordion-details">
+                <div class="tsd-theme-toggle">
+                  <label class="settings-label" for="tsd-theme">Theme</label
+                  ><select id="tsd-theme">
+                    <option value="os">OS</option>
+                    <option value="light">Light</option>
+                    <option value="dark">Dark</option>
+                  </select>
+                </div>
+              </div>
+            </details>
+          </div>
+          <details open class="tsd-accordion tsd-page-navigation">
+            <summary class="tsd-accordion-summary">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <use href="../assets/icons.svg#icon-chevronDown"></use>
+              </svg>
+              <h3>On This Page</h3>
+            </summary>
+            <div class="tsd-accordion-details">
+              <details open class="tsd-accordion tsd-page-navigation-section">
+                <summary class="tsd-accordion-summary" data-key="section-Methods">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-chevronDown"></use>
+                  </svg
+                  >Methods
+                </summary>
+                <div>
+                  <a href="#clear"
+                    ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method">
+                      <use href="../assets/icons.svg#icon-2048"></use>
+                    </svg><span>clear</span></a
+                  ><a href="#emit"
+                    ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method">
+                      <use href="../assets/icons.svg#icon-2048"></use>
+                    </svg><span>emit</span></a
+                  ><a href="#has"
+                    ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method">
+                      <use href="../assets/icons.svg#icon-2048"></use>
+                    </svg><span>has</span></a
+                  ><a href="#on"
+                    ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method">
+                      <use href="../assets/icons.svg#icon-2048"></use>
+                    </svg><span>on</span></a
+                  >
+                </div>
+              </details>
+            </div>
+          </details>
+        </div>
+        <div class="site-menu">
+          <nav class="tsd-navigation">
+            <a href="../modules.html">embra - v0.0.0</a>
+            <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+              <li>Loading...</li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </div>
+    <footer></footer>
+    <div class="overlay"></div>
+  </body>
+</html>

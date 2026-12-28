@@ -1,0 +1,749 @@
+<!doctype html>
+<html class="default" lang="en" data-base="../">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="IE=edge">
+    <title>inspect | embra - v0.0.0</title>
+    <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+    <meta name="description" content="Documentation for embra">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="../assets/style.css">
+    <link rel="stylesheet" href="../assets/highlight.css">
+    <link rel="stylesheet" href="../assets/custom.css">
+    <script defer src="../assets/main.js"></script>
+    <script async src="../assets/icons.js" id="tsd-icons-script"></script>
+    <script async src="../assets/search.js" id="tsd-search-script"></script>
+    <script async src="../assets/navigation.js" id="tsd-nav-script"></script>
+    <script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script>
+  </head>
+  <body>
+    <script>
+    document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";
+    document.body.style.display = "none";
+    setTimeout(() => (window.app ? app.showPage() : document.body.style.removeProperty("display")), 500);
+    </script>
+    <header class="tsd-page-toolbar">
+      <div class="tsd-toolbar-contents container">
+        <a href="../index.html" class="title">embra - v0.0.0</a>
+        <div id="tsd-toolbar-links"></div>
+        <button id="tsd-search-trigger" class="tsd-widget" aria-label="Search">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <use href="../assets/icons.svg#icon-search"></use>
+          </svg>
+        </button>
+        <dialog id="tsd-search" aria-label="Search">
+          <input
+            role="combobox"
+            id="tsd-search-input"
+            aria-controls="tsd-search-results"
+            aria-autocomplete="list"
+            aria-expanded="true"
+            autocapitalize="off"
+            autocomplete="off"
+            placeholder="Search the docs"
+            maxlength="100"
+          >
+          <ul role="listbox" id="tsd-search-results"></ul>
+          <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+            <div>Preparing search index...</div>
+          </div>
+        </dialog>
+        <a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"
+          ><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <use href="../assets/icons.svg#icon-menu"></use>
+          </svg></a
+        >
+      </div>
+    </header>
+    <div class="container container-main">
+      <div class="col-content">
+        <div class="tsd-page-title">
+          <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+            <li><a href="../modules/debug.html">debug</a></li>
+            <li><a href="" aria-current="page">inspect</a></li>
+          </ul>
+          <h1>Function inspect</h1>
+        </div>
+        <section class="tsd-panel">
+          <ul class="tsd-signatures">
+            <li class="">
+              <div class="tsd-signature tsd-anchor-link" id="inspect">
+                <span class="tsd-kind-call-signature">inspect</span><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue">TValue</a>
+                <span class="tsd-signature-symbol">=</span> <span class="tsd-signature-type">any</span
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">()</span
+                ><span class="tsd-signature-symbol">:</span>
+                <a href="../interfaces/debug.NodeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                  >NodeSnapshot</a
+                ><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue">TValue</a
+                ><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span>
+                <span class="tsd-signature-type">null</span><a
+                  href="#inspect"
+                  aria-label="Permalink"
+                  class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </div>
+              <div class="tsd-description">
+                <div class="tsd-comment tsd-typography">
+                  <p>
+                    Inspects a disposal scope, <code>View</code>, reactive node, or reactive collection without
+                    triggering lazy evaluation or dependency tracking. When called with no arguments, inspects the
+                    currently executing <code>computed</code> or <code>watch</code> observer.
+                  </p>
+                </div>
+                <section class="tsd-panel">
+                  <h4>Type Parameters</h4>
+                  <ul class="tsd-type-parameter-list">
+                    <li>
+                      <span id="inspecttvalue"
+                        ><span class="tsd-kind-type-parameter">TValue</span> =
+                        <span class="tsd-signature-type">any</span></span
+                      >
+                    </li>
+                  </ul>
+                </section>
+                <h4 class="tsd-returns-title">
+                  Returns
+                  <a href="../interfaces/debug.NodeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                    >NodeSnapshot</a
+                  ><span class="tsd-signature-symbol">&lt;</span
+                  ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue">TValue</a
+                  ><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span>
+                  <span class="tsd-signature-type">null</span>
+                </h4>
+                <aside class="tsd-sources">
+                  <ul>
+                    <li>
+                      Defined in
+                      <a
+                        href="https://github.com/embrajs/embra/blob/005cc9fdf73defdd2b3937043ff7beafa6cb6746/src/debug/inspect.ts#L331"
+                        >src/debug/inspect.ts:331</a
+                      >
+                    </li>
+                  </ul>
+                </aside>
+              </div>
+            </li>
+            <li class="">
+              <div class="tsd-signature tsd-anchor-link" id="inspect-1">
+                <span class="tsd-kind-call-signature">inspect</span><span class="tsd-signature-symbol">(</span
+                ><span class="tsd-kind-parameter">target</span><span class="tsd-signature-symbol">:</span>
+                <span class="tsd-signature-type">null</span> <span class="tsd-signature-symbol">|</span>
+                <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">)</span
+                ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">null</span
+                ><a href="#inspect-1" aria-label="Permalink" class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </div>
+              <div class="tsd-description">
+                <div class="tsd-comment tsd-typography">
+                  <p>Returns <code>null</code> for <code>null</code> or <code>undefined</code> targets.</p>
+                </div>
+                <div class="tsd-parameters">
+                  <h4 class="tsd-parameters-title">Parameters</h4>
+                  <ul class="tsd-parameter-list">
+                    <li>
+                      <span
+                        ><span class="tsd-kind-parameter">target</span>: <span class="tsd-signature-type">null</span>
+                        <span class="tsd-signature-symbol">|</span>
+                        <span class="tsd-signature-type">undefined</span></span
+                      >
+                    </li>
+                  </ul>
+                </div>
+                <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">null</span></h4>
+                <aside class="tsd-sources">
+                  <ul>
+                    <li>
+                      Defined in
+                      <a
+                        href="https://github.com/embrajs/embra/blob/005cc9fdf73defdd2b3937043ff7beafa6cb6746/src/debug/inspect.ts#L337"
+                        >src/debug/inspect.ts:337</a
+                      >
+                    </li>
+                  </ul>
+                </aside>
+              </div>
+            </li>
+            <li class="">
+              <div class="tsd-signature tsd-anchor-link" id="inspect-2">
+                <span class="tsd-kind-call-signature">inspect</span><span class="tsd-signature-symbol">(</span
+                ><span class="tsd-kind-parameter">target</span><span class="tsd-signature-symbol">:</span>
+                <a href="../interfaces/index.BaseScope.html" class="tsd-signature-type tsd-kind-interface"
+                  >BaseScope</a
+                ><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span>
+                <a href="../interfaces/debug.ScopeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                  >ScopeSnapshot</a
+                ><a href="#inspect-2" aria-label="Permalink" class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </div>
+              <div class="tsd-description">
+                <div class="tsd-comment tsd-typography">
+                  <p>Captures a snapshot of a disposal scope and its live child scopes.</p>
+                </div>
+                <div class="tsd-parameters">
+                  <h4 class="tsd-parameters-title">Parameters</h4>
+                  <ul class="tsd-parameter-list">
+                    <li>
+                      <span
+                        ><span class="tsd-kind-parameter">target</span>:
+                        <a href="../interfaces/index.BaseScope.html" class="tsd-signature-type tsd-kind-interface"
+                          >BaseScope</a
+                        ></span
+                      >
+                    </li>
+                  </ul>
+                </div>
+                <h4 class="tsd-returns-title">
+                  Returns
+                  <a href="../interfaces/debug.ScopeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                    >ScopeSnapshot</a
+                  >
+                </h4>
+                <aside class="tsd-sources">
+                  <ul>
+                    <li>
+                      Defined in
+                      <a
+                        href="https://github.com/embrajs/embra/blob/005cc9fdf73defdd2b3937043ff7beafa6cb6746/src/debug/inspect.ts#L343"
+                        >src/debug/inspect.ts:343</a
+                      >
+                    </li>
+                  </ul>
+                </aside>
+              </div>
+            </li>
+            <li class="">
+              <div class="tsd-signature tsd-anchor-link" id="inspect-3">
+                <span class="tsd-kind-call-signature">inspect</span><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue-1">TValue</a
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span
+                ><span class="tsd-kind-parameter">target</span><span class="tsd-signature-symbol">:</span>
+                <a href="../interfaces/index.Readable.html" class="tsd-signature-type tsd-kind-interface"
+                  >Readable</a
+                ><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue-1">TValue</a
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span
+                ><span class="tsd-signature-symbol">:</span>
+                <a href="../interfaces/debug.NodeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                  >NodeSnapshot</a
+                ><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue-1">TValue</a
+                ><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span>
+                <span class="tsd-signature-type">null</span><a
+                  href="#inspect-3"
+                  aria-label="Permalink"
+                  class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </div>
+              <div class="tsd-description">
+                <div class="tsd-comment tsd-typography">
+                  <p>
+                    Inspects a reactive
+                    <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a> (or
+                    <a href="../interfaces/index.Writable.html" class="tsd-kind-interface">Writable</a>) node without
+                    triggering evaluation or tracking.
+                  </p>
+                </div>
+                <section class="tsd-panel">
+                  <h4>Type Parameters</h4>
+                  <ul class="tsd-type-parameter-list">
+                    <li>
+                      <span id="inspecttvalue-1"><span class="tsd-kind-type-parameter">TValue</span></span>
+                    </li>
+                  </ul>
+                </section>
+                <div class="tsd-parameters">
+                  <h4 class="tsd-parameters-title">Parameters</h4>
+                  <ul class="tsd-parameter-list">
+                    <li>
+                      <span
+                        ><span class="tsd-kind-parameter">target</span>:
+                        <a href="../interfaces/index.Readable.html" class="tsd-signature-type tsd-kind-interface"
+                          >Readable</a
+                        ><span class="tsd-signature-symbol">&lt;</span
+                        ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue-1">TValue</a
+                        ><span class="tsd-signature-symbol">&gt;</span></span
+                      >
+                    </li>
+                  </ul>
+                </div>
+                <h4 class="tsd-returns-title">
+                  Returns
+                  <a href="../interfaces/debug.NodeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                    >NodeSnapshot</a
+                  ><span class="tsd-signature-symbol">&lt;</span
+                  ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue-1">TValue</a
+                  ><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span>
+                  <span class="tsd-signature-type">null</span>
+                </h4>
+                <aside class="tsd-sources">
+                  <ul>
+                    <li>
+                      Defined in
+                      <a
+                        href="https://github.com/embrajs/embra/blob/005cc9fdf73defdd2b3937043ff7beafa6cb6746/src/debug/inspect.ts#L349"
+                        >src/debug/inspect.ts:349</a
+                      >
+                    </li>
+                  </ul>
+                </aside>
+              </div>
+            </li>
+            <li class="">
+              <div class="tsd-signature tsd-anchor-link" id="inspect-4">
+                <span class="tsd-kind-call-signature">inspect</span><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue-2">TValue</a
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span><br>    <span
+                  class="tsd-kind-parameter"
+                  >target</span
+                ><span class="tsd-signature-symbol">:</span>
+                <a href="../interfaces/index.ReadonlyReactiveList.html" class="tsd-signature-type tsd-kind-interface"
+                  >ReadonlyReactiveList</a
+                ><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue-2">TValue</a
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br><span
+                  class="tsd-signature-symbol"
+                  >)</span
+                ><span class="tsd-signature-symbol">:</span>
+                <a href="../interfaces/debug.NodeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                  >NodeSnapshot</a
+                ><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue-2">TValue</a
+                ><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span>
+                <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span
+                ><a href="#inspect-4" aria-label="Permalink" class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </div>
+              <div class="tsd-description">
+                <div class="tsd-comment tsd-typography">
+                  <p>
+                    Inspects a
+                    <a href="../interfaces/index.ReadonlyReactiveList.html" class="tsd-kind-interface"
+                      >ReadonlyReactiveList</a
+                    >
+                    without triggering tracking.
+                  </p>
+                </div>
+                <section class="tsd-panel">
+                  <h4>Type Parameters</h4>
+                  <ul class="tsd-type-parameter-list">
+                    <li>
+                      <span id="inspecttvalue-2"><span class="tsd-kind-type-parameter">TValue</span></span>
+                    </li>
+                  </ul>
+                </section>
+                <div class="tsd-parameters">
+                  <h4 class="tsd-parameters-title">Parameters</h4>
+                  <ul class="tsd-parameter-list">
+                    <li>
+                      <span
+                        ><span class="tsd-kind-parameter">target</span>:
+                        <a
+                          href="../interfaces/index.ReadonlyReactiveList.html"
+                          class="tsd-signature-type tsd-kind-interface"
+                          >ReadonlyReactiveList</a
+                        ><span class="tsd-signature-symbol">&lt;</span
+                        ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue-2">TValue</a
+                        ><span class="tsd-signature-symbol">&gt;</span></span
+                      >
+                    </li>
+                  </ul>
+                </div>
+                <h4 class="tsd-returns-title">
+                  Returns
+                  <a href="../interfaces/debug.NodeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                    >NodeSnapshot</a
+                  ><span class="tsd-signature-symbol">&lt;</span
+                  ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue-2">TValue</a
+                  ><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span>
+                  <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span>
+                </h4>
+                <aside class="tsd-sources">
+                  <ul>
+                    <li>
+                      Defined in
+                      <a
+                        href="https://github.com/embrajs/embra/blob/005cc9fdf73defdd2b3937043ff7beafa6cb6746/src/debug/inspect.ts#L355"
+                        >src/debug/inspect.ts:355</a
+                      >
+                    </li>
+                  </ul>
+                </aside>
+              </div>
+            </li>
+            <li class="">
+              <div class="tsd-signature tsd-anchor-link" id="inspect-5">
+                <span class="tsd-kind-call-signature">inspect</span><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspectk">K</a
+                ><span class="tsd-signature-symbol">,</span>
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#inspectv">V</a><span
+                  class="tsd-signature-symbol"
+                  >&gt;</span
+                ><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">target</span
+                ><span class="tsd-signature-symbol">:</span>
+                <a href="../interfaces/index.ReadonlyReactiveMap.html" class="tsd-signature-type tsd-kind-interface"
+                  >ReadonlyReactiveMap</a
+                ><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspectk">K</a
+                ><span class="tsd-signature-symbol">,</span>
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#inspectv">V</a><span
+                  class="tsd-signature-symbol"
+                  >&gt;</span
+                ><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span>
+                <a href="../interfaces/debug.NodeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                  >NodeSnapshot</a
+                ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Map</span
+                ><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspectk">K</a
+                ><span class="tsd-signature-symbol">,</span>
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#inspectv">V</a><span
+                  class="tsd-signature-symbol"
+                  >&gt;</span
+                ><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span>
+                <span class="tsd-signature-type">null</span><a
+                  href="#inspect-5"
+                  aria-label="Permalink"
+                  class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </div>
+              <div class="tsd-description">
+                <div class="tsd-comment tsd-typography">
+                  <p>
+                    Inspects a
+                    <a href="../interfaces/index.ReadonlyReactiveMap.html" class="tsd-kind-interface"
+                      >ReadonlyReactiveMap</a
+                    >
+                    without triggering tracking.
+                  </p>
+                </div>
+                <section class="tsd-panel">
+                  <h4>Type Parameters</h4>
+                  <ul class="tsd-type-parameter-list">
+                    <li>
+                      <span id="inspectk"><span class="tsd-kind-type-parameter">K</span></span>
+                    </li>
+                    <li>
+                      <span id="inspectv"><span class="tsd-kind-type-parameter">V</span></span>
+                    </li>
+                  </ul>
+                </section>
+                <div class="tsd-parameters">
+                  <h4 class="tsd-parameters-title">Parameters</h4>
+                  <ul class="tsd-parameter-list">
+                    <li>
+                      <span
+                        ><span class="tsd-kind-parameter">target</span>:
+                        <a
+                          href="../interfaces/index.ReadonlyReactiveMap.html"
+                          class="tsd-signature-type tsd-kind-interface"
+                          >ReadonlyReactiveMap</a
+                        ><span class="tsd-signature-symbol">&lt;</span
+                        ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspectk">K</a
+                        ><span class="tsd-signature-symbol">,</span>
+                        <a class="tsd-signature-type tsd-kind-type-parameter" href="#inspectv">V</a><span
+                          class="tsd-signature-symbol"
+                          >&gt;</span
+                        ></span
+                      >
+                    </li>
+                  </ul>
+                </div>
+                <h4 class="tsd-returns-title">
+                  Returns
+                  <a href="../interfaces/debug.NodeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                    >NodeSnapshot</a
+                  ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Map</span
+                  ><span class="tsd-signature-symbol">&lt;</span
+                  ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspectk">K</a
+                  ><span class="tsd-signature-symbol">,</span>
+                  <a class="tsd-signature-type tsd-kind-type-parameter" href="#inspectv">V</a><span
+                    class="tsd-signature-symbol"
+                    >&gt;</span
+                  ><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span>
+                  <span class="tsd-signature-type">null</span>
+                </h4>
+                <aside class="tsd-sources">
+                  <ul>
+                    <li>
+                      Defined in
+                      <a
+                        href="https://github.com/embrajs/embra/blob/005cc9fdf73defdd2b3937043ff7beafa6cb6746/src/debug/inspect.ts#L361"
+                        >src/debug/inspect.ts:361</a
+                      >
+                    </li>
+                  </ul>
+                </aside>
+              </div>
+            </li>
+            <li class="">
+              <div class="tsd-signature tsd-anchor-link" id="inspect-6">
+                <span class="tsd-kind-call-signature">inspect</span><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue-3">TValue</a
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span><br>    <span
+                  class="tsd-kind-parameter"
+                  >target</span
+                ><span class="tsd-signature-symbol">:</span>
+                <a href="../interfaces/index.ReadonlyReactiveSet.html" class="tsd-signature-type tsd-kind-interface"
+                  >ReadonlyReactiveSet</a
+                ><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue-3">TValue</a
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br><span
+                  class="tsd-signature-symbol"
+                  >)</span
+                ><span class="tsd-signature-symbol">:</span>
+                <a href="../interfaces/debug.NodeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                  >NodeSnapshot</a
+                ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Set</span
+                ><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue-3">TValue</a
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span>
+                <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span
+                ><a href="#inspect-6" aria-label="Permalink" class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </div>
+              <div class="tsd-description">
+                <div class="tsd-comment tsd-typography">
+                  <p>
+                    Inspects a
+                    <a href="../interfaces/index.ReadonlyReactiveSet.html" class="tsd-kind-interface"
+                      >ReadonlyReactiveSet</a
+                    >
+                    without triggering tracking.
+                  </p>
+                </div>
+                <section class="tsd-panel">
+                  <h4>Type Parameters</h4>
+                  <ul class="tsd-type-parameter-list">
+                    <li>
+                      <span id="inspecttvalue-3"><span class="tsd-kind-type-parameter">TValue</span></span>
+                    </li>
+                  </ul>
+                </section>
+                <div class="tsd-parameters">
+                  <h4 class="tsd-parameters-title">Parameters</h4>
+                  <ul class="tsd-parameter-list">
+                    <li>
+                      <span
+                        ><span class="tsd-kind-parameter">target</span>:
+                        <a
+                          href="../interfaces/index.ReadonlyReactiveSet.html"
+                          class="tsd-signature-type tsd-kind-interface"
+                          >ReadonlyReactiveSet</a
+                        ><span class="tsd-signature-symbol">&lt;</span
+                        ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue-3">TValue</a
+                        ><span class="tsd-signature-symbol">&gt;</span></span
+                      >
+                    </li>
+                  </ul>
+                </div>
+                <h4 class="tsd-returns-title">
+                  Returns
+                  <a href="../interfaces/debug.NodeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                    >NodeSnapshot</a
+                  ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Set</span
+                  ><span class="tsd-signature-symbol">&lt;</span
+                  ><a class="tsd-signature-type tsd-kind-type-parameter" href="#inspecttvalue-3">TValue</a
+                  ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span>
+                  <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span>
+                </h4>
+                <aside class="tsd-sources">
+                  <ul>
+                    <li>
+                      Defined in
+                      <a
+                        href="https://github.com/embrajs/embra/blob/005cc9fdf73defdd2b3937043ff7beafa6cb6746/src/debug/inspect.ts#L367"
+                        >src/debug/inspect.ts:367</a
+                      >
+                    </li>
+                  </ul>
+                </aside>
+              </div>
+            </li>
+            <li class="">
+              <div class="tsd-signature tsd-anchor-link" id="inspect-7">
+                <span class="tsd-kind-call-signature">inspect</span><span class="tsd-signature-symbol">(</span
+                ><span class="tsd-kind-parameter">target</span><span class="tsd-signature-symbol">:</span>
+                <a href="../interfaces/index.IDisposable.html" class="tsd-signature-type tsd-kind-interface"
+                  >IDisposable</a
+                ><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span>
+                <a href="../interfaces/debug.ScopeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                  >ScopeSnapshot</a
+                >
+                <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span
+                ><a href="#inspect-7" aria-label="Permalink" class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </div>
+              <div class="tsd-description">
+                <div class="tsd-comment tsd-typography">
+                  <p>
+                    Inspects a scope-backed
+                    <a href="../interfaces/index.IDisposable.html" class="tsd-kind-interface">IDisposable</a> (such as a
+                    <code>View</code> or widget exposing <code>dispose</code>).
+                  </p>
+                </div>
+                <div class="tsd-parameters">
+                  <h4 class="tsd-parameters-title">Parameters</h4>
+                  <ul class="tsd-parameter-list">
+                    <li>
+                      <span
+                        ><span class="tsd-kind-parameter">target</span>:
+                        <a href="../interfaces/index.IDisposable.html" class="tsd-signature-type tsd-kind-interface"
+                          >IDisposable</a
+                        ></span
+                      >
+                    </li>
+                  </ul>
+                </div>
+                <h4 class="tsd-returns-title">
+                  Returns
+                  <a href="../interfaces/debug.ScopeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                    >ScopeSnapshot</a
+                  >
+                  <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span>
+                </h4>
+                <aside class="tsd-sources">
+                  <ul>
+                    <li>
+                      Defined in
+                      <a
+                        href="https://github.com/embrajs/embra/blob/005cc9fdf73defdd2b3937043ff7beafa6cb6746/src/debug/inspect.ts#L373"
+                        >src/debug/inspect.ts:373</a
+                      >
+                    </li>
+                  </ul>
+                </aside>
+              </div>
+            </li>
+            <li class="">
+              <div class="tsd-signature tsd-anchor-link" id="inspect-8">
+                <span class="tsd-kind-call-signature">inspect</span><span class="tsd-signature-symbol">(</span
+                ><span class="tsd-kind-parameter">target</span><span class="tsd-signature-symbol">:</span>
+                <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">)</span
+                ><span class="tsd-signature-symbol">:</span>
+                <a href="../interfaces/debug.ScopeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                  >ScopeSnapshot</a
+                >
+                <span class="tsd-signature-symbol">|</span>
+                <a href="../interfaces/debug.NodeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                  >NodeSnapshot</a
+                ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span
+                ><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span>
+                <span class="tsd-signature-type">null</span><a
+                  href="#inspect-8"
+                  aria-label="Permalink"
+                  class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </div>
+              <div class="tsd-description">
+                <div class="tsd-comment tsd-typography">
+                  <p>
+                    Inspects an arbitrary value, returning a
+                    <a href="../interfaces/debug.NodeSnapshot.html" class="tsd-kind-interface">NodeSnapshot</a>,
+                    <a href="../interfaces/debug.ScopeSnapshot.html" class="tsd-kind-interface">ScopeSnapshot</a>, or
+                    <code>null</code>.
+                  </p>
+                </div>
+                <div class="tsd-parameters">
+                  <h4 class="tsd-parameters-title">Parameters</h4>
+                  <ul class="tsd-parameter-list">
+                    <li>
+                      <span
+                        ><span class="tsd-kind-parameter">target</span>:
+                        <span class="tsd-signature-type">unknown</span></span
+                      >
+                    </li>
+                  </ul>
+                </div>
+                <h4 class="tsd-returns-title">
+                  Returns
+                  <a href="../interfaces/debug.ScopeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                    >ScopeSnapshot</a
+                  >
+                  <span class="tsd-signature-symbol">|</span>
+                  <a href="../interfaces/debug.NodeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
+                    >NodeSnapshot</a
+                  ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span
+                  ><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span>
+                  <span class="tsd-signature-type">null</span>
+                </h4>
+                <aside class="tsd-sources">
+                  <ul>
+                    <li>
+                      Defined in
+                      <a
+                        href="https://github.com/embrajs/embra/blob/005cc9fdf73defdd2b3937043ff7beafa6cb6746/src/debug/inspect.ts#L379"
+                        >src/debug/inspect.ts:379</a
+                      >
+                    </li>
+                  </ul>
+                </aside>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+      <div class="col-sidebar">
+        <div class="page-menu">
+          <div class="tsd-navigation settings">
+            <details class="tsd-accordion">
+              <summary class="tsd-accordion-summary">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <use href="../assets/icons.svg#icon-chevronDown"></use>
+                </svg>
+                <h3>Settings</h3>
+              </summary>
+              <div class="tsd-accordion-details">
+                <div class="tsd-theme-toggle">
+                  <label class="settings-label" for="tsd-theme">Theme</label
+                  ><select id="tsd-theme">
+                    <option value="os">OS</option>
+                    <option value="light">Light</option>
+                    <option value="dark">Dark</option>
+                  </select>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+        <div class="site-menu">
+          <nav class="tsd-navigation">
+            <a href="../modules.html">embra - v0.0.0</a>
+            <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+              <li>Loading...</li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </div>
+    <footer></footer>
+    <div class="overlay"></div>
+  </body>
+</html>
