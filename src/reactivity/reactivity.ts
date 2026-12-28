@@ -151,6 +151,38 @@ function readDep(dep: Source | null | undefined): any {
   return dep != null ? (runtime.currentObserver_ !== null ? dep.get() : readSource(dep)) : dep;
 }
 
+function derived1<R>(s0: Source | null | undefined, compute: (v0: any) => R): () => R {
+  return () => {
+    const v0 = readDep(s0);
+    runtime.currentObserver_ = null;
+    return compute(v0);
+  };
+}
+
+function derived2<R>(
+  s0: Source | null | undefined,
+  s1: Source | null | undefined,
+  compute: (v0: any, v1: any) => R,
+): () => R {
+  return () => {
+    const v0 = readDep(s0);
+    const v1 = readDep(s1);
+    runtime.currentObserver_ = null;
+    return compute(v0, v1);
+  };
+}
+
+function derivedN<R>(deps: (Source | null | undefined)[], compute: (...values: any[]) => R): () => R {
+  return () => {
+    const values = [];
+    for (let i = 0; i < deps.length; i++) {
+      values.push(readDep(deps[i]));
+    }
+    runtime.currentObserver_ = null;
+    return compute(...values);
+  };
+}
+
 /**
  * Creates a lazy derived {@link Readable} from an explicitly declared dependency.
  *
@@ -196,35 +228,13 @@ export function derived<R>(
   compute: (...values: any[]) => R,
   options?: ReadableOptions<R>,
 ): Owned<Readable<R>> {
-  let fn: () => R;
   const isArray = Array.isArray(sources);
-  if (!isArray || sources.length === 1) {
-    const s0 = unwrapDep(isArray ? sources[0] : sources);
-    fn = () => {
-      const v0 = readDep(s0);
-      runtime.currentObserver_ = null;
-      return compute(v0);
-    };
-  } else if (sources.length === 2) {
-    const s0 = unwrapDep(sources[0]);
-    const s1 = unwrapDep(sources[1]);
-    fn = () => {
-      const v0 = readDep(s0);
-      const v1 = readDep(s1);
-      runtime.currentObserver_ = null;
-      return compute(v0, v1);
-    };
-  } else {
-    const deps = sources.map(unwrapDep);
-    fn = () => {
-      const values = [];
-      for (let i = 0; i < deps.length; i++) {
-        values.push(readDep(deps[i]));
-      }
-      runtime.currentObserver_ = null;
-      return compute(...values);
-    };
-  }
+  const fn =
+    !isArray || sources.length === 1
+      ? derived1(unwrapDep(isArray ? sources[0] : sources), compute)
+      : sources.length === 2
+        ? derived2(unwrapDep(sources[0]), unwrapDep(sources[1]), compute)
+        : derivedN(sources.map(unwrapDep), compute);
   const node = new ComputedNode(fn, options);
   node.flags_ |= NodeFlags.DepsStatic;
   if (__DEV__) {

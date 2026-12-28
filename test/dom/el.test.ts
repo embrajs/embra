@@ -62,6 +62,13 @@ describe("el", () => {
     expect(card.getAttribute("aria-label")).toBe("Card");
     expect(card.textContent).toBe("Title 0!");
 
+    // Single non-empty string, empty string, and number children preserve exact Text node count
+    expect(el("span", "").childNodes).toHaveLength(1);
+    expect(el("span", 0).textContent).toBe("0");
+    expect(el("span", "a", "b").textContent).toBe("ab");
+    expect(svg("text", "ok").textContent).toBe("ok");
+    expect(svg("text", "").childNodes).toHaveLength(1);
+
     // Custom element tag name
     const widget = el("my-widget", { id: "w1" }, "hello");
     expect(widget.tagName).toBe("MY-WIDGET");

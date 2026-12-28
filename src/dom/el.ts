@@ -1,5 +1,5 @@
 import { CONTRACT_SYMBOL } from "../base/global";
-import { isView, setAttr, setStyle } from "./shared";
+import { appendStatic, isView, setAttr, setStyle } from "./shared";
 import type { ElChild, ElementOf, ElProps, SvgAttrs, SvgElementOf, SvgTagName, TagName } from "./types";
 
 function dev_isReadable(value: unknown): boolean {
@@ -147,7 +147,7 @@ export function el(tag: string, props?: ElChild | Record<string, any>): HTMLElem
       if (__DEV__) {
         dev_assertChild(child, "el");
       }
-      node.append(child);
+      appendStatic(node, child, arguments.length === start + 1);
     }
   }
 
@@ -213,7 +213,7 @@ export function svg(tag: string, props?: ElChild | Record<string, any>): SVGElem
       if (__DEV__) {
         dev_assertChild(child, "svg");
       }
-      node.append(child);
+      appendStatic(node, child, arguments.length === start + 1);
     }
   }
 

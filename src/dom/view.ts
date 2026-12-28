@@ -14,6 +14,7 @@ import {
 import { bindAttr, bindProp, bindStyle, bindText } from "./bind";
 import { listen } from "./listen";
 import {
+  appendStatic,
   dev_assertFragmentOwner,
   dev_assertTextOnly,
   dev_state,
@@ -114,17 +115,17 @@ function applyProp(scope: Scope, node: HTMLElement, key: string, value: any): vo
 // Accepts a single child (recursing only on real Arrays) instead of `(list, start)`
 // so `scopeH` never passes `arguments` to a helper (avoiding V8 arguments escape /
 // heap allocation and keeping the array loop monomorphic).
-function appendChild(scope: Scope, node: HTMLElement, child: any): void {
+function appendChild(scope: Scope, node: HTMLElement, child: any, single?: boolean): void {
   if (child == null || child === false) return;
   if (Array.isArray(child)) {
     for (let i = 0; i < child.length; i++) appendChild(scope, node, child[i]);
   } else if (isReadable(child)) {
     const text = document.createTextNode("");
     scope.use(bindText(text, child));
-    node.append(text);
+    node.appendChild(text);
   } else {
     if (__DEV__) dev_assertHChild(child, scope);
-    node.append(child);
+    appendStatic(node, child, single);
   }
 }
 
@@ -197,7 +198,7 @@ function scopeH(this: OwnedViewScope, first: any, props?: any): any {
     this.use(bindText(node, arguments[start]));
   } else {
     for (let i = start; i < arguments.length; i++) {
-      appendChild(this, node, arguments[i]);
+      appendChild(this, node, arguments[i], arguments.length === start + 1);
     }
   }
 

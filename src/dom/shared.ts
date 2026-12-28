@@ -24,9 +24,24 @@ export function toNodes(node: Node): ChildNode[] {
 }
 
 /** @internal */
-export function removeNodes(nodes: ChildNode[]): void {
-  for (const node of nodes) {
-    node.remove();
+export function removeNodes(nodes: ChildNode | ChildNode[] | null): void {
+  if (Array.isArray(nodes)) {
+    for (const node of nodes) {
+      node.remove();
+    }
+  } else if (nodes && nodes.nodeType !== 11 /* DOCUMENT_FRAGMENT_NODE */) {
+    nodes.remove();
+  }
+}
+
+/** @internal */
+export function appendStatic(node: Element, child: any, single?: boolean): void {
+  if (typeof child === "object") {
+    node.appendChild(child);
+  } else if (single && child !== "") {
+    node.textContent = child;
+  } else {
+    node.append(child);
   }
 }
 

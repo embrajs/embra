@@ -14,17 +14,18 @@ import { dev_assertFragmentOwner, dev_state, isView, removeNodes, toNodes } from
 import type { BranchResult, DynamicFragment, Present, RowResult, View, ViewScope } from "./types";
 import { dev_hasDynamicAnchor, dev_runInBranchScope, dev_sealSetupScope, type OwnedViewScope, viewScope } from "./view";
 
+type BranchNodes = ChildNode | ChildNode[] | null;
+
 interface KeyedEntry<T> {
   item_: Owned<Writable<T>>;
   index_: Owned<Writable<number>>;
-  nodes_: ChildNode[];
+  nodes_: BranchNodes;
   gen_: number;
   pos_: number;
   dispose: Disposer;
 }
 
 const EMPTY = {};
-const EMPTY_NODES: ChildNode[] = [];
 const isPresent = (val: any) => val != null && val !== false;
 
 const dev_whenOpt: ScopeOptions = { name: "when" };
@@ -48,28 +49,28 @@ function dev_assertEachRoot(result: BranchResult): void {
   }
 }
 
-function mountBranchNodes(result: BranchResult, sub: OwnedViewScope): ChildNode[] {
+function mountBranchNodes(result: BranchResult, sub: OwnedViewScope): BranchNodes {
   if (!result) {
-    return EMPTY_NODES;
+    return null;
   }
   const isV = isView(result);
   const target = isV ? sub.use(result).el : result;
   if (__DEV__) {
     dev_assertFragmentOwner(target, sub);
   }
-  if (target.nodeType === 11 /* DOCUMENT_FRAGMENT_NODE */ && (isV || target === sub.frag_)) {
-    return [target as unknown as ChildNode];
+  if (target.nodeType === 11 /* DOCUMENT_FRAGMENT_NODE */) {
+    if (isV || target === sub.frag_) {
+      return target as unknown as ChildNode;
+    }
+    if (__DEV__ && dev_hasDynamicAnchor(target)) {
+      throw new Error(
+        "Branch renderer cannot return a DocumentFragment containing a control-flow anchor mixed with other nodes. Wrap them in a static root Element.",
+      );
+    }
+    const nodes = toNodes(target);
+    return nodes.length ? nodes : null;
   }
-  if (__DEV__ && target.nodeType === 11 /* DOCUMENT_FRAGMENT_NODE */ && dev_hasDynamicAnchor(target)) {
-    throw new Error(
-      "Branch renderer cannot return a DocumentFragment containing a control-flow anchor mixed with other nodes. Wrap them in a static root Element.",
-    );
-  }
-  const nodes = toNodes(target);
-  if (nodes.length) {
-    sub.adopt(nodes, removeNodes);
-  }
-  return nodes;
+  return target as ChildNode;
 }
 
 function mountSwitch(
@@ -88,10 +89,16 @@ function mountSwitch(
 
   const owner = __DEV__ ? scope(devOpt) : scope();
   const branchSlot = owner.use(scopeOne<OwnedViewScope>());
-  owner.use(() => anchor.remove());
 
   let activeKey: any = EMPTY;
+  let activeNodes: BranchNodes = null;
   let inner$: Owned<Writable<any>> | null = null;
+
+  owner.use(() => {
+    removeNodes(activeNodes);
+    activeNodes = null;
+    anchor.remove();
+  });
 
   try {
     owner.use(
@@ -105,6 +112,8 @@ function mountSwitch(
 
         inner$ = null;
         activeKey = EMPTY;
+        removeNodes(activeNodes);
+        activeNodes = null;
         branchSlot.flush();
 
         const handler =
@@ -119,10 +128,15 @@ function mountSwitch(
             if (__DEV__) {
               dev_sealSetupScope(sub);
             }
-            if (nodes.length) {
-              anchor.before(...nodes);
+            if (nodes) {
+              if (Array.isArray(nodes)) {
+                anchor.before(...nodes);
+              } else {
+                anchor.before(nodes);
+              }
             }
             branchSlot.use(sub);
+            activeNodes = nodes;
             inner$ = nextInner;
             activeKey = key;
           } catch (err) {
@@ -249,7 +263,16 @@ export function each<T, K extends string | number>(
 
   const owner = __DEV__ ? scope(dev_eachOpt) : scope();
   const entries = owner.use(scopeMap<K>());
-  owner.use(() => anchor.remove());
+  const flushEntry = (key: K, entry: KeyedEntry<T>) => {
+    removeNodes(entry.nodes_);
+    entries.flush(key);
+  };
+  owner.use(() => {
+    for (const key of entries.keys()) {
+      removeNodes((entries.get(key) as KeyedEntry<T>).nodes_);
+    }
+    anchor.remove();
+  });
   let gen = 0;
 
   try {
@@ -304,7 +327,7 @@ export function each<T, K extends string | number>(
         } catch (err) {
           for (const key of entries.keys()) {
             if (previousSize-- <= 0) {
-              entries.flush(key);
+              flushEntry(key, entries.get(key) as KeyedEntry<T>);
             }
           }
           throw err;
@@ -312,8 +335,9 @@ export function each<T, K extends string | number>(
 
         if (entries.size > nextEntries.length) {
           for (const key of entries.keys()) {
-            if ((entries.get(key) as KeyedEntry<T>).gen_ !== run) {
-              entries.flush(key);
+            const entry = entries.get(key) as KeyedEntry<T>;
+            if (entry.gen_ !== run) {
+              flushEntry(key, entry);
             }
           }
         }
@@ -355,12 +379,13 @@ export function each<T, K extends string | number>(
           entry.pos_ = idx + 1;
           if (idx === k) {
             k = prev![idx];
-            if (nodes.length) {
-              cursor = nodes[0];
+            if (nodes) {
+              cursor = Array.isArray(nodes) ? nodes[0] : nodes;
             }
-          } else {
-            for (let j = nodes.length - 1; j >= 0; j--) {
-              const node = nodes[j];
+          } else if (nodes) {
+            const isArr = Array.isArray(nodes);
+            for (let j = isArr ? nodes.length - 1 : 0; j >= 0; j--) {
+              const node = isArr ? nodes[j] : nodes;
               if (node.nextSibling !== cursor) {
                 if (move && node.parentNode === parent) {
                   (parent as { moveBefore: (node: Node, child: Node | null) => void }).moveBefore(node, cursor);

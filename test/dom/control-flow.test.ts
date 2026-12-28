@@ -126,22 +126,30 @@ describe("when", () => {
       expect(events).toEqual(["mount:fallback", "dispose:fallback", "mount:user", "dispose:user", "mount:fallback"]);
       expect(app.el.textContent).toBe("empty");
 
-      // Null / empty DocumentFragment branch results
-      const empty$ = writable<boolean>(true);
+      // Null, empty, and multi-node raw DocumentFragment branch results
+      const empty$ = writable<number>(0);
       const emptyApp = view((s) =>
         el(
           "div",
           s.h(
-            when(
-              empty$,
-              () => null,
-              () => document.createDocumentFragment(),
-            ),
+            match(empty$, (_, mode) => {
+              if (mode === 0) return null;
+              if (mode === 1) return document.createDocumentFragment();
+              const frag = document.createDocumentFragment();
+              frag.append(el("b", "x"), document.createTextNode("y"));
+              return frag;
+            }),
           ),
         ),
       );
       expect(emptyApp.el.textContent).toBe("");
-      empty$.set(false);
+      empty$.set(1);
+      flush();
+      expect(emptyApp.el.textContent).toBe("");
+      empty$.set(2);
+      flush();
+      expect(emptyApp.el.textContent).toBe("xy");
+      empty$.set(0);
       flush();
       expect(emptyApp.el.textContent).toBe("");
       emptyApp.dispose();
