@@ -56,6 +56,7 @@ All three control-flow primitives return `View<DynamicFragment>`. Adopt them inl
 | `each(source$, keyFn, (row, item$, idx$) => ...)` | Key added / removed                                                               | `item$` and `idx$` per key; uses `moveBefore` on connected reorders |
 
 - **`each` rules**: pass `collection.$` for `ReactiveList`/`ReactiveSet`/`ReactiveMap`. Wrap nested control flow in a stable root element (`row.h("li", row.h(when(...)))`).
+- **`derived` + `bind*` vs `watch` in dense lists**: Prefer `derived()` + `s.h` / `bind*` for independent bindings, shared store derivations, SSR hydration, or high fan-out equality short-circuiting (e.g. `derived(selected$, (id) => id === row.id)` shields untouched rows from DOM writes). When multiple DOM writes on the same row or widget always update together from the same signals (e.g. formatted text, threshold class, and inline width from `[metric$, factor$]`), combine them in a single `s.use(watch(...))` writing directly to `el()` references instead of creating parallel `derived()` + `bind*()` pairs.
 - **`mount(host, target)`**: mounts a `View`, `Node`, or falsy target into `Element | ShadowRoot | DocumentFragment | Comment` (anchor must have a parent node) and returns an idempotent, auto-detaching `Disposer` (supports portals `s.use(mount(document.body, Dialog()))` and React `useEffect(() => mount(ref.current!, App()), [])`).
 
 ## 3. Escape Hatch: Enhancing Existing DOM (SSR / Astro / `<template>` / Shadow DOM)
