@@ -46,6 +46,16 @@ Fine-grained reactive runtime with explicit lifecycle scopes, native DOM views, 
   </tr>
 </table>
 
+## Benchmarks
+
+Embra treats speed, bundle size, memory footprint, and runtime safety as joint constraints. Explicit signals, scoped disposal, cycle and error recovery, and native DOM updates run in plain TypeScript with no compiler, virtual DOM, or `Proxy` layer.
+
+<a href="https://github.com/embrajs/benchmarks">
+  <img alt="Reactivity and DOM Benchmarks" src="https://raw.githubusercontent.com/embrajs/benchmarks/main/assets/embra-benchmarks.svg" width="960">
+</a>
+
+Full tables, methodology, and source code are in [embrajs/benchmarks](https://github.com/embrajs/benchmarks).
+
 ## Install
 
 ```sh
