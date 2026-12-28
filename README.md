@@ -46,8 +46,6 @@ Fine-grained reactive runtime with explicit lifecycle scopes, native DOM views, 
   </tr>
 </table>
 
-![export size](https://embrajs.github.io/embra/assets/export-size.svg)
-
 ## Install
 
 ```sh
