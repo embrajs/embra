@@ -93,7 +93,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.2",
     "@wopjs/gzip-size": "^0.1.5",
-    "commit-and-tag-version": "^13.5.0",
+    "commit-and-tag-version": "^13.6.1",
     "esbuild": "^0.28.2",
     "export-size-svg": "^0.1.1",
     "jsdom": "^31.0.1",
