@@ -19,6 +19,7 @@ interface KeyedEntry<T> {
   index_: Owned<Writable<number>>;
   nodes_: ChildNode[];
   gen_: number;
+  pos_: number;
   dispose: Disposer;
 }
 
@@ -258,6 +259,8 @@ export function each<T, K extends string | number>(
         const run = ++gen;
         // New keys append in insertion order. Defer removals until all rows render.
         let previousSize = entries.size;
+        let lastPos = 0;
+        let moved = false;
         try {
           for (const item of items) {
             const i = nextEntries.length;
@@ -270,6 +273,11 @@ export function each<T, K extends string | number>(
               entry.gen_ = run;
               entry.item_.set(item);
               entry.index_.set(i);
+              if (entry.pos_ < lastPos) {
+                moved = true;
+              } else {
+                lastPos = entry.pos_;
+              }
             } else {
               const sub = __DEV__ ? viewScope(dev_rowOpt) : viewScope();
               try {
@@ -285,7 +293,7 @@ export function each<T, K extends string | number>(
                 if (__DEV__) {
                   dev_sealSetupScope(sub);
                 }
-                entry = entries.use(key, { item_, index_, nodes_, gen_: run, dispose: sub.dispose });
+                entry = entries.use(key, { item_, index_, nodes_, gen_: run, pos_: 0, dispose: sub.dispose });
               } catch (err) {
                 sub.dispose();
                 throw err;
@@ -310,23 +318,58 @@ export function each<T, K extends string | number>(
           }
         }
 
+        const len = nextEntries.length;
+        let prev: Int32Array | undefined;
+        let k = -1;
+        if (moved) {
+          const tailIdx: number[] = [];
+          prev = new Int32Array(len);
+          for (let i = 0; i < len; i++) {
+            const p = nextEntries[i].pos_;
+            if (p) {
+              let lo = 0;
+              let hi = tailIdx.length;
+              while (lo < hi) {
+                const mid = (lo + hi) >> 1;
+                if (nextEntries[tailIdx[mid]].pos_ < p) {
+                  lo = mid + 1;
+                } else {
+                  hi = mid;
+                }
+              }
+              tailIdx[lo] = i;
+              prev[i] = lo ? tailIdx[lo - 1] : -1;
+            }
+          }
+          k = tailIdx[tailIdx.length - 1];
+        }
+
         const parent = anchor.parentNode as
           | (ParentNode & { moveBefore?: (node: Node, child: Node | null) => void })
           | null;
         const move = parent?.isConnected && typeof parent.moveBefore === "function";
         let cursor: ChildNode = anchor;
-        for (let idx = nextEntries.length - 1; idx >= 0; idx--) {
-          const nodes = nextEntries[idx].nodes_;
-          for (let j = nodes.length - 1; j >= 0; j--) {
-            const node = nodes[j];
-            if (node.nextSibling !== cursor) {
-              if (move && node.parentNode === parent) {
-                (parent as { moveBefore: (node: Node, child: Node | null) => void }).moveBefore(node, cursor);
-              } else {
-                cursor.before(node);
-              }
+        for (let idx = len - 1; idx >= 0; idx--) {
+          const entry = nextEntries[idx];
+          const nodes = entry.nodes_;
+          entry.pos_ = idx + 1;
+          if (idx === k) {
+            k = prev![idx];
+            if (nodes.length) {
+              cursor = nodes[0];
             }
-            cursor = node;
+          } else {
+            for (let j = nodes.length - 1; j >= 0; j--) {
+              const node = nodes[j];
+              if (node.nextSibling !== cursor) {
+                if (move && node.parentNode === parent) {
+                  (parent as { moveBefore: (node: Node, child: Node | null) => void }).moveBefore(node, cursor);
+                } else {
+                  cursor.before(node);
+                }
+              }
+              cursor = node;
+            }
           }
         }
       }),

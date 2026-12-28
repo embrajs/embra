@@ -485,6 +485,134 @@ describe("each", () => {
     expect(report.leaks).toEqual([]);
   });
 
+  it("minimizes DOM moves via LIS on far swaps, backward moves, multi-node fragments, and null rows", () => {
+    const report = trackLeaks(() => {
+      const moveCalls: Node[] = [];
+      const stubMoveBefore = function (this: Element, node: Node, child: Node | null) {
+        if (!this.isConnected || node.parentNode !== this) {
+          throw new DOMException("Node must already be a child of connected parent", "HierarchyRequestError");
+        }
+        moveCalls.push(node);
+        this.insertBefore(node, child);
+      };
+
+      // 1. Far swap (1 <-> 8) on 10 rows -> exactly 2 moveBefore calls
+      const ul = el("ul");
+      (ul as any).moveBefore = stubMoveBefore;
+      document.body.append(ul);
+
+      const items$ = writable([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      const unmount = mount(
+        ul,
+        each(
+          items$,
+          (k) => k,
+          (_, item$) => el("li", String(item$.peek())),
+        ),
+      );
+      const origNodes = Array.from(ul.children);
+      moveCalls.length = 0;
+
+      items$.set([0, 8, 2, 3, 4, 5, 6, 7, 1, 9]);
+      flush();
+      expect(Array.from(ul.children).map((c) => c.textContent)).toEqual([
+        "0",
+        "8",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "1",
+        "9",
+      ]);
+      expect(moveCalls).toHaveLength(2);
+      for (const idx of [0, 2, 3, 4, 5, 6, 7, 9]) {
+        expect(ul.children[idx]).toBe(origNodes[idx]);
+      }
+
+      // 2. Single backward move ([0,1,2,3,4] -> [0,4,1,2,3]) -> exactly 1 moveBefore call
+      items$.set([0, 1, 2, 3, 4]);
+      flush();
+      moveCalls.length = 0;
+
+      items$.set([0, 4, 1, 2, 3]);
+      flush();
+      expect(Array.from(ul.children).map((c) => c.textContent)).toEqual(["0", "4", "1", "2", "3"]);
+      expect(moveCalls).toHaveLength(1);
+
+      unmount();
+      ul.remove();
+
+      // 3. Multi-node DocumentFragment rows across reverse, swap, and mixed reorder+insert+delete
+      const fragHost = el("div");
+      const fragItems$ = writable(["a", "b", "c", "d"]);
+      const unmountFrag = mount(
+        fragHost,
+        each(
+          fragItems$,
+          (k) => k,
+          (_, item$) => {
+            const k = item$.peek();
+            const frag = document.createDocumentFragment();
+            frag.append(el("span", k), document.createTextNode(":"));
+            return frag;
+          },
+        ),
+      );
+      expect(fragHost.textContent).toBe("a:b:c:d:");
+
+      fragItems$.set(["d", "c", "b", "a"]);
+      flush();
+      expect(fragHost.textContent).toBe("d:c:b:a:");
+
+      fragItems$.set(["a", "c", "b", "d"]);
+      flush();
+      expect(fragHost.textContent).toBe("a:c:b:d:");
+
+      fragItems$.set(["d", "e", "a", "b"]);
+      flush();
+      expect(fragHost.textContent).toBe("d:e:a:b:");
+
+      unmountFrag();
+      expect(fragHost.childNodes.length).toBe(0);
+
+      // 4. Null rows staying inside the LIS (nodes.length === 0 branch)
+      const nullHost = el("div");
+      const nullItems$ = writable(["a", "b", "null"]);
+      const unmountNull = mount(
+        nullHost,
+        each(
+          nullItems$,
+          (k) => k,
+          (_, item$) => {
+            const k = item$.peek();
+            return k === "null" ? null : el("span", k);
+          },
+        ),
+      );
+      expect(nullHost.textContent).toBe("ab");
+
+      nullItems$.set(["b", "a", "null"]);
+      flush();
+      expect(nullHost.textContent).toBe("ba");
+
+      nullItems$.set(["a", "null", "b"]);
+      flush();
+      expect(nullHost.textContent).toBe("ab");
+
+      nullItems$.set(["b", "null", "a"]);
+      flush();
+      expect(nullHost.textContent).toBe("ba");
+
+      unmountNull();
+      expect(nullHost.childNodes.length).toBe(0);
+    });
+
+    expect(report.leaks).toEqual([]);
+  });
+
   it("consumes ReactiveList.$, ReactiveSet.$, ReactiveMap.$, multi-node Fragments, and null items", () => {
     const report = trackLeaks(() => {
       // 1. ReactiveList.$ + DocumentFragment + null item
