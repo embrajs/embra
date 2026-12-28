@@ -192,4 +192,29 @@ describe("flush", () => {
     expect(prodSpy).toHaveBeenCalledWith(1);
     stopProd();
   });
+
+  it("avoids scheduling redundant microtasks across repeated sync flushes in the same turn", async () => {
+    const schedule = vi.spyOn(globalThis, "queueMicrotask");
+    const source$ = writable(0);
+    const seen: number[] = [];
+    const stop = source$.subscribe((v) => seen.push(v), { immediate: false });
+
+    for (let i = 1; i <= 5; i++) {
+      source$.set(i);
+      flush();
+    }
+    expect(seen).toEqual([1, 2, 3, 4, 5]);
+    expect(schedule).toHaveBeenCalledOnce();
+
+    await Promise.resolve();
+
+    // After the microtask runs, subsequent async writes schedule a fresh microtask normally
+    source$.set(6);
+    expect(schedule).toHaveBeenCalledTimes(2);
+    await Promise.resolve();
+    expect(seen).toEqual([1, 2, 3, 4, 5, 6]);
+
+    stop();
+    schedule.mockRestore();
+  });
 });

@@ -992,32 +992,34 @@ function flushEffects(mode: NodeFlags): void {
     if (!wasSyncRunning) {
       runtime.syncQueue_.flags_ &= ~QueueFlags.Running;
     }
-    if (mode & NodeFlags.QueueModeAsync && runtime.asyncQueue_.head_ === runtime.asyncQueue_.tail_) {
-      runtime.asyncQueue_.flags_ &= ~QueueFlags.Running;
-    }
   }
 }
 
 function flushAsyncQueue(isAsync?: boolean): void {
-  if (
-    runtime.syncQueue_.head_ === runtime.syncQueue_.tail_ &&
-    runtime.asyncQueue_.head_ === runtime.asyncQueue_.tail_
-  ) {
-    runtime.asyncQueue_.flags_ &= ~QueueFlags.Running;
-    return;
-  }
-  if (__DEV__) {
-    const async = isAsync !== false;
-    runtime.__dev_spy?.({ type: "flush-start", async });
-    try {
-      flushEffects(NodeFlags.QueueModeAsync);
-      runtime.__dev_spy?.({ type: "flush-end", async });
-    } catch (error) {
-      runtime.__dev_spy?.({ type: "flush-end", async, error });
-      throw error;
+  const async = isAsync !== false;
+  try {
+    if (
+      runtime.syncQueue_.head_ === runtime.syncQueue_.tail_ &&
+      runtime.asyncQueue_.head_ === runtime.asyncQueue_.tail_
+    ) {
+      return;
     }
-  } else {
-    flushEffects(NodeFlags.QueueModeAsync);
+    if (__DEV__) {
+      runtime.__dev_spy?.({ type: "flush-start", async });
+      try {
+        flushEffects(NodeFlags.QueueModeAsync);
+        runtime.__dev_spy?.({ type: "flush-end", async });
+      } catch (error) {
+        runtime.__dev_spy?.({ type: "flush-end", async, error });
+        throw error;
+      }
+    } else {
+      flushEffects(NodeFlags.QueueModeAsync);
+    }
+  } finally {
+    if (async) {
+      runtime.asyncQueue_.flags_ &= ~QueueFlags.Running;
+    }
   }
 }
 
