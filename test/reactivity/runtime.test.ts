@@ -154,7 +154,7 @@ describe("shared runtime", () => {
     stopB();
   });
 
-  it("restores shared scheduling after an error and explicit graph disposal", () => {
+  it("drains both copies after a callback throws and keeps the shared graph live", () => {
     const a = first.writable(0);
     const b = second.writable(0);
     const error = new Error("callback");
@@ -174,25 +174,18 @@ describe("shared runtime", () => {
         b.set(1);
       }),
     ).toThrow(error);
-    expect(spy).not.toHaveBeenCalled();
-    stopA();
-    stopB();
-    a.dispose();
-    b.dispose();
-    const nextA = first.writable(0);
-    const nextB = second.writable(0);
-    const stopNextA = nextA.subscribe((value) => spy("a", value), { sync: true, immediate: false });
-    const stopNextB = nextB.subscribe((value) => spy("b", value), { sync: true, immediate: false });
+    expect(spy.mock.calls).toEqual([["b", 1]]);
     first.batch(() => {
-      nextA.set(2);
-      nextB.set(2);
+      a.set(2);
+      b.set(2);
     });
     expect(spy.mock.calls).toEqual([
+      ["b", 1],
       ["a", 2],
       ["b", 2],
     ]);
-    stopNextA();
-    stopNextB();
+    stopA();
+    stopB();
   });
 
   it("shares runtime.__dev_spy across module copies without overwriting or premature cleanup", () => {

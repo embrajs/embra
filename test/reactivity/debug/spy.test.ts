@@ -448,7 +448,7 @@ describe("spy", () => {
     stopEff();
     expect(events.some((e) => e.type === "effect-end" && e.duration === 0)).toBe(true);
 
-    // Multi-cause tracking inside batch, deduplication on repeated write, and clear on batch abort
+    // Multi-cause tracking inside batch, deduplication on repeated write, and clearing after draining
     events.length = 0;
     const stopSpy = spy((e) => events.push(e));
     const sum$ = computed(() => a$.get() + b$.get(), { name: "sum" });
@@ -485,7 +485,7 @@ describe("spy", () => {
       { source: b$, prevValue: 20, nextValue: 21 },
     ]);
 
-    // Throwing batch abort invalidates pending causes via causeEpoch; mixed sync/async keeps async causes until microtask
+    // A throwing batch delivers pending causes before advancing the epoch.
     const prevEpoch = runtime.__dev_causeEpoch ?? 0;
     const throwOnBad$ = writable(false, { name: "throwOnBad" });
     const guarded$ = computed(
@@ -503,15 +503,17 @@ describe("spy", () => {
       batch(() => {
         a$.set(4);
         throwOnBad$.set(true);
-        throw new Error("abort-batch");
+        throw new Error("batch-error");
       }),
-    ).toThrow("abort-batch");
+    ).toThrow("batch-error");
     expect((runtime.__dev_causeEpoch ?? 0) > prevEpoch).toBe(true);
-    // Reading sum$ after abort observes no stale cause from the aborted batch
+    const sumDuringDrain = events.find((e) => e.type === "compute-end" && e.node === sum$);
+    expect(sumDuringDrain && sumDuringDrain.type === "compute-end" && sumDuringDrain.causes).toEqual([
+      { source: a$, prevValue: 3, nextValue: 4 },
+    ]);
     events.length = 0;
     expect(sum$.get()).toBe(25);
-    const sumAfterAbort = events.find((e) => e.type === "compute-end" && e.node === sum$);
-    expect(sumAfterAbort && sumAfterAbort.type === "compute-end" && sumAfterAbort.causes).toBeUndefined();
+    expect(events).toHaveLength(0);
     // Direct computed.get() error deletes that node's cause
     events.length = 0;
     expect(() => guarded$.get()).toThrow("boom-compute");

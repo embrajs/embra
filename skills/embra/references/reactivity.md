@@ -124,5 +124,6 @@ map.onChanged((keys) => {
 ## 5. Hard Runtime Contracts
 
 - **Acyclic graph**: dependency cycles throw immediately.
-- **Fail-fast errors**: errors in `computed`, `derived`, `equal`, effects, or `batch()` abort the current batch/flush and discard pending notifications; dispose and recreate affected nodes rather than reusing a failed graph.
+- **Writes survive errors** in a `batch()` body. Sync notifications finish before the first error is rethrown. Async notifications keep their usual timing. Each flush continues after individual failures and rethrows its first error when done.
+- **Failed computations retry on the next read.** A failed computation or output equality check preserves the last published value. Dynamic tracking includes the `get()` that threw and drops inputs the run never reached. Failed initial `watch()` and `subscribe()` registrations detach automatically.
 - **No writes after `dispose()`**: disposed sources retain their last value as frozen readable inputs; writing after disposal throws with the original `dispose()` stack trace in dev.

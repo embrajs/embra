@@ -3,7 +3,7 @@ import { detach, detachable } from "../disposable/detach";
 import { markDevDisposed, registerDevScope } from "../disposable/dev";
 import { appendSub, type IDepItem, type IDepList, type ISubItem, type ISubList, removeSub } from "./broadcast";
 import { CONTRACT_SYMBOL, CONTRACT_VERSION, LinkFlags, NodeFlags } from "./constants";
-import { clearDevCauses, clearQueue, QueueFlags, runtime } from "./runtime";
+import { clearDevCauses, QueueFlags, runtime } from "./runtime";
 import type {
   Cleanup,
   EffectContext,
@@ -24,11 +24,16 @@ export type Observer = ComputedNode | WatchNode;
 /**
  * Groups multiple writes into a single synchronous notification flush at the end
  * of the outermost batch. Nested batches defer flushing until the outer batch
- * completes. A thrown error aborts the batch and discards pending notifications.
+ * completes. Writes take effect even when the body throws. Synchronous notifications
+ * finish before the first error is rethrown. Async notifications stay scheduled.
  *
  * @category Effects & Scheduling
  */
 export function batch<T>(fn: () => T): T {
+  return runBatch(fn);
+}
+
+export function runBatch<T>(fn: () => T, initial?: WatchNode): T {
   const outer = !(runtime.syncQueue_.flags_ & QueueFlags.Running);
   if (outer) {
     runtime.syncQueue_.flags_ |= QueueFlags.Running;
@@ -48,17 +53,21 @@ export function batch<T>(fn: () => T): T {
     }
     return result;
   } catch (error) {
-    if (__DEV__) {
-      if (outer) {
-        runtime.__dev_spy?.({ type: "batch-end", error });
-      }
+    // A failed registration has no disposer to return. Detach it before draining its writes.
+    try {
+      initial?.dispose();
+    } catch {
+      // Cleanup can also throw after a successful registration and a failed flush.
     }
     if (outer) {
-      if (__DEV__) {
-        clearDevCauses();
+      try {
+        flushEffects(NodeFlags.None);
+      } catch {
+        // Preserve the first error.
       }
-      clearQueue(runtime.syncQueue_);
-      clearQueue(runtime.asyncQueue_);
+      if (__DEV__) {
+        runtime.__dev_spy?.({ type: "batch-end", error });
+      }
     }
     throw error;
   } finally {
@@ -168,7 +177,7 @@ const sourceProto = /* @__PURE__ */ (() =>
     get(): any {
       const observer = runtime.currentObserver_;
       if (this.flags_ & (NodeFlags.Dirty | NodeFlags.Pending | NodeFlags.Running)) {
-        updateComputed(this as ComputedNode);
+        updateComputed(this as ComputedNode, trackDependency);
         if (observer === null && this.subHead_ === null && !(this.flags_ & NodeFlags.Disposed)) {
           scheduleDisconnect(this as ComputedNode);
         }
@@ -683,29 +692,50 @@ export function readSource(source: Source): any {
   return source.value_;
 }
 
-function updateComputed(node: ComputedNode): void {
+function updateComputed(node: ComputedNode, trackOnError?: typeof trackDependency): void {
   if (node.flags_ & NodeFlags.Running) {
     throw new Error("loop detected");
   }
-  if (!(node.flags_ & NodeFlags.Dirty)) {
-    for (let link = node.depHead_; link !== null; link = link.depNext_) {
-      readSource(link.source_);
-      if (node.flags_ & NodeFlags.Dirty) {
-        break;
+  try {
+    if (!(node.flags_ & NodeFlags.Dirty)) {
+      for (let link = node.depHead_; link !== null; link = link.depNext_) {
+        readSource(link.source_);
+        if (node.flags_ & NodeFlags.Dirty) {
+          break;
+        }
+      }
+      if (!(node.flags_ & NodeFlags.Dirty)) {
+        node.flags_ &= ~NodeFlags.Pending;
+        return;
       }
     }
-    if (!(node.flags_ & NodeFlags.Dirty)) {
-      node.flags_ &= ~NodeFlags.Pending;
-      return;
+    recomputeComputed(node);
+  } catch (error) {
+    if (node.flags_ & NodeFlags.Disposed) {
+      // Reads after dispose() can attach new dependencies before the computation throws.
+      node.depTail_ = null;
+      trimDependencies(node);
+    } else {
+      // Retry on read and let the next write propagate through failed ancestors.
+      node.flags_ = (node.flags_ | NodeFlags.Dirty) & ~(NodeFlags.Pending | NodeFlags.Running);
+      // Only get() tracks a failed read. Keeping the hook at the call site also
+      // lets batch-only consumers drop the dependency collection code.
+      if (trackOnError && runtime.currentObserver_) {
+        trackOnError(node, runtime.currentObserver_);
+      } else {
+        unlinkDependencies(releaseUnusedSource(node));
+      }
     }
+    throw error;
   }
-  recomputeComputed(node);
 }
 
 function recomputeComputed(node: ComputedNode): void {
   const previousObserver = runtime.currentObserver_;
-  const track = !(node.flags_ & NodeFlags.DepsStatic) || node.depHead_ === null;
-  node.flags_ |= NodeFlags.Running | NodeFlags.Connected;
+  // A derived node can reuse its inputs once it has completed a full collection.
+  const track =
+    (node.flags_ & (NodeFlags.DepsStatic | NodeFlags.Connected)) !== (NodeFlags.DepsStatic | NodeFlags.Connected);
+  node.flags_ |= NodeFlags.Running;
   if (__DEV__) {
     runtime.__dev_currentComputation = (runtime.__dev_currentComputation! | 0) + 1;
     runtime.__dev_spy?.({ type: "compute-start", node });
@@ -744,13 +774,15 @@ function recomputeComputed(node: ComputedNode): void {
         runtime.__dev_spy?.({ type: "compute-end", node, nextValue: node.value_, changed: false });
       }
     }
+    node.flags_ =
+      (node.flags_ | NodeFlags.Initialized | NodeFlags.Connected) &
+      ~(NodeFlags.Dirty | NodeFlags.Pending | NodeFlags.Running);
   } catch (error) {
     if (__DEV__) {
       runtime.__dev_spy?.({ type: "compute-end", node, nextValue: node.value_, changed: false, error });
     }
     throw error;
   } finally {
-    node.flags_ = (node.flags_ | NodeFlags.Initialized) & ~(NodeFlags.Dirty | NodeFlags.Pending | NodeFlags.Running);
     runtime.currentObserver_ = previousObserver;
     if (track) {
       trimDependencies(node);
@@ -798,39 +830,34 @@ function subscribeSource(
       node.flags_ |= NodeFlags.Internal;
     }
   }
-  try {
-    untrack(() =>
-      batch(() => {
-        const value = readSource(source);
-        if (!(source.flags_ & NodeFlags.Disposed)) {
-          const link = createLink(source, node);
-          link.value_ = value;
-          node.depHead_ = node.depTail_ = link;
-          appendSub(source, link);
-        }
-        if (options?.immediate !== false) {
-          node.flags_ |= NodeFlags.Running;
-          try {
-            if (__DEV__) {
-              emitDevSubscribe(source, node, value);
-            }
-            node.callback_(value);
-          } finally {
-            node.flags_ &= ~NodeFlags.Running;
-            if (node.flags_ & NodeFlags.Disposed) {
-              finalizeEffectDisposal(node);
-            }
+  untrack(() =>
+    runBatch(() => {
+      const value = readSource(source);
+      if (!(source.flags_ & NodeFlags.Disposed)) {
+        const link = createLink(source, node);
+        link.value_ = value;
+        node.depHead_ = node.depTail_ = link;
+        appendSub(source, link);
+      }
+      if (options?.immediate !== false) {
+        node.flags_ |= NodeFlags.Running;
+        try {
+          if (__DEV__) {
+            emitDevSubscribe(source, node, value);
+          }
+          node.callback_(value);
+        } finally {
+          node.flags_ &= ~NodeFlags.Running;
+          if (node.flags_ & NodeFlags.Disposed) {
+            finalizeEffectDisposal(node);
           }
         }
-        if (source.flags_ & NodeFlags.Disposed) {
-          node.dispose();
-        }
-      }),
-    );
-  } catch (error) {
-    node.dispose();
-    throw error;
-  }
+      }
+      if (source.flags_ & NodeFlags.Disposed) {
+        node.dispose();
+      }
+    }, node),
+  );
   return node.dispose;
 }
 
@@ -937,6 +964,8 @@ function hasEffectChange(effect: WatchNode): boolean {
 }
 
 function flushEffects(mode: NodeFlags): void {
+  // A callback can throw any value, including undefined.
+  let failure: { error: unknown } | undefined;
   const previousObserver = runtime.currentObserver_;
   const wasSyncRunning = runtime.syncQueue_.flags_ & QueueFlags.Running;
   runtime.currentObserver_ = null;
@@ -954,19 +983,23 @@ function flushEffects(mode: NodeFlags): void {
         const i = queue.head_++;
         const item = queue.items_[i]!;
         queue.items_[i] = undefined;
-        if (item.flags_ & NodeFlags.KindSubscriberNode) {
-          item.flags_ &= ~NodeFlags.QueuedSyncSource;
-          if (!(item.flags_ & NodeFlags.Disposed) && hasEffectChange(item as WatchNode)) {
-            runEffect(item as WatchNode);
-          }
-        } else {
-          item.flags_ &= ~(isAsync ? NodeFlags.QueuedAsyncSource : NodeFlags.QueuedSyncSource);
-          if (!(item.flags_ & NodeFlags.Disposed)) {
-            const source = item as Source;
-            if (source.subHead_ !== null) {
-              readSource(source);
+        try {
+          if (item.flags_ & NodeFlags.KindSubscriberNode) {
+            item.flags_ &= ~NodeFlags.QueuedSyncSource;
+            if (!(item.flags_ & NodeFlags.Disposed) && hasEffectChange(item as WatchNode)) {
+              runEffect(item as WatchNode);
+            }
+          } else {
+            item.flags_ &= ~(isAsync ? NodeFlags.QueuedAsyncSource : NodeFlags.QueuedSyncSource);
+            if (!(item.flags_ & NodeFlags.Disposed)) {
+              const source = item as Source;
+              if (source.subHead_ !== null) {
+                readSource(source);
+              }
             }
           }
+        } catch (error) {
+          failure ??= { error };
         }
       }
       if (queue.head_ === queue.tail_) {
@@ -981,13 +1014,9 @@ function flushEffects(mode: NodeFlags): void {
         clearDevCauses();
       }
     }
-  } catch (error) {
-    if (__DEV__) {
-      clearDevCauses();
+    if (failure) {
+      throw failure.error;
     }
-    clearQueue(runtime.syncQueue_);
-    clearQueue(runtime.asyncQueue_);
-    throw error;
   } finally {
     runtime.currentObserver_ = previousObserver;
     if (!wasSyncRunning) {
@@ -1026,6 +1055,7 @@ function flushAsyncQueue(isAsync?: boolean): void {
 
 /**
  * Synchronously flushes all pending synchronous and asynchronous notifications.
+ * If any fail, rethrows the first error after draining both queues.
  *
  * @category Effects & Scheduling
  */

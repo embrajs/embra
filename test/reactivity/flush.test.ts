@@ -125,7 +125,7 @@ describe("flush", () => {
     stopB();
   });
 
-  it("clears pending queues and rethrows when an effect throws during flush", () => {
+  it("drains pending queues and rethrows when an effect throws during flush", () => {
     const a$ = writable(0);
     const b$ = writable(0);
     const bSpy = vi.fn();
@@ -148,11 +148,9 @@ describe("flush", () => {
     b$.value = 1;
 
     expect(() => flush()).toThrow("flush-error");
-    expect(bSpy).not.toHaveBeenCalled();
-
-    // Discarded notifications do not fire on the next microtask either
+    expect(bSpy.mock.calls).toEqual([[1]]);
     flush();
-    expect(bSpy).not.toHaveBeenCalled();
+    expect(bSpy.mock.calls).toEqual([[1]]);
 
     stopA();
     stopB();

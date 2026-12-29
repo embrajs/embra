@@ -1,6 +1,5 @@
 import { getGlobalBucket } from "../base/global";
 import { DETACHED_DISPOSER } from "../disposable/detach";
-import { NodeFlags } from "./constants";
 import type { Observer, Source, WatchNode } from "./node";
 
 export type QueueItem = Source | WatchNode;
@@ -61,15 +60,6 @@ export const runtime: Runtime = /* @__PURE__ */ (() =>
     syncQueue_: { flags_: QueueFlags.None, items_: [], head_: 0, tail_: 0 },
     asyncQueue_: { flags_: QueueFlags.None, items_: [], head_: 0, tail_: 0 },
   }) as Runtime)();
-
-export function clearQueue(queue: RuntimeQueue): void {
-  for (let i = queue.head_; i < queue.tail_; i++) {
-    const item = queue.items_[i]!;
-    item.flags_ &= ~(NodeFlags.QueuedSyncSource | NodeFlags.QueuedAsyncSource);
-    queue.items_[i] = undefined;
-  }
-  queue.head_ = queue.tail_ = 0;
-}
 
 /** @internal */
 export function getDevNodeId(node: object): number {

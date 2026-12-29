@@ -173,7 +173,7 @@ describe("source-owned subscriptions", () => {
     stopSecond();
   });
 
-  it("aborts source peers on the first thrown callback and supports a fresh graph", () => {
+  it("delivers to remaining source peers after a callback throws", () => {
     const source = writable(0);
     const callback = vi.fn();
     const stopFirst = source.subscribe(
@@ -184,15 +184,11 @@ describe("source-owned subscriptions", () => {
     );
     const stopSecond = source.subscribe(callback, { sync: true, immediate: false });
     expect(() => source.set(1)).toThrow("callback");
-    expect(callback).not.toHaveBeenCalled();
+    expect(callback.mock.calls).toEqual([[1]]);
     stopFirst();
+    source.set(2);
+    expect(callback.mock.calls).toEqual([[1], [2]]);
     stopSecond();
-    source.dispose();
-    const fresh = writable(0);
-    const stopFresh = fresh.subscribe(callback, { sync: true, immediate: false });
-    fresh.set(2);
-    expect(callback.mock.calls).toEqual([[2]]);
-    stopFresh();
   });
 
   it.each([true, false])(

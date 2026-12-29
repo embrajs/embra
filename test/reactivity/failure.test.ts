@@ -1,12 +1,24 @@
-import { batch, computed, derived, type EqualityConfig, type Owned, type Readable, watch, writable } from "embra";
+import {
+  batch,
+  computed,
+  derived,
+  type EqualityConfig,
+  flush,
+  type Owned,
+  type Readable,
+  watch,
+  writable,
+} from "embra";
+import { inspect } from "embra/debug";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { setDevMode } from "../setup";
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
 describe("failure boundaries", () => {
-  it.each([false, true])("discards pending notifications when a batch body throws, sync=%s", async (sync) => {
+  it.each([false, true])("keeps the normal notification timing when a batch body throws, sync=%s", async (sync) => {
     const source = writable(0);
     const callback = vi.fn();
     const stop = source.subscribe(callback, { sync, immediate: false });
@@ -17,33 +29,29 @@ describe("failure boundaries", () => {
         throw error;
       }),
     ).toThrow(error);
-    await Promise.resolve();
     expect(source.get()).toBe(1);
-    expect(callback).not.toHaveBeenCalled();
-    stop();
-    source.dispose();
-    const fresh = writable(0);
-    const next = vi.fn();
-    const stopNext = fresh.subscribe(next, { sync, immediate: false });
-    fresh.set(2);
+    expect(callback.mock.calls).toEqual(sync ? [[1]] : []);
     await Promise.resolve();
-    expect(next.mock.calls).toEqual([[2]]);
-    stopNext();
+    expect(callback.mock.calls).toEqual([[1]]);
+    source.set(2);
+    await Promise.resolve();
+    expect(callback.mock.calls).toEqual([[1], [2]]);
+    stop();
   });
 
-  it.each([false, true])("aborts a queue at the first error and permits a fresh graph, sync=%s", async (sync) => {
+  it.each([false, true])("drains peers and accepts the next write on the same source, sync=%s", async (sync) => {
     const source = writable(0);
     const callback = vi.fn();
     const error = new Error("callback");
-    let flush!: VoidFunction;
+    let scheduled!: VoidFunction;
     if (!sync) {
       vi.spyOn(globalThis, "queueMicrotask").mockImplementationOnce((fn) => {
-        flush = fn;
+        scheduled = fn;
       });
     }
     const stopFirst = source.subscribe(
-      () => {
-        throw error;
+      (value) => {
+        if (value === 1) throw error;
       },
       { sync, immediate: false },
     );
@@ -52,18 +60,75 @@ describe("failure boundaries", () => {
       expect(() => source.set(1)).toThrow(error);
     } else {
       source.set(1);
-      expect(() => flush()).toThrow(error);
+      expect(() => scheduled()).toThrow(error);
     }
-    expect(callback).not.toHaveBeenCalled();
+    expect(callback.mock.calls).toEqual([[1]]);
+    source.set(2);
+    await Promise.resolve();
+    expect(callback.mock.calls).toEqual([[1], [2]]);
     stopFirst();
     stopSecond();
-    source.dispose();
-    const fresh = writable(0);
-    const stopFresh = fresh.subscribe(callback, { sync, immediate: false });
-    fresh.set(2);
+  });
+
+  it("preserves the body error even when draining sync work throws", async () => {
+    const source = writable(0);
+    const sync = vi.fn(() => {
+      throw new Error("later");
+    });
+    const async = vi.fn();
+    source.subscribe(sync, { sync: true, immediate: false });
+    source.subscribe(async, { immediate: false });
+    const first = {};
+    let caught: unknown;
+    try {
+      batch(() => {
+        source.set(1);
+        throw first;
+      });
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBe(first);
+    expect(sync).toHaveBeenCalledOnce();
+    expect(async).not.toHaveBeenCalled();
     await Promise.resolve();
-    expect(callback.mock.calls).toEqual([[2]]);
-    stopFresh();
+    expect(async.mock.calls).toEqual([[1]]);
+    source.dispose();
+  });
+
+  it("drains cascading writes in wave order and rethrows even an undefined first error", () => {
+    const source = writable(0);
+    const next = writable(0);
+    const log: string[] = [];
+    source.subscribe(
+      () => {
+        log.push("first");
+        next.set(1);
+        throw undefined;
+      },
+      { immediate: false },
+    );
+    source.subscribe(
+      () => {
+        log.push("second");
+        throw new Error("second");
+      },
+      { immediate: false },
+    );
+    next.subscribe(() => log.push("sync"), { sync: true, immediate: false });
+    next.subscribe(() => log.push("async"), { immediate: false });
+    source.set(1);
+    let caught: unknown = "no error";
+    try {
+      flush();
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeUndefined();
+    flush();
+    expect(log).toEqual(["first", "second", "sync", "async"]);
+    source.dispose();
+    next.dispose();
   });
 
   it("keeps a caught nested batch inside the outer scheduling boundary", () => {
@@ -84,8 +149,10 @@ describe("failure boundaries", () => {
     stop();
   });
 
-  it("releases a failed initial callback and cancels its writes", async () => {
+  it("releases a failed initial callback and delivers its writes to peers", async () => {
     const source = writable(0);
+    const peer = vi.fn();
+    source.subscribe(peer, { sync: true, immediate: false });
     const error = new Error("initial");
     const ref = (() => {
       const callback = () => {
@@ -98,7 +165,48 @@ describe("failure boundaries", () => {
     await new Promise<void>((resolve) => setImmediate(resolve));
     globalThis.gc!();
     expect(ref.deref()).toBeUndefined();
+    expect(peer.mock.calls).toEqual([[1]]);
+    source.dispose();
     expect(source.get()).toBe(1);
+  });
+
+  it.each(["subscribe", "watch"])("detaches a failed initial %s before delivering queued writes", (kind) => {
+    const source = writable(0);
+    const callback = vi.fn(() => {
+      if (source.get() === 0) source.set(1);
+      throw new Error("initial");
+    });
+    expect(() =>
+      kind === "subscribe" ? source.subscribe(callback, { sync: true }) : watch(callback, { sync: true }),
+    ).toThrow("initial");
+    source.set(3);
+    expect(callback).toHaveBeenCalledOnce();
+    source.dispose();
+  });
+
+  it("drains disposal writes and preserves the first error if registration cleanup also throws", () => {
+    const source = writable(0);
+    const other = writable(0);
+    const peer = vi.fn();
+    source.subscribe(
+      () => {
+        throw new Error("notification");
+      },
+      { sync: true, immediate: false },
+    );
+    other.subscribe(peer, { sync: true, immediate: false });
+    expect(() =>
+      watch(() => {
+        source.set(1);
+        return () => {
+          other.set(1);
+          throw new Error("cleanup");
+        };
+      }),
+    ).toThrow("notification");
+    expect(peer.mock.calls).toEqual([[1]]);
+    source.dispose();
+    other.dispose();
   });
 
   it("does not repeat a throwing cleanup when stopped again", () => {
@@ -133,6 +241,146 @@ describe("failure boundaries", () => {
     stopFirst();
     stopSecond();
   });
+});
+
+describe.each([true, false])("recovery with __DEV__=%s", (dev) => {
+  it.each(["direct", "nested"])("drops dependencies collected after disposal during a failed %s read", (kind) => {
+    setDevMode(dev);
+    const trigger = writable(false);
+    const extra = writable(0);
+    const error = new Error("disposed-throw");
+    const read = (): number => {
+      input.dispose();
+      if (!extra.get()) throw error;
+      return 20;
+    };
+    const child = computed(read);
+    const input = computed(() => {
+      if (!trigger.get()) return 10;
+      return kind === "nested" ? child.get() : read();
+    });
+
+    expect(input.get()).toBe(10);
+    trigger.set(true);
+    expect(() => input.get()).toThrow(error);
+    if (dev) {
+      expect(inspect(input)?.deps).toHaveLength(0);
+      expect(inspect(extra)?.subs).toHaveLength(0);
+    }
+    extra.set(1);
+    expect(input.get()).toBe(10);
+  });
+
+  it("recovers a nested computation after failed validation without publishing the previous result", () => {
+    setDevMode(dev);
+    const source = writable(2);
+    const inverse = computed(() => {
+      const value = source.get();
+      if (!value) throw new Error("zero");
+      return 10 / value;
+    });
+    const result = computed(() => inverse.get() + 1);
+    const seen = vi.fn();
+    const peer = vi.fn();
+    const stop = result.subscribe(seen, { sync: true });
+    source.subscribe(peer, { sync: true });
+    expect(() => source.set(0)).toThrow("zero");
+    expect(() => result.get()).toThrow("zero");
+    expect(() => inverse.peek()).toThrow("zero");
+    source.set(5);
+    source.set(10);
+    expect(seen.mock.calls).toEqual([[6], [3], [2]]);
+    expect(peer.mock.calls).toEqual([[2], [0], [5], [10]]);
+    stop();
+    source.dispose();
+  });
+
+  it("keeps a failing get tracked and a failing peek untracked", () => {
+    setDevMode(dev);
+    const source = writable(0);
+    const value = computed(() => {
+      if (!source.get()) throw new Error("missing");
+      return source.get();
+    });
+    const seen = vi.fn();
+    const peeked = vi.fn();
+    const stopPeek = watch(
+      () => {
+        peeked();
+        expect(() => value.peek()).toThrow("missing");
+      },
+      { sync: true },
+    );
+    const stopGet = watch(
+      () => {
+        try {
+          seen(value.get());
+        } catch {
+          seen("fallback");
+        }
+      },
+      { sync: true },
+    );
+    source.set(1);
+    expect(peeked).toHaveBeenCalledOnce();
+    expect(seen.mock.calls).toEqual([["fallback"], [1]]);
+    stopGet();
+    stopPeek();
+  });
+
+  it.each(["computed", "watch"])("reconnects a %s to an input that throws while retracking", (kind) => {
+    setDevMode(dev);
+    const extra = writable(1);
+    const source = writable(2);
+    const inverse = computed(() => {
+      const value = source.get();
+      if (!value) throw new Error("zero");
+      return 10 / value;
+    });
+    const sum = () => extra.get() + inverse.get();
+    const seen = vi.fn();
+    const stop =
+      kind === "computed"
+        ? computed(sum).subscribe(seen, { sync: true })
+        : watch(
+            () => {
+              seen(sum());
+            },
+            { sync: true },
+          );
+    expect(() =>
+      batch(() => {
+        extra.set(2);
+        source.set(0);
+      }),
+    ).toThrow("zero");
+    source.set(5);
+    source.set(10);
+    expect(seen.mock.calls).toEqual([[6], [4], [3]]);
+    stop();
+  });
+});
+
+it("tracks a failed read on a new branch and completes the derived input list on retry", () => {
+  const enabled = writable(false);
+  const a = writable(1);
+  const b = writable(0);
+  const second = computed(() => {
+    if (!b.get()) throw new Error("missing");
+    return b.get();
+  });
+  const equal = vi.fn((x, y) => x === y);
+  const c = writable(3);
+  const sum = derived([a, second, c], (x, y, z) => x + y + z, { equal });
+  const result = computed(() => (enabled.get() ? sum.get() : -1));
+  const callback = vi.fn();
+  const stop = result.subscribe(callback, { sync: true });
+  expect(() => enabled.set(true)).toThrow("missing");
+  b.set(2);
+  expect(equal).not.toHaveBeenCalled();
+  c.set(4);
+  expect(callback.mock.calls).toEqual([[-1], [6], [7]]);
+  stop();
 });
 
 const factories = [
@@ -193,6 +441,56 @@ describe.each(factories)("$name failures", ({ create }) => {
       stopFresh();
     },
   );
+
+  it("retries a failed equality check on the next write", () => {
+    const source = writable(1);
+    const input = create(
+      source,
+      (x) => x,
+      (a, b) => {
+        if (b === 2) throw new Error("equality");
+        return a === b;
+      },
+    );
+    const callback = vi.fn();
+    const stop = input.subscribe(callback, { sync: true });
+    expect(() => source.set(2)).toThrow("equality");
+    source.set(3);
+    expect(callback.mock.calls).toEqual([[1], [3]]);
+    stop();
+  });
+
+  it("stays frozen and untracked when disposed before throwing", () => {
+    const source = writable(1);
+    const input = create(source, (value) => {
+      if (value === 0) {
+        input.dispose();
+        throw new Error("disposed-throw");
+      }
+      return value * 10;
+    });
+    expect(input.get()).toBe(10);
+    source.set(0);
+    const seen = vi.fn();
+    const stop = watch(
+      () => {
+        try {
+          seen(input.get());
+        } catch {
+          seen("caught");
+        }
+      },
+      { sync: true },
+    );
+    expect(input.get()).toBe(10);
+    expect(seen.mock.calls).toEqual([["caught"]]);
+    expect(inspect(input)?.subs).toHaveLength(0);
+    source.set(2);
+    expect(input.get()).toBe(10);
+    expect(seen.mock.calls).toEqual([["caught"]]);
+    stop();
+    source.dispose();
+  });
 
   it("detects a cycle and permits explicit disposal", () => {
     const source = writable(0);

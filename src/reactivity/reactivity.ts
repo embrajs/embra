@@ -7,6 +7,7 @@ import {
   flush,
   Lens,
   readSource,
+  runBatch,
   runEffect,
   type Source,
   untrack,
@@ -126,8 +127,9 @@ export function writable<T = any>(value: T, config?: WritableOptions<T>): Owned<
  * Unobserved nodes automatically disconnect in a microtask, allowing unused nodes to
  * be garbage-collected without calling {@link Owned | dispose()}. Computations and
  * equality callbacks are read-only. A detached node recomputes on its next read.
- * Failed computations are not repaired automatically; dispose and recreate the
- * affected graph.
+ * A failed computation or equality check leaves the last published value intact.
+ * The next read retries the computation. Dynamic tracking includes a dependency
+ * whose `get()` threw and drops inputs the failed run never reached.
  *
  * @category Primitives
  */
@@ -182,7 +184,8 @@ function derivedN<R>(deps: (Source | null | undefined)[], compute: (...values: a
  * dynamic tracking overhead on updates and isolates `compute` from accidental reads.
  * Pass a reactive collection's `$` readable when depending on whole-collection updates.
  * `null` and `undefined` sources pass through as `null` / `undefined` without subscribing.
- * Caches within the current synchronous turn; unobserved nodes disconnect in a microtask.
+ * Caches within the current synchronous turn. Unobserved nodes disconnect in a microtask.
+ * Failed computations retry on the next read.
  *
  * @category Primitives
  */
@@ -257,8 +260,8 @@ export interface WatchOptions {
  * A single publication reruns the effect without comparing its input again.
  * When multiple publications occur, the effect compares the latest value with
  * its observed value and skips the callback and cleanup if its inputs are equal.
- * A thrown error aborts the current queue. Dispose affected effects and {@link computed}
- * nodes before rebuilding a failed graph.
+ * If a callback throws, the flush continues and rethrows the first error at the end.
+ * An effect that fails during registration is disposed.
  *
  * The returned cleanup function participates in reverse scope detachment and automatically
  * detaches from containing scopes if disposed early or via `this.dispose()`.
@@ -270,12 +273,7 @@ export function watch(effect: WatchEffect, options?: WatchOptions): Cleanup {
   if (__DEV__) {
     registerDevScope(node, "watch", effect.name || undefined, watch, 4);
   }
-  try {
-    batch(() => runEffect(node));
-  } catch (error) {
-    node.dispose();
-    throw error;
-  }
+  runBatch(() => runEffect(node), node);
   return node.dispose;
 }
 
