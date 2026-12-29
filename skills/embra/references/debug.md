@@ -63,6 +63,6 @@ console.log(tracker.size, tracker.format());
 ## 3. Recording, Tracing & Spying (`record` / `spy` / `trace` / `untrace` / `customFormatter`)
 
 - **`record(fn, options?)`**: captures all reactivity events (sync or async) and returns `{ result, error?, events, stats, text }` (deterministic plain-text timeline; `timing: false` by default).
-- **`spy(listenerOrConsoleOptions?, options?)`**: live reactivity lifecycle events (`batch-start`/`end`, `flush-start`/`end`, `set`, `compute-start`/`end`, `effect-start`/`end`, `subscribe`, `dispose`) with multi-source `causes` and latest `cause`.
+- **`spy(listenerOrConsoleOptions?, options?)`**: live reactivity lifecycle events (`batch-start`/`end`, `flush-start`/`end`, `set`, `compute-start`/`end`, `effect-start`/`end`, `subscribe`, `dispose`) with multi-source `causes` and latest `cause`; returns a scope-detachable cleanup in development builds.
 - **`trace(target, config?)` / `untrace(target)`**: passive tracing for nodes/collections (preserves `computed` laziness and auto-disconnect) or callback wrapper for `watch`/`computed` functions with dependency diffs.
 - **`customFormatter()`**: idempotently registers Chrome DevTools custom object formatters for reactive nodes and collections.

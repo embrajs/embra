@@ -230,6 +230,15 @@ describe("view & ViewScope", () => {
     leakedStop?.();
     label$.dispose();
   });
+
+  it("auto-detaches child View from containing scope on early dispose", () => {
+    const parent = scope();
+    const child = parent.use(view((s) => s.h("div", "child")));
+    expect(parent.size).toBe(1);
+    child.dispose();
+    expect(parent.size).toBe(0);
+    parent.dispose();
+  });
 });
 
 describe("mount", () => {

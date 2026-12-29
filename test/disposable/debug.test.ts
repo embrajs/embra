@@ -43,10 +43,10 @@ describe("debug", () => {
       ].join("\n"),
     );
 
-    // Disposing a child unlinks it from the parent dev tree
+    // Disposing a child unlinks it from the parent dev tree and detaches from scope
     unnamed.dispose();
     expect(formatTree(modal)).toBe(
-      ["Modal (scopeSet) [alive, size=2]", "└── Active (scopeOne) [alive, size=1]"].join("\n"),
+      ["Modal (scopeSet) [alive, size=1]", "└── Active (scopeOne) [alive, size=1]"].join("\n"),
     );
 
     // Disposing updates status and disposedAt
@@ -77,15 +77,15 @@ describe("debug", () => {
 
     expect(formatTree(root)).toBe(
       [
-        "App (scope) [alive, size=5]",
+        "App (scope) [alive, size=4]",
         "├── Logger (scope) [alive, size=0]",
         "└── Detached (scope) [alive, size=0]",
       ].join("\n"),
     );
 
-    // Early disposal of child unlinks it from dev tree
+    // Early disposal of child unlinks it from dev tree and detaches from scope
     logger.dispose();
-    expect(formatTree(root)).toBe(["App (scope) [alive, size=5]", "└── Detached (scope) [alive, size=0]"].join("\n"));
+    expect(formatTree(root)).toBe(["App (scope) [alive, size=3]", "└── Detached (scope) [alive, size=0]"].join("\n"));
 
     root.dispose();
     expect(detached.disposed).toBe(true);

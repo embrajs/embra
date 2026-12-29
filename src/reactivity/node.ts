@@ -1,15 +1,7 @@
 import { notSameValueZero } from "../base/utils";
 import { detach, detachable } from "../disposable/detach";
 import { markDevDisposed, registerDevScope } from "../disposable/dev";
-import {
-  appendSub,
-  clearSubs,
-  type IDepItem,
-  type IDepList,
-  type ISubItem,
-  type ISubList,
-  removeSub,
-} from "./broadcast";
+import { appendSub, type IDepItem, type IDepList, type ISubItem, type ISubList, removeSub } from "./broadcast";
 import { CONTRACT_SYMBOL, CONTRACT_VERSION, LinkFlags, NodeFlags } from "./constants";
 import { clearDevCauses, clearQueue, QueueFlags, registerDevNode, runtime, unregisterDevNode } from "./runtime";
 import type {
@@ -242,7 +234,20 @@ const sourceProto = /* @__PURE__ */ (() =>
           }
         }
 
-        clearSubs(this);
+        let link = this.subHead_;
+        this.subHead_ = null;
+        while (link !== null) {
+          const next = link.subNext_;
+          link.subPrev_ = link.subNext_ = null;
+          const observer = link.observer_;
+          if (
+            (observer.flags_ & (NodeFlags.KindSubscriberNode | NodeFlags.DepsStatic)) ===
+            (NodeFlags.KindSubscriberNode | NodeFlags.DepsStatic)
+          ) {
+            (observer as WatchNode).dispose();
+          }
+          link = next;
+        }
       }
     },
   }) satisfies ThisType<ValueNode | ComputedNode>)();
@@ -421,12 +426,12 @@ function WatchNode(this: WatchNode, callback: WatchEffect, flags: NodeFlags) {
   this.cleanup_ = null;
   this.callback_ = callback;
 
-  const stop = detachable((): void => {
-    if (detach(stop)) {
+  this.dispose = detachable((): void => {
+    if (detach(this.dispose)) {
       this.flags_ |= NodeFlags.Disposed;
       if (__DEV__) {
         if (!(this.flags_ & NodeFlags.Internal)) {
-          markDevDisposed(this, stop);
+          markDevDisposed(this, this.dispose);
           unregisterDevNode(this);
           runtime.__dev_spy?.({ type: "dispose", node: this });
         }
@@ -436,7 +441,6 @@ function WatchNode(this: WatchNode, callback: WatchEffect, flags: NodeFlags) {
       }
     }
   });
-  this.dispose = stop;
 }
 
 function different(equal: Equality, previous: any, next: any): boolean {

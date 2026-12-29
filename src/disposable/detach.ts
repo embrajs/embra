@@ -35,27 +35,33 @@ export function resolveDetachHost(value: unknown): DetachHost | true | undefined
 
 /**
  * Attach `listener` to `value`'s detach host if detachable.
- * Returns `false` if `value` is already detached (caller should skip storing it).
+ * Returns `0` if `value` is already detached (caller should skip storing it),
+ * `1` if registered freshly (or not detachable), or `2` if `listener` was already
+ * attached to `value`'s detach host (duplicate host within the same scope).
  * @internal
  */
-export function registerDetach(value: unknown, listener: DetachListener): boolean {
+export function registerDetach(value: unknown, listener: DetachListener): 0 | 1 | 2 {
   const host = resolveDetachHost(value);
   if (host === true) {
-    return false;
+    return 0;
   }
   if (host) {
     const cur = host[DETACH_SYMBOL];
     if (!cur) {
       host[DETACH_SYMBOL] = listener;
-    } else if (cur !== listener) {
-      if ((cur as { dispose?: unknown }).dispose) {
-        host[DETACH_SYMBOL] = new DetachSet([cur as DetachListener, listener]);
-      } else {
-        (cur as DetachSet).add(listener);
+    } else if (cur === listener) {
+      return 2;
+    } else if ((cur as { dispose?: unknown }).dispose) {
+      host[DETACH_SYMBOL] = new DetachSet([cur as DetachListener, listener]);
+    } else {
+      const set = cur as DetachSet;
+      if (set.has(listener)) {
+        return 2;
       }
+      set.add(listener);
     }
   }
-  return true;
+  return 1;
 }
 
 /** @internal */

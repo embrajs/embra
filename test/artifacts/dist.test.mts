@@ -118,30 +118,17 @@ describe("packaged dist artifacts", () => {
     );
   });
 
-  it("keeps Tier 0 DOM exports and static el() free of embra core and reactive bindings", async () => {
-    const tier0Code = await bundleConsumer(`export {
-      el,
-      svg,
-      bindText,
-      bindProp,
-      bindAttr,
-      bindStyle,
-      bindClassToggle,
-      bindValue,
-      bindChecked,
-      listen,
-      trackFocus,
-      trackSize,
-      trackPointerDrag,
-      trackDragOver,
-      isView,
-    } from "./dist/dom.mjs";`);
-    assert.ok(!/from "embra"/.test(tier0Code), "Tier 0 DOM exports pulled embra core runtime");
-
-    const elCode = await bundleConsumer('export { el } from "./dist/dom.mjs";');
+  it("tree-shakes static el()/svg(), listen(), and simple views cleanly", async () => {
+    const elCode = await bundleConsumer('export { el, svg } from "./dist/dom.mjs";');
     assert.ok(
       !/function (bindText|bindProp|bindAttr|bindStyle|view|viewScope)\(|var listen\b|from "embra"/.test(elCode),
-      "Static el() pulled reactive bindings, listeners, or embra core",
+      "Static el()/svg() pulled reactive bindings, listeners, or embra core",
+    );
+
+    const listenCode = await bundleConsumer('export { listen } from "./dist/dom.mjs";');
+    assert.ok(
+      /from "embra"/.test(listenCode) && !/function (bindText|view|viewScope|mount)\(|AbortController/.test(listenCode),
+      "listen() should only externally import detach helpers from embra",
     );
 
     const buttonCode = await bundleConsumer(

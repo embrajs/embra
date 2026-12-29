@@ -1,4 +1,5 @@
 import { isFn, isObject } from "../base/utils";
+import { detach, detachable } from "../disposable/detach";
 import { NodeFlags } from "../reactivity/constants";
 import type { Source } from "../reactivity/node";
 import { type DevSpyEvent, runtime } from "../reactivity/runtime";
@@ -488,7 +489,8 @@ function syncRuntimeSpy(): void {
 }
 
 /**
- * Subscribes to reactivity lifecycle events in development builds.
+ * Subscribes to reactivity lifecycle events in development builds and returns an idempotent,
+ * scope-detachable cleanup function.
  * Call without a listener to log events to the console (cascading groups by default).
  * In production builds, logs a one-time warning and returns a no-op cleanup.
  *
@@ -513,14 +515,17 @@ export function spy(listenerOrOptions?: SpyListener | SpyConsoleOptions, maybeOp
     }
     listeners.add(entry);
 
-    return () => {
-      if (listeners.delete(entry) && listeners.size === 0) {
-        startStack.length = 0;
-        causes = new WeakMap();
-        runtime.__dev_spies!.delete(dispatchSpyEvent);
-        syncRuntimeSpy();
+    return detachable(function stop() {
+      if (detach(stop)) {
+        listeners.delete(entry);
+        if (listeners.size === 0) {
+          startStack.length = 0;
+          causes = new WeakMap();
+          runtime.__dev_spies!.delete(dispatchSpyEvent);
+          syncRuntimeSpy();
+        }
       }
-    };
+    });
   } else {
     warnDevOnly();
     return NOOP;

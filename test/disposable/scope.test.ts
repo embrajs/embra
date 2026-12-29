@@ -214,14 +214,14 @@ describe("scope", () => {
     expect(customCleanup).toHaveBeenNthCalledWith(3, obj);
   });
 
-  it("cascades disposal to nested child scopes", () => {
+  it("cascades disposal to nested child scopes and skips already-disposed children", () => {
     const parent = scope();
     const child = parent.use(scope());
     const alreadyDead = scope();
     alreadyDead.dispose();
     parent.use(alreadyDead);
 
-    expect(parent.size).toBe(2);
+    expect(parent.size).toBe(1);
     parent.dispose();
     expect(child.disposed).toBe(true);
     expect(parent.size).toBe(0);

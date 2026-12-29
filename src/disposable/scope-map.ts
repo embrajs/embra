@@ -15,6 +15,7 @@ import type { ScopeEntry } from "./utils";
 
 class ScopeMapImpl<K> extends ScopeBase implements OwnedScope<ScopeMap<K>>, MapScopeState<K> {
   items_: Map<K, ScopeEntry> | null = null;
+  dup_ = false;
 
   constructor(options?: ScopeOptions) {
     super(drainMap);

@@ -148,14 +148,15 @@ export interface Readable<T = any> {
    */
   peek(): T;
   /**
-   * Subscribes to value changes on this source and returns a {@link Cleanup}
-   * function to unsubscribe.
+   * Subscribes to value changes on this source and returns an idempotent,
+   * scope-detachable {@link Cleanup} function to unsubscribe.
    *
    * By default, delivers the current value immediately (`immediate: true`) and
    * batches subsequent updates into a microtask (`sync: false`). Each
    * subscription tracks its own consumed-value baseline and reads the latest
    * value when its turn runs. Call `this.dispose()` inside `fn` to unsubscribe
-   * from within the callback.
+   * from within the callback; disposing this source also disposes and detaches
+   * active subscriptions.
    *
    * @example
    * ```ts

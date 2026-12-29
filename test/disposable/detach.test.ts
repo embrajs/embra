@@ -1,9 +1,11 @@
 import {
+  computed,
   DETACHED_DISPOSER,
   detach,
   detachable,
   dispose,
   isDisposable,
+  reactiveList,
   reactiveMap,
   scope,
   scopeMap,
@@ -477,5 +479,122 @@ describe("toDetachable", () => {
     sm.dispose();
     so.dispose();
     count$.dispose();
+  });
+
+  it("auto-detaches child scopes on early disposal across all registration forms", () => {
+    const s = scope();
+    const ss = scopeSet();
+    const sm = scopeMap<string>();
+    const so = scopeOne();
+
+    const child = scope();
+    s.use(child);
+    ss.use(child);
+    sm.use("c", child);
+    so.use(child);
+    expect([s.size, ss.size, sm.size, so.size]).toEqual([1, 1, 1, 1]);
+
+    child.dispose();
+    expect([s.size, ss.size, sm.size, so.size]).toEqual([0, 0, 0, 0]);
+    expect(so.current).toBeUndefined();
+
+    // Direct .dispose callback and encapsulated wrapper both auto-detach
+    const req = scope();
+    const wrapped = { dispose: scope().dispose };
+    s.use(req.dispose);
+    s.use(wrapped);
+    expect(s.size).toBe(2);
+
+    req.dispose();
+    expect(s.size).toBe(1);
+    wrapped.dispose();
+    expect(s.size).toBe(0);
+
+    // Dual-registering both bare .dispose and the owning scope/object in the same scopeSet detaches both
+    const dual = scope();
+    ss.use(dual.dispose);
+    ss.use(dual);
+    expect(ss.size).toBe(2);
+    dual.dispose();
+    expect(ss.size).toBe(0);
+    expect(ss.remove(dual)).toBe(false);
+    expect(ss.remove(dual.dispose)).toBe(false);
+
+    // Already-disposed child scope is skipped and flushes scopeOne / scopeMap
+    const prev = scope();
+    so.use(prev);
+    so.use(child);
+    expect(prev.disposed).toBe(true);
+    expect(so.size).toBe(0);
+
+    s.dispose();
+    ss.dispose();
+    sm.dispose();
+    so.dispose();
+  });
+
+  it("cascades source.dispose() and collection.dispose() to detach active subscribe() handles without disposing multi-dep watch()", () => {
+    const s = scope();
+    const a$ = writable(1);
+    const b$ = writable(2);
+    const doubled$ = computed(() => a$.get() * 2);
+
+    const watchSpy = vi.fn();
+    s.use(
+      watch(
+        () => {
+          watchSpy(a$.get(), b$.get());
+        },
+        { sync: true },
+      ),
+    );
+    s.use(a$.subscribe(() => {}, { immediate: false }));
+    s.use(doubled$.subscribe(() => {}, { immediate: false }));
+    expect(s.size).toBe(3);
+
+    doubled$.dispose();
+    expect(s.size).toBe(2);
+
+    a$.dispose();
+    expect(s.size).toBe(1); // only watch remains alive
+    b$.set(3);
+    expect(watchSpy).toHaveBeenCalledTimes(2);
+
+    // Re-entrant source.dispose() inside subscribe callback still detaches
+    const self$ = writable(0);
+    s.use(
+      self$.subscribe(
+        (v) => {
+          if (v === 1) {
+            self$.dispose();
+          }
+        },
+        { sync: true },
+      ),
+    );
+    expect(s.size).toBe(2);
+    self$.set(1);
+    expect(s.size).toBe(1);
+
+    // Reactive collections detach $.subscribe, onChanged, and onDisposeValue on collection.dispose()
+    const list = reactiveList([1, 2]);
+    const map = reactiveMap([["k", 1]]);
+    const removed: number[] = [];
+    s.use(list.$.subscribe(() => {}, { immediate: false }));
+    s.use(list.onDisposeValue((v) => removed.push(v)));
+    s.use(map.onChanged(() => {}));
+    s.use(map.onDisposeValue(() => {}));
+    expect(s.size).toBe(5);
+
+    list.dispose();
+    expect(removed).toEqual([1, 2]);
+    expect(s.size).toBe(3);
+
+    map.clear();
+    map.dispose();
+    expect(s.size).toBe(1);
+
+    s.dispose();
+    b$.dispose();
   });
 });

@@ -4,13 +4,13 @@
 - **Development Mode (`__DEV__`)**: Guard all dev-only diagnostics and registries with `if (__DEV__)` / `__DEV__ && ...` at call sites so production builds prune them to 0 B (verified in `test/artifacts/dist.test.mts`). In tests, `__DEV__` defaults to `true`; call `setDevMode(false)` from `../test/setup` to cover production branches (auto-resets after each test).
 - **Entrypoints & Tree-Shaking Discipline**:
   - `.` (`embra`): Runtime-agnostic core (lifecycle scopes + fine-grained reactivity + collections). Keep all top-level runtime/prototype/class initialization `/* @__PURE__ */`-wrapped so `{ scope }`, `{ writable, derived }`, `{ arrayShallowEqual }`, and `{ isReadable }` tree-shake cleanly without pulling unrelated subsystems.
-  - `./dom` (`embra/dom`): Externally imports `"embra"` (zero duplicated core code in `dist/dom.mjs`). Keep Tier 0 (`shared.ts`, `el.ts`, `bind.ts`, `listen.ts`, `track.ts`) free of runtime imports from `"embra"` in production builds.
+  - `./dom` (`embra/dom`): Externally imports `"embra"` (zero duplicated core code in `dist/dom.mjs`). Keep static `el()` / `svg()` free of reactive bindings, listeners, and views so static consumers tree-shake cleanly.
   - `./react` (`embra/react`): Externally imports `"embra"` and optional peer `"react"`.
   - `./debug` (`embra/debug`): Single unified debug & leak-tracking surface (no DOM types in `dist/debug.d.mts` so Node/backend projects compile cleanly). Production stubs (`getNodes`, `createLeakTracker`) must pull zero runtime globals.
 - **Contract Boundaries**:
   - Cross-copy shared runtime and dev registries live under the single versioned global bucket `globalThis[Symbol.for("embra")][CONTRACT_VERSION]` in `src/base/global.ts` (`runtime_`, `__dev_scope`, `__dev_dom`); do not attach additional `globalThis` symbols. `DETACH_SYMBOL` (`Symbol.for("embra/detach")`) is stamped only on individual detachable disposers.
   - `[Symbol.dispose]` is accepted on consumer inputs (`dispose()`, `isDisposable()`, scopes) via native `Symbol.dispose` check only (no `Symbol.for("Symbol.dispose")` polyfill), and is NOT emitted on Embra-created objects (`ScopeBase`, `LeakTracker`, views, signals).
-  - `WatchNode` (`watch()` and `source.subscribe()`) marks `this.dispose` via `detachable` / `detach` so early disposal or `this.dispose()` automatically detaches from containing scopes with zero wrapper closures.
+  - `ScopeBase`, `WatchNode` (`watch()` and `source.subscribe()`), `event` / `emitter` / `remit`, `timeout` / `interval`, `listen()`, `mount()`, and dev `spy()` participate in zero-closure `detachable` / `detach` reverse scope detachment. Disposing a reactive `source` (or collection) also disposes and detaches its active single-source `subscribe()` nodes.
   - `CONTRACT_VERSION` changes only on explicit request.
   - Targets TypeScript 6+; do not weaken or contort public types for TS 5.x compatibility.
   - No `Proxy`, no `() => T` binding thunks, no implicit `number -> px` CSS conversion, no top-down `scope` drilling, no `innerHTML` / `outerHTML`.

@@ -1,4 +1,13 @@
-import { type DetachHost, type DetachListener, isHost, registerDetach, resolveDetachHost, unsubDetach } from "./detach";
+import {
+  type DetachHost,
+  type DetachListener,
+  detach,
+  detachable,
+  isHost,
+  registerDetach,
+  resolveDetachHost,
+  unsubDetach,
+} from "./detach";
 import { clearDevChildren, getDevDisposedMessage, linkDevValue, markDevDisposed, unlinkDevValue } from "./dev";
 import type { IDisposable } from "./types";
 import { disposeEntry, type ScopeEntry, throwErrors } from "./utils";
@@ -23,8 +32,8 @@ export const ScopeBase: new (drain: (s: any) => unknown[] | undefined) => ScopeB
     readonly dispose: (this: void) => void;
 
     constructor(drain: (s: any) => unknown[] | undefined) {
-      this.dispose = () => {
-        if (!this.disposed) {
+      this.dispose = detachable(() => {
+        if (detach(this.dispose)) {
           this.disposed = true;
           if (__DEV__) {
             markDevDisposed(this, this.dispose);
@@ -32,7 +41,7 @@ export const ScopeBase: new (drain: (s: any) => unknown[] | undefined) => ScopeB
           this.ctrl_?.abort();
           throwErrors(drain(this));
         }
-      };
+      });
     }
 
     get signal(): AbortSignal {
@@ -50,6 +59,7 @@ export const ScopeBase: new (drain: (s: any) => unknown[] | undefined) => ScopeB
  */
 export interface MapScopeState<K> extends ScopeBase, DetachListener {
   items_: Map<K, ScopeEntry> | null;
+  dup_: boolean;
 }
 
 /** @internal */
@@ -77,10 +87,12 @@ export function removeMapEntry<K>(s: MapScopeState<K>, key: K): ScopeEntry | und
         const host = resolveDetachHost(entry.v);
         if (host) {
           let keep = false;
-          for (const e of items.values()) {
-            if (!e.f && isHost(e.v, host)) {
-              keep = true;
-              break;
+          if (s.dup_) {
+            for (const e of items.values()) {
+              if (!e.f && isHost(e.v, host)) {
+                keep = true;
+                break;
+              }
             }
           }
           if (!keep) {
@@ -106,7 +118,11 @@ export function flushMapKey<K>(s: MapScopeState<K>, key: K): void {
 
 /** @internal */
 export function setMapEntry<K>(s: MapScopeState<K>, key: K, entry: ScopeEntry): void {
-  if (registerDetach(entry.v, s)) {
+  const res = registerDetach(entry.v, s);
+  if (res) {
+    if (res === 2) {
+      s.dup_ = true;
+    }
     (s.items_ ??= new Map()).set(key, entry);
     if (__DEV__) {
       linkDevValue(s, entry.v);
@@ -130,6 +146,7 @@ export function detachMap<K>(s: MapScopeState<K>, host: unknown): void {
 export function drainMap<K>(s: MapScopeState<K>): unknown[] | undefined {
   const items = s.items_;
   s.items_ = null;
+  s.dup_ = false;
   if (items) {
     if (__DEV__) {
       clearDevChildren(s);

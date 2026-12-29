@@ -15,6 +15,7 @@ import { createIterableScope, type ScopeEntry } from "./utils";
 
 class ScopeSetImpl extends ScopeBase implements OwnedScope<ScopeSet>, MapScopeState<unknown> {
   items_: Map<unknown, ScopeEntry> | null = null;
+  dup_ = false;
 
   constructor(options?: ScopeOptions) {
     super(drainMap);
@@ -71,7 +72,7 @@ class ScopeSetImpl extends ScopeBase implements OwnedScope<ScopeSet>, MapScopeSt
   detach_(host: unknown): void {
     const items = this.items_;
     if (items) {
-      const entry = items.get(host);
+      const entry = this.dup_ ? undefined : items.get(host);
       if (entry && !entry.f) {
         items.delete(host);
       } else {

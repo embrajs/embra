@@ -1,4 +1,4 @@
-import { batch, computed, flush, reactiveList, reactiveMap, watch, writable } from "embra";
+import { batch, computed, flush, reactiveList, reactiveMap, scope, watch, writable } from "embra";
 import { type SpyEvent, type SpyLogger, spy } from "embra/debug";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runtime } from "../../../src/reactivity/runtime";
@@ -34,6 +34,15 @@ describe("spy", () => {
     expect(runtime.__dev_spy).toBeTypeOf("function");
     stop2();
     expect(runtime.__dev_spy).toBeUndefined();
+
+    // Early stop auto-detaches from containing scope
+    const s = scope();
+    const stopScoped = s.use(spy(() => {}));
+    expect(s.size).toBe(1);
+    stopScoped();
+    expect(s.size).toBe(0);
+    expect(runtime.__dev_spy).toBeUndefined();
+    s.dispose();
   });
 
   it("emits set, compute, effect, subscribe, batch, flush, and dispose events", async () => {

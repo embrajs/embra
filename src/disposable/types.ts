@@ -76,7 +76,8 @@ export interface BaseScope {
 export type OwnedScope<T extends BaseScope = Scope> = T & {
   /**
    * Dispose all managed resources and permanently close this scope.
-   * Safe to pass detached (does not depend on `this`).
+   * Safe to pass detached (does not depend on `this`) and participates in reverse scope
+   * detachment (automatically removes this scope from containing parent scopes when disposed early).
    */
   dispose(this: void): void;
 

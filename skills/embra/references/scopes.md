@@ -60,8 +60,8 @@ class ApiClient {
 
 ## Reverse Detachment (`detachable` / `detach` / `toDetachable` / `DETACHED_DISPOSER`) & Timers
 
-- `watch()`, `source.subscribe()`, `timeout()`, `interval()`, and `mount()` already participate in zero-closure reverse detachment: invoking their disposer early (or calling `this.dispose()` inside a watcher, or letting a `timeout` fire) immediately removes them from containing scopes so long-lived scopes never accumulate dead slots.
-- Use `toDetachable(fn)` to wrap an uncontrolled external cleanup callback (or encapsulated `readonly dispose = toDetachable(this.#scope.dispose)`).
+- Child scopes (`scope`, `scopeOne`, `scopeSet`, `scopeMap`, `viewScope`, `view`, `when`, `match`, `each`), `watch()`, `source.subscribe()` (also detached when its source or collection is disposed), `event` / `emitter` / `remit` (instances and subscriptions), `timeout()`, `interval()`, `listen()` (including `{ once: true }` and `{ signal }`), `mount()`, and dev `spy()` already participate in zero-closure reverse detachment: invoking their disposer early (or calling `this.dispose()` inside a watcher, letting a `timeout` / `{ once: true }` listener fire, or aborting a listener `{ signal }`) immediately removes them from containing scopes so long-lived scopes never accumulate dead slots.
+- Use `toDetachable(fn)` to wrap an uncontrolled external cleanup callback (encapsulated `readonly dispose = this.#scope.dispose` already inherits reverse detachment from `#scope`).
 - Use `detachable(fn)` + `detach(fn)` to mark your own cleanup callback in place with zero wrapper closure allocation.
 - Use `DETACHED_DISPOSER` in no-op early-return branches of functions whose signature returns a non-null `Disposer` (e.g. `if (!target) return DETACHED_DISPOSER`); it is pre-detached so scopes skip storing it without retaining references. Prefer returning `undefined` when cleanup is optional, and use a plain `() => {}` (not `DETACHED_DISPOSER`) for `.dispose` on a live object stored in `scopeOne` / `scopeMap` / `scopeSet`.
 

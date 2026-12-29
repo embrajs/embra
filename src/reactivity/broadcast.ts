@@ -48,13 +48,3 @@ export function removeSub(list: ISubList, item: ISubItem): void {
   }
   item.subPrev_ = item.subNext_ = null;
 }
-
-export function clearSubs(list: ISubList): void {
-  let item = list.subHead_;
-  while (item !== null) {
-    const next = item.subNext_;
-    item.subPrev_ = item.subNext_ = null;
-    item = next;
-  }
-  list.subHead_ = null;
-}
