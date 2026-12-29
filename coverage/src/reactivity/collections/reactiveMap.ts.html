@@ -338,7 +338,12 @@
 <a name='L260'></a><a href='#L260'>260</a>
 <a name='L261'></a><a href='#L261'>261</a>
 <a name='L262'></a><a href='#L262'>262</a>
-<a name='L263'></a><a href='#L263'>263</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L263'></a><a href='#L263'>263</a>
+<a name='L264'></a><a href='#L264'>264</a>
+<a name='L265'></a><a href='#L265'>265</a>
+<a name='L266'></a><a href='#L266'>266</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -505,6 +510,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -628,13 +634,29 @@ import {
  *
  * @category ReactiveMap
  */
-export interface ReadonlyReactiveMap&lt;K, V&gt; extends ReadonlyMap&lt;K, V&gt; {
+export interface ReadonlyReactiveMap&lt;K, V&gt; extends Iterable&lt;[K, V]&gt; {
   /**
    * A {@link Readable} that emits the Map itself whenever it changes.
    *
    * @group Readable
    */
   readonly $: Readable&lt;ReadonlyReactiveMap&lt;K, V&gt;&gt;;
+  /** Number of entries in the map. */
+  readonly size: number;
+  /** Returns the value at `key`, or `undefined` if the key is absent. */
+  get(key: K): V | undefined;
+  /** Returns whether the map contains `key`. */
+  has(key: K): boolean;
+  /** Iterates over keys in insertion order. */
+  keys(): MapIterator&lt;K&gt;;
+  /** Iterates over values in insertion order. */
+  values(): MapIterator&lt;V&gt;;
+  /** Iterates over key-value pairs in insertion order. */
+  entries(): MapIterator&lt;[K, V]&gt;;
+  /** Iterates over the same pairs as `entries()`. */
+  [Symbol.iterator](): MapIterator&lt;[K, V]&gt;;
+  /** Calls `callbackfn` once per entry in insertion order. */
+  forEach(callbackfn: (value: V, key: K, map: this) =&gt; void, thisArg?: unknown): void;
   /**
    * Subscribe synchronously to dirty keys modified in the current batch.
    * May contain duplicate keys; deduplicate with a Set if needed.
@@ -653,33 +675,19 @@ export interface ReadonlyReactiveMap&lt;K, V&gt; extends ReadonlyMap&lt;K, V&gt;
 }
 &nbsp;
 /**
- * Extends the standard Map interface with reactive tracking and value ownership.
- * Reads inside `computed` or `watch` automatically track `$`.
+ * A reactive map with value ownership. Only the operations declared here are supported.
+ * Inside `computed` or `watch`, `get` and `has` track a single key.
+ * Reading `size` or iterating tracks the whole map.
  *
  * @category ReactiveMap
  */
-export interface ReactiveMap&lt;K, V&gt; extends Map&lt;K, V&gt; {
-  /**
-   * A {@link Readable} that emits the Map itself whenever it changes.
-   *
-   * @group Readable
-   */
-  readonly $: Readable&lt;ReadonlyReactiveMap&lt;K, V&gt;&gt;;
-  /**
-   * Subscribe synchronously to dirty keys modified in the current batch.
-   * May contain duplicate keys; deduplicate with a Set if needed.
-   * Callbacks must not mutate the source map itself.
-   *
-   * @group Events
-   */
-  onChanged(fn: (keys: readonly K[]) =&gt; void): Cleanup;
-  /**
-   * Subscribe synchronously to values removed, overwritten, cleared, or disposed.
-   * Callbacks must not mutate the source map itself.
-   *
-   * @group Events
-   */
-  onDisposeValue(fn: (value: V) =&gt; void): Cleanup;
+export interface ReactiveMap&lt;K, V&gt; extends ReadonlyReactiveMap&lt;K, V&gt; {
+  /** Adds or updates the entry at `key` and returns this map. */
+  set(key: K, value: V): this;
+  /** Removes the entry at `key` and returns whether it existed. */
+  delete(key: K): boolean;
+  /** Removes all entries. */
+  clear(): void;
   /** Moves an entry from `key` to `newKey` without disposing its value. */
   rename(key: K, newKey: K): void;
   /** Replaces all entries. Values kept in the new contents are not disposed. */
@@ -765,9 +773,10 @@ class ReactiveMapImpl&lt;K, V&gt; extends Map&lt;K, V&gt; implements ReactiveMap
     return super[Symbol.iterator]();
   }
 &nbsp;
-  public override forEach(callbackfn: (value: V, key: K, map: Map&lt;K, V&gt;) =&gt; void, thisArg?: any): void {
+  public override forEach(callbackfn: (value: V, key: K, map: this) =&gt; void, thisArg?: unknown): void {
     trackCollection(this);
-    super.forEach(callbackfn, thisArg);
+    // Native forEach passes this exact receiver as the third argument.
+    super.forEach(callbackfn as Parameters&lt;Map&lt;K, V&gt;["forEach"]&gt;[0], thisArg);
   }
 &nbsp;
   public override set(key: K, value: V): this {
@@ -869,7 +878,7 @@ export function reactiveMap&lt;K, V&gt;(entries?: Iterable&lt;readonly [K, V]&gt
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-29T13:49:18.836Z
+                at 2026-12-29T20:08:30.268Z
             </div>
         <script src="../../../prettify.js"></script>
         <script src="../../../sorter.js"></script>

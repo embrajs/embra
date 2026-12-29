@@ -90,8 +90,9 @@
                 <div class="tsd-comment tsd-typography">
                   <p>
                     Groups multiple writes into a single synchronous notification flush at the end of the outermost
-                    batch. Nested batches defer flushing until the outer batch completes. A thrown error aborts the
-                    batch and discards pending notifications.
+                    batch. Nested batches defer flushing until the outer batch completes. Writes take effect even when
+                    the body throws. Synchronous notifications finish before the first error is rethrown. Async
+                    notifications stay scheduled.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -122,8 +123,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/f006a60cca40d9971dc49461742cc616df34c375/src/reactivity/node.ts#L31"
-                        >src/reactivity/node.ts:31</a
+                        href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/node.ts#L32"
+                        >src/reactivity/node.ts:32</a
                       >
                     </li>
                   </ul>

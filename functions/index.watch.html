@@ -92,10 +92,9 @@
                     Runs immediately, then in synchronous batches or asynchronous microtasks. Effects check their latest
                     inputs at their turn; reads remain live. A single publication reruns the effect without comparing
                     its input again. When multiple publications occur, the effect compares the latest value with its
-                    observed value and skips the callback and cleanup if its inputs are equal. A thrown error aborts the
-                    current queue. Dispose affected effects and
-                    <a href="index.computed.html" class="tsd-kind-function">computed</a>
-                    nodes before rebuilding a failed graph.
+                    observed value and skips the callback and cleanup if its inputs are equal. If a callback throws, the
+                    flush continues and rethrows the first error at the end. An effect that fails during registration is
+                    disposed.
                   </p>
                   <p>
                     The returned cleanup function participates in reverse scope detachment and automatically detaches
@@ -132,8 +131,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/f006a60cca40d9971dc49461742cc616df34c375/src/reactivity/reactivity.ts#L268"
-                        >src/reactivity/reactivity.ts:268</a
+                        href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/reactivity.ts#L271"
+                        >src/reactivity/reactivity.ts:271</a
                       >
                     </li>
                   </ul>

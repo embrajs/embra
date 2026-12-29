@@ -102,6 +102,7 @@ s.dispose();
 ## 4. Reactive Collections
 
 - Pass `collection.$` (not `collection`) to `derived()`, `each()`, and `.subscribe()` for whole-collection updates; use `computed()` for per-key `map.get(k)` / `map.has(k)` / `set.has(v)` tracking.
+- Use only the methods declared by `ReactiveMap` and `ReactiveSet`. Other native methods can bypass tracking or change notifications. Use `new Map(map)` or `new Set(set)` for an independent shallow copy.
 - `reactiveList` does **not** extend `Array` — use `.get(i)`, `.set(i, v)`, `.length`; never index `list[i]` or mutate `list.array`.
 - `onDisposeValue` and `onChanged` fire **synchronously** and must not mutate the source collection (`onChanged` keys may contain duplicates).
 
@@ -123,5 +124,6 @@ map.onChanged((keys) => {
 ## 5. Hard Runtime Contracts
 
 - **Acyclic graph**: dependency cycles throw immediately.
-- **Fail-fast errors**: errors in `computed`, `derived`, `equal`, effects, or `batch()` abort the current batch/flush and discard pending notifications; dispose and recreate affected nodes rather than reusing a failed graph.
+- **Writes survive errors** in a `batch()` body. Sync notifications finish before the first error is rethrown. Async notifications keep their usual timing. Each flush continues after individual failures and rethrows its first error when done.
+- **Failed computations retry on the next read.** A failed computation or output equality check preserves the last published value. Dynamic tracking includes the `get()` that threw and drops inputs the run never reached. Failed initial `watch()` and `subscribe()` registrations detach automatically.
 - **No writes after `dispose()`**: disposed sources retain their last value as frozen readable inputs; writing after disposal throws with the original `dispose()` stack trace in dev.

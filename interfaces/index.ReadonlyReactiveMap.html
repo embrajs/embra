@@ -128,16 +128,10 @@
           <a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a><span class="tsd-signature-symbol"
             >,</span
           > <span class="tsd-kind-parameter">map</span><span class="tsd-signature-symbol">:</span>
-          <span class="tsd-signature-type">ReadonlyMap</span><span class="tsd-signature-symbol">&lt;</span
-          ><a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a
-          ><span class="tsd-signature-symbol">,</span>
-          <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a><span class="tsd-signature-symbol"
-            >&gt;</span
-          ><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span>
-          <span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">,</span><br>        <span
-            class="tsd-kind-parameter"
-            >thisArg</span
-          ><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">any</span
+          <span class="tsd-signature-type">this</span><span class="tsd-signature-symbol">)</span>
+          <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span
+          ><span class="tsd-signature-symbol">,</span><br>        <span class="tsd-kind-parameter">thisArg</span
+          ><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">unknown</span
           ><span class="tsd-signature-symbol">,</span><br>    <span class="tsd-signature-symbol">)</span
           ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span
           ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-call-signature" href="#get-1">get</a
@@ -205,18 +199,26 @@
             </li>
           </ul>
         </section>
-        <section class="tsd-panel tsd-hierarchy" data-refl="546">
-          <h4>Hierarchy</h4>
+        <section class="tsd-panel tsd-hierarchy" data-refl="508">
+          <h4>Hierarchy (<a href="../hierarchy.html#index.ReadonlyReactiveMap">View Summary</a>)</h4>
           <ul class="tsd-hierarchy">
             <li class="tsd-hierarchy-item">
-              <span class="tsd-signature-type">ReadonlyMap</span><span class="tsd-signature-symbol">&lt;</span
+              <span class="tsd-signature-type">Iterable</span><span class="tsd-signature-symbol">&lt;</span
+              ><span class="tsd-signature-symbol">[</span
               ><a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a
               ><span class="tsd-signature-symbol">,</span>
               <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a><span class="tsd-signature-symbol"
-                >&gt;</span
-              >
+                >]</span
+              ><span class="tsd-signature-symbol">&gt;</span>
               <ul class="tsd-hierarchy">
-                <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">ReadonlyReactiveMap</span></li>
+                <li class="tsd-hierarchy-item">
+                  <span class="tsd-hierarchy-target">ReadonlyReactiveMap</span>
+                  <ul class="tsd-hierarchy">
+                    <li class="tsd-hierarchy-item">
+                      <a href="index.ReactiveMap.html" class="tsd-signature-type tsd-kind-interface">ReactiveMap</a>
+                    </li>
+                  </ul>
+                </li>
               </ul>
             </li>
           </ul>
@@ -226,7 +228,7 @@
             <li>
               Defined in
               <a
-                href="https://github.com/embrajs/embra/blob/f006a60cca40d9971dc49461742cc616df34c375/src/reactivity/collections/reactiveMap.ts#L29"
+                href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L29"
                 >src/reactivity/collections/reactiveMap.ts:29</a
               >
             </li>
@@ -370,10 +372,16 @@
                 <span class="tsd-kind-property">size</span><span class="tsd-signature-symbol">:</span>
                 <span class="tsd-signature-type">number</span>
               </div>
+              <div class="tsd-comment tsd-typography"><p>Number of entries in the map.</p></div>
               <aside class="tsd-sources">
-                <p>Inherited from ReadonlyMap.size</p>
                 <ul>
-                  <li>Defined in node_modules/@typescript/old/lib/lib.es2015.collection.d.ts:60</li>
+                  <li>
+                    Defined in
+                    <a
+                      href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L37"
+                      >src/reactivity/collections/reactiveMap.ts:37</a
+                    >
+                  </li>
                 </ul>
               </aside>
             </section>
@@ -420,7 +428,9 @@
                     >
                   </div>
                   <div class="tsd-description">
-                    <div class="tsd-comment tsd-typography"><p>Returns an iterable of entries in the map.</p></div>
+                    <div class="tsd-comment tsd-typography">
+                      <p>Iterates over the same pairs as <code>entries()</code>.</p>
+                    </div>
                     <h4 class="tsd-returns-title">
                       Returns <span class="tsd-signature-type">MapIterator</span
                       ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-symbol">[</span
@@ -432,9 +442,15 @@
                       ><span class="tsd-signature-symbol">&gt;</span>
                     </h4>
                     <aside class="tsd-sources">
-                      <p>Inherited from ReadonlyMap.[iterator]</p>
+                      <p>Overrides Iterable.[iterator]</p>
                       <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.es2015.iterable.d.ts:161</li>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L49"
+                            >src/reactivity/collections/reactiveMap.ts:49</a
+                          >
+                        </li>
                       </ul>
                     </aside>
                   </div>
@@ -470,7 +486,7 @@
                   </div>
                   <div class="tsd-description">
                     <div class="tsd-comment tsd-typography">
-                      <p>Returns an iterable of key, value pairs for every entry in the map.</p>
+                      <p>Iterates over key-value pairs in insertion order.</p>
                     </div>
                     <h4 class="tsd-returns-title">
                       Returns <span class="tsd-signature-type">MapIterator</span
@@ -483,9 +499,14 @@
                       ><span class="tsd-signature-symbol">&gt;</span>
                     </h4>
                     <aside class="tsd-sources">
-                      <p>Inherited from ReadonlyMap.entries</p>
                       <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.es2015.iterable.d.ts:166</li>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L47"
+                            >src/reactivity/collections/reactiveMap.ts:47</a
+                          >
+                        </li>
                       </ul>
                     </aside>
                   </div>
@@ -517,17 +538,10 @@
                       class="tsd-signature-symbol"
                       >,</span
                     > <span class="tsd-kind-parameter">map</span><span class="tsd-signature-symbol">:</span>
-                    <span class="tsd-signature-type">ReadonlyMap</span><span class="tsd-signature-symbol">&lt;</span
-                    ><a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a
-                    ><span class="tsd-signature-symbol">,</span>
-                    <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a><span
-                      class="tsd-signature-symbol"
-                      >&gt;</span
-                    ><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span>
-                    <span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">,</span><br>    <span
-                      class="tsd-kind-parameter"
-                      >thisArg</span
-                    ><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">any</span
+                    <span class="tsd-signature-type">this</span><span class="tsd-signature-symbol">)</span>
+                    <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span
+                    ><span class="tsd-signature-symbol">,</span><br>    <span class="tsd-kind-parameter">thisArg</span
+                    ><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">unknown</span
                     ><span class="tsd-signature-symbol">,</span><br><span class="tsd-signature-symbol">)</span
                     ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span
                     ><a href="#foreach-1" aria-label="Permalink" class="tsd-anchor-icon"
@@ -537,6 +551,9 @@
                     >
                   </div>
                   <div class="tsd-description">
+                    <div class="tsd-comment tsd-typography">
+                      <p>Calls <code>callbackfn</code> once per entry in insertion order.</p>
+                    </div>
                     <div class="tsd-parameters">
                       <h4 class="tsd-parameters-title">Parameters</h4>
                       <ul class="tsd-parameter-list">
@@ -553,30 +570,29 @@
                               class="tsd-signature-symbol"
                               >,</span
                             > <span class="tsd-kind-parameter">map</span><span class="tsd-signature-symbol">:</span>
-                            <span class="tsd-signature-type">ReadonlyMap</span><span class="tsd-signature-symbol"
-                              >&lt;</span
-                            ><a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a
-                            ><span class="tsd-signature-symbol">,</span>
-                            <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a><span
-                              class="tsd-signature-symbol"
-                              >&gt;</span
-                            ><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span>
+                            <span class="tsd-signature-type">this</span><span class="tsd-signature-symbol">)</span>
+                            <span class="tsd-signature-symbol">=&gt;</span>
                             <span class="tsd-signature-type">void</span></span
                           >
                         </li>
                         <li>
                           <span
                             ><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">thisArg</span>:
-                            <span class="tsd-signature-type">any</span></span
+                            <span class="tsd-signature-type">unknown</span></span
                           >
                         </li>
                       </ul>
                     </div>
                     <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4>
                     <aside class="tsd-sources">
-                      <p>Inherited from ReadonlyMap.forEach</p>
                       <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.es2015.collection.d.ts:57</li>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L51"
+                            >src/reactivity/collections/reactiveMap.ts:51</a
+                          >
+                        </li>
                       </ul>
                     </aside>
                   </div>
@@ -610,6 +626,9 @@
                     >
                   </div>
                   <div class="tsd-description">
+                    <div class="tsd-comment tsd-typography">
+                      <p>Returns the value at <code>key</code>, or <code>undefined</code> if the key is absent.</p>
+                    </div>
                     <div class="tsd-parameters">
                       <h4 class="tsd-parameters-title">Parameters</h4>
                       <ul class="tsd-parameter-list">
@@ -626,9 +645,14 @@
                       <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span>
                     </h4>
                     <aside class="tsd-sources">
-                      <p>Inherited from ReadonlyMap.get</p>
                       <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.es2015.collection.d.ts:58</li>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L39"
+                            >src/reactivity/collections/reactiveMap.ts:39</a
+                          >
+                        </li>
                       </ul>
                     </aside>
                   </div>
@@ -660,6 +684,9 @@
                     >
                   </div>
                   <div class="tsd-description">
+                    <div class="tsd-comment tsd-typography">
+                      <p>Returns whether the map contains <code>key</code>.</p>
+                    </div>
                     <div class="tsd-parameters">
                       <h4 class="tsd-parameters-title">Parameters</h4>
                       <ul class="tsd-parameter-list">
@@ -673,9 +700,14 @@
                     </div>
                     <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4>
                     <aside class="tsd-sources">
-                      <p>Inherited from ReadonlyMap.has</p>
                       <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.es2015.collection.d.ts:59</li>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L41"
+                            >src/reactivity/collections/reactiveMap.ts:41</a
+                          >
+                        </li>
                       </ul>
                     </aside>
                   </div>
@@ -706,7 +738,7 @@
                     >
                   </div>
                   <div class="tsd-description">
-                    <div class="tsd-comment tsd-typography"><p>Returns an iterable of keys in the map</p></div>
+                    <div class="tsd-comment tsd-typography"><p>Iterates over keys in insertion order.</p></div>
                     <h4 class="tsd-returns-title">
                       Returns <span class="tsd-signature-type">MapIterator</span
                       ><span class="tsd-signature-symbol">&lt;</span
@@ -714,9 +746,14 @@
                       ><span class="tsd-signature-symbol">&gt;</span>
                     </h4>
                     <aside class="tsd-sources">
-                      <p>Inherited from ReadonlyMap.keys</p>
                       <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.es2015.iterable.d.ts:171</li>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L43"
+                            >src/reactivity/collections/reactiveMap.ts:43</a
+                          >
+                        </li>
                       </ul>
                     </aside>
                   </div>
@@ -747,7 +784,7 @@
                     >
                   </div>
                   <div class="tsd-description">
-                    <div class="tsd-comment tsd-typography"><p>Returns an iterable of values in the map</p></div>
+                    <div class="tsd-comment tsd-typography"><p>Iterates over values in insertion order.</p></div>
                     <h4 class="tsd-returns-title">
                       Returns <span class="tsd-signature-type">MapIterator</span
                       ><span class="tsd-signature-symbol">&lt;</span
@@ -755,9 +792,14 @@
                       ><span class="tsd-signature-symbol">&gt;</span>
                     </h4>
                     <aside class="tsd-sources">
-                      <p>Inherited from ReadonlyMap.values</p>
                       <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.es2015.iterable.d.ts:176</li>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L45"
+                            >src/reactivity/collections/reactiveMap.ts:45</a
+                          >
+                        </li>
                       </ul>
                     </aside>
                   </div>
@@ -842,8 +884,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/f006a60cca40d9971dc49461742cc616df34c375/src/reactivity/collections/reactiveMap.ts#L43"
-                            >src/reactivity/collections/reactiveMap.ts:43</a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L59"
+                            >src/reactivity/collections/reactiveMap.ts:59</a
                           >
                         </li>
                       </ul>
@@ -914,8 +956,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/f006a60cca40d9971dc49461742cc616df34c375/src/reactivity/collections/reactiveMap.ts#L50"
-                            >src/reactivity/collections/reactiveMap.ts:50</a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L66"
+                            >src/reactivity/collections/reactiveMap.ts:66</a
                           >
                         </li>
                       </ul>
@@ -971,7 +1013,7 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/f006a60cca40d9971dc49461742cc616df34c375/src/reactivity/collections/reactiveMap.ts#L35"
+                      href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L35"
                       >src/reactivity/collections/reactiveMap.ts:35</a
                     >
                   </li>

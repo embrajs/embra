@@ -67,8 +67,9 @@
         <section class="tsd-panel tsd-comment">
           <div class="tsd-comment tsd-typography">
             <p>
-              Extends the standard Map interface with reactive tracking and value ownership. Reads inside
-              <code>computed</code> or <code>watch</code> automatically track <code>$</code>.
+              A reactive map with value ownership. Only the operations declared here are supported. Inside
+              <code>computed</code> or <code>watch</code>, <code>get</code> and <code>has</code> track a single key.
+              Reading <code>size</code> or iterating tracks the whole map.
             </p>
           </div>
         </section>
@@ -79,10 +80,7 @@
           ><span class="tsd-signature-symbol">,</span>
           <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a><span class="tsd-signature-symbol"
             >&gt;</span
-          > <span class="tsd-signature-symbol">{</span><br>    <a class="tsd-kind-property" href="#tostringtag"
-            >&quot;[toStringTag]&quot;</a
-          ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span
-          ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#_">$</a
+          > <span class="tsd-signature-symbol">{</span><br>    <a class="tsd-kind-property" href="#_">$</a
           ><span class="tsd-signature-symbol">:</span>
           <a href="index.Readable.html" class="tsd-signature-type tsd-kind-interface">Readable</a><span
             class="tsd-signature-symbol"
@@ -143,16 +141,10 @@
           <a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a><span class="tsd-signature-symbol"
             >,</span
           > <span class="tsd-kind-parameter">map</span><span class="tsd-signature-symbol">:</span>
-          <span class="tsd-signature-type">Map</span><span class="tsd-signature-symbol">&lt;</span
-          ><a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a
-          ><span class="tsd-signature-symbol">,</span>
-          <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a><span class="tsd-signature-symbol"
-            >&gt;</span
-          ><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span>
-          <span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">,</span><br>        <span
-            class="tsd-kind-parameter"
-            >thisArg</span
-          ><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">any</span
+          <span class="tsd-signature-type">this</span><span class="tsd-signature-symbol">)</span>
+          <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span
+          ><span class="tsd-signature-symbol">,</span><br>        <span class="tsd-kind-parameter">thisArg</span
+          ><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">unknown</span
           ><span class="tsd-signature-symbol">,</span><br>    <span class="tsd-signature-symbol">)</span
           ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span
           ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-call-signature" href="#get-1">get</a
@@ -163,36 +155,9 @@
           ><span class="tsd-signature-symbol">:</span>
           <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a>
           <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span
-          ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-call-signature" href="#getorinsert-1"
-            >getOrInsert</a
+          ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-call-signature" href="#has-1">has</a
           ><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">key</span
           ><span class="tsd-signature-symbol">:</span>
-          <a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a><span class="tsd-signature-symbol"
-            >,</span
-          > <span class="tsd-kind-parameter">defaultValue</span><span class="tsd-signature-symbol">:</span>
-          <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a><span class="tsd-signature-symbol"
-            >)</span
-          ><span class="tsd-signature-symbol">:</span>
-          <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a><span class="tsd-signature-symbol"
-            >;</span
-          ><br>    <a class="tsd-kind-call-signature" href="#getorinsertcomputed-1">getOrInsertComputed</a
-          ><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">key</span
-          ><span class="tsd-signature-symbol">:</span>
-          <a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a><span class="tsd-signature-symbol"
-            >,</span
-          > <span class="tsd-kind-parameter">callback</span><span class="tsd-signature-symbol">:</span>
-          <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">key</span
-          ><span class="tsd-signature-symbol">:</span>
-          <a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a><span class="tsd-signature-symbol"
-            >)</span
-          > <span class="tsd-signature-symbol">=&gt;</span>
-          <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a><span class="tsd-signature-symbol"
-            >)</span
-          ><span class="tsd-signature-symbol">:</span>
-          <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a><span class="tsd-signature-symbol"
-            >;</span
-          ><br>    <a class="tsd-kind-call-signature" href="#has-1">has</a><span class="tsd-signature-symbol">(</span
-          ><span class="tsd-kind-parameter">key</span><span class="tsd-signature-symbol">:</span>
           <a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a><span class="tsd-signature-symbol"
             >)</span
           ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span
@@ -279,10 +244,12 @@
           </ul>
         </section>
         <section class="tsd-panel tsd-hierarchy" data-refl="387">
-          <h4>Hierarchy</h4>
+          <h4>Hierarchy (<a href="../hierarchy.html#index.ReactiveMap">View Summary</a>)</h4>
           <ul class="tsd-hierarchy">
             <li class="tsd-hierarchy-item">
-              <span class="tsd-signature-type">Map</span><span class="tsd-signature-symbol">&lt;</span
+              <a href="index.ReadonlyReactiveMap.html" class="tsd-signature-type tsd-kind-interface"
+                >ReadonlyReactiveMap</a
+              ><span class="tsd-signature-symbol">&lt;</span
               ><a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a
               ><span class="tsd-signature-symbol">,</span>
               <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a><span class="tsd-signature-symbol"
@@ -299,8 +266,8 @@
             <li>
               Defined in
               <a
-                href="https://github.com/embrajs/embra/blob/f006a60cca40d9971dc49461742cc616df34c375/src/reactivity/collections/reactiveMap.ts#L59"
-                >src/reactivity/collections/reactiveMap.ts:59</a
+                href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L76"
+                >src/reactivity/collections/reactiveMap.ts:76</a
               >
             </li>
           </ul>
@@ -324,11 +291,6 @@
                     >
                   </h3>
                   <div class="tsd-index-list">
-                    <a href="#tostringtag" class="tsd-index-link"
-                      ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
-                        <use href="../assets/icons.svg#icon-1024"></use>
-                      </svg><span>[to<wbr>String<wbr>Tag]</span></a
-                    >
                     <a href="#size" class="tsd-index-link"
                       ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
                         <use href="../assets/icons.svg#icon-1024"></use>
@@ -374,16 +336,6 @@
                       ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method">
                         <use href="../assets/icons.svg#icon-2048"></use>
                       </svg><span>get</span></a
-                    >
-                    <a href="#getorinsert" class="tsd-index-link"
-                      ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method">
-                        <use href="../assets/icons.svg#icon-2048"></use>
-                      </svg><span>get<wbr>Or<wbr>Insert</span></a
-                    >
-                    <a href="#getorinsertcomputed" class="tsd-index-link"
-                      ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method">
-                        <use href="../assets/icons.svg#icon-2048"></use>
-                      </svg><span>get<wbr>Or<wbr>Insert<wbr>Computed</span></a
                     >
                     <a href="#has" class="tsd-index-link"
                       ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method">
@@ -471,26 +423,6 @@
           </summary>
           <section>
             <section class="tsd-panel tsd-member">
-              <h3 class="tsd-anchor-link" id="tostringtag">
-                <code class="tsd-tag">Readonly</code><span>[to<wbr>String<wbr>Tag]</span
-                ><a href="#tostringtag" aria-label="Permalink" class="tsd-anchor-icon"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="../assets/icons.svg#icon-anchor"></use>
-                  </svg></a
-                >
-              </h3>
-              <div class="tsd-signature">
-                <span class="tsd-kind-property">&quot;[toStringTag]&quot;</span
-                ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span>
-              </div>
-              <aside class="tsd-sources">
-                <p>Inherited from Map.[toStringTag]</p>
-                <ul>
-                  <li>Defined in node_modules/@typescript/old/lib/lib.es2015.symbol.wellknown.d.ts:135</li>
-                </ul>
-              </aside>
-            </section>
-            <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="size">
                 <code class="tsd-tag">Readonly</code><span>size</span
                 ><a href="#size" aria-label="Permalink" class="tsd-anchor-icon"
@@ -503,22 +435,22 @@
                 <span class="tsd-kind-property">size</span><span class="tsd-signature-symbol">:</span>
                 <span class="tsd-signature-type">number</span>
               </div>
-              <div class="tsd-comment tsd-typography">
-                <div class="tsd-tag-returns">
-                  <h4 class="tsd-anchor-link" id="returns">
-                    Returns<a href="#returns" aria-label="Permalink" class="tsd-anchor-icon"
-                      ><svg viewBox="0 0 24 24" aria-hidden="true">
-                        <use href="../assets/icons.svg#icon-anchor"></use>
-                      </svg></a
-                    >
-                  </h4>
-                  <p>the number of elements in the Map.</p>
-                </div>
-              </div>
+              <div class="tsd-comment tsd-typography"><p>Number of entries in the map.</p></div>
               <aside class="tsd-sources">
-                <p>Inherited from Map.size</p>
+                <p>
+                  Inherited from <a href="index.ReadonlyReactiveMap.html">ReadonlyReactiveMap</a>.<a
+                    href="index.ReadonlyReactiveMap.html#size"
+                    >size</a
+                  >
+                </p>
                 <ul>
-                  <li>Defined in node_modules/@typescript/old/lib/lib.es2015.collection.d.ts:46</li>
+                  <li>
+                    Defined in
+                    <a
+                      href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L37"
+                      >src/reactivity/collections/reactiveMap.ts:37</a
+                    >
+                  </li>
                 </ul>
               </aside>
             </section>
@@ -565,7 +497,9 @@
                     >
                   </div>
                   <div class="tsd-description">
-                    <div class="tsd-comment tsd-typography"><p>Returns an iterable of entries in the map.</p></div>
+                    <div class="tsd-comment tsd-typography">
+                      <p>Iterates over the same pairs as <code>entries()</code>.</p>
+                    </div>
                     <h4 class="tsd-returns-title">
                       Returns <span class="tsd-signature-type">MapIterator</span
                       ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-symbol">[</span
@@ -577,9 +511,20 @@
                       ><span class="tsd-signature-symbol">&gt;</span>
                     </h4>
                     <aside class="tsd-sources">
-                      <p>Inherited from Map.[iterator]</p>
+                      <p>
+                        Inherited from <a href="index.ReadonlyReactiveMap.html">ReadonlyReactiveMap</a>.<a
+                          href="index.ReadonlyReactiveMap.html#iterator"
+                          >[iterator]</a
+                        >
+                      </p>
                       <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.es2015.iterable.d.ts:141</li>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L49"
+                            >src/reactivity/collections/reactiveMap.ts:49</a
+                          >
+                        </li>
                       </ul>
                     </aside>
                   </div>
@@ -607,12 +552,17 @@
                     >
                   </div>
                   <div class="tsd-description">
-                    <div class="tsd-comment tsd-typography"><p>Removes all elements from the Map.</p></div>
+                    <div class="tsd-comment tsd-typography"><p>Removes all entries.</p></div>
                     <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4>
                     <aside class="tsd-sources">
-                      <p>Inherited from Map.clear</p>
                       <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.es2015.collection.d.ts:21</li>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L82"
+                            >src/reactivity/collections/reactiveMap.ts:82</a
+                          >
+                        </li>
                       </ul>
                     </aside>
                   </div>
@@ -644,6 +594,9 @@
                     >
                   </div>
                   <div class="tsd-description">
+                    <div class="tsd-comment tsd-typography">
+                      <p>Removes the entry at <code>key</code> and returns whether it existed.</p>
+                    </div>
                     <div class="tsd-parameters">
                       <h4 class="tsd-parameters-title">Parameters</h4>
                       <ul class="tsd-parameter-list">
@@ -656,14 +609,15 @@
                       </ul>
                     </div>
                     <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4>
-                    <p>
-                      true if an element in the Map existed and has been removed, or false if the element does not
-                      exist.
-                    </p>
                     <aside class="tsd-sources">
-                      <p>Inherited from Map.delete</p>
                       <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.es2015.collection.d.ts:25</li>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L80"
+                            >src/reactivity/collections/reactiveMap.ts:80</a
+                          >
+                        </li>
                       </ul>
                     </aside>
                   </div>
@@ -699,7 +653,7 @@
                   </div>
                   <div class="tsd-description">
                     <div class="tsd-comment tsd-typography">
-                      <p>Returns an iterable of key, value pairs for every entry in the map.</p>
+                      <p>Iterates over key-value pairs in insertion order.</p>
                     </div>
                     <h4 class="tsd-returns-title">
                       Returns <span class="tsd-signature-type">MapIterator</span
@@ -712,9 +666,20 @@
                       ><span class="tsd-signature-symbol">&gt;</span>
                     </h4>
                     <aside class="tsd-sources">
-                      <p>Inherited from Map.entries</p>
+                      <p>
+                        Inherited from <a href="index.ReadonlyReactiveMap.html">ReadonlyReactiveMap</a>.<a
+                          href="index.ReadonlyReactiveMap.html#entries"
+                          >entries</a
+                        >
+                      </p>
                       <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.es2015.iterable.d.ts:146</li>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L47"
+                            >src/reactivity/collections/reactiveMap.ts:47</a
+                          >
+                        </li>
                       </ul>
                     </aside>
                   </div>
@@ -746,17 +711,10 @@
                       class="tsd-signature-symbol"
                       >,</span
                     > <span class="tsd-kind-parameter">map</span><span class="tsd-signature-symbol">:</span>
-                    <span class="tsd-signature-type">Map</span><span class="tsd-signature-symbol">&lt;</span
-                    ><a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a
-                    ><span class="tsd-signature-symbol">,</span>
-                    <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a><span
-                      class="tsd-signature-symbol"
-                      >&gt;</span
-                    ><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span>
-                    <span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">,</span><br>    <span
-                      class="tsd-kind-parameter"
-                      >thisArg</span
-                    ><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">any</span
+                    <span class="tsd-signature-type">this</span><span class="tsd-signature-symbol">)</span>
+                    <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span
+                    ><span class="tsd-signature-symbol">,</span><br>    <span class="tsd-kind-parameter">thisArg</span
+                    ><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">unknown</span
                     ><span class="tsd-signature-symbol">,</span><br><span class="tsd-signature-symbol">)</span
                     ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span
                     ><a href="#foreach-1" aria-label="Permalink" class="tsd-anchor-icon"
@@ -767,7 +725,7 @@
                   </div>
                   <div class="tsd-description">
                     <div class="tsd-comment tsd-typography">
-                      <p>Executes a provided function once per each key/value pair in the Map, in insertion order.</p>
+                      <p>Calls <code>callbackfn</code> once per entry in insertion order.</p>
                     </div>
                     <div class="tsd-parameters">
                       <h4 class="tsd-parameters-title">Parameters</h4>
@@ -785,29 +743,35 @@
                               class="tsd-signature-symbol"
                               >,</span
                             > <span class="tsd-kind-parameter">map</span><span class="tsd-signature-symbol">:</span>
-                            <span class="tsd-signature-type">Map</span><span class="tsd-signature-symbol">&lt;</span
-                            ><a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a
-                            ><span class="tsd-signature-symbol">,</span>
-                            <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a><span
-                              class="tsd-signature-symbol"
-                              >&gt;</span
-                            ><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span>
+                            <span class="tsd-signature-type">this</span><span class="tsd-signature-symbol">)</span>
+                            <span class="tsd-signature-symbol">=&gt;</span>
                             <span class="tsd-signature-type">void</span></span
                           >
                         </li>
                         <li>
                           <span
                             ><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">thisArg</span>:
-                            <span class="tsd-signature-type">any</span></span
+                            <span class="tsd-signature-type">unknown</span></span
                           >
                         </li>
                       </ul>
                     </div>
                     <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4>
                     <aside class="tsd-sources">
-                      <p>Inherited from Map.forEach</p>
+                      <p>
+                        Inherited from <a href="index.ReadonlyReactiveMap.html">ReadonlyReactiveMap</a>.<a
+                          href="index.ReadonlyReactiveMap.html#foreach"
+                          >forEach</a
+                        >
+                      </p>
                       <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.es2015.collection.d.ts:29</li>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L51"
+                            >src/reactivity/collections/reactiveMap.ts:51</a
+                          >
+                        </li>
                       </ul>
                     </aside>
                   </div>
@@ -842,11 +806,7 @@
                   </div>
                   <div class="tsd-description">
                     <div class="tsd-comment tsd-typography">
-                      <p>
-                        Returns a specified element from the Map object. If the value that is associated to the provided
-                        key is an object, then you will get a reference to that object and any change made to that
-                        object will effectively modify it inside the Map.
-                      </p>
+                      <p>Returns the value at <code>key</code>, or <code>undefined</code> if the key is absent.</p>
                     </div>
                     <div class="tsd-parameters">
                       <h4 class="tsd-parameters-title">Parameters</h4>
@@ -863,173 +823,21 @@
                       Returns <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a>
                       <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span>
                     </h4>
-                    <p>
-                      Returns the element associated with the specified key. If no element is associated with the
-                      specified key, undefined is returned.
-                    </p>
                     <aside class="tsd-sources">
-                      <p>Inherited from Map.get</p>
-                      <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.es2015.collection.d.ts:34</li>
-                      </ul>
-                    </aside>
-                  </div>
-                </li>
-              </ul>
-            </section>
-            <section class="tsd-panel tsd-member">
-              <h3 class="tsd-anchor-link" id="getorinsert">
-                <span>get<wbr>Or<wbr>Insert</span
-                ><a href="#getorinsert" aria-label="Permalink" class="tsd-anchor-icon"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="../assets/icons.svg#icon-anchor"></use>
-                  </svg></a
-                >
-              </h3>
-              <ul class="tsd-signatures">
-                <li class="">
-                  <div class="tsd-signature tsd-anchor-link" id="getorinsert-1">
-                    <span class="tsd-kind-call-signature">getOrInsert</span><span class="tsd-signature-symbol">(</span
-                    ><span class="tsd-kind-parameter">key</span><span class="tsd-signature-symbol">:</span>
-                    <a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a><span
-                      class="tsd-signature-symbol"
-                      >,</span
-                    > <span class="tsd-kind-parameter">defaultValue</span><span class="tsd-signature-symbol">:</span>
-                    <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a><span
-                      class="tsd-signature-symbol"
-                      >)</span
-                    ><span class="tsd-signature-symbol">:</span>
-                    <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a><a
-                      href="#getorinsert-1"
-                      aria-label="Permalink"
-                      class="tsd-anchor-icon"
-                      ><svg viewBox="0 0 24 24" aria-hidden="true">
-                        <use href="../assets/icons.svg#icon-anchor"></use>
-                      </svg></a
-                    >
-                  </div>
-                  <div class="tsd-description">
-                    <div class="tsd-comment tsd-typography">
                       <p>
-                        Returns a specified element from the Map object. If no element is associated with the specified
-                        key, a new element with the value <code>defaultValue</code> will be inserted into the Map and
-                        returned.
+                        Inherited from <a href="index.ReadonlyReactiveMap.html">ReadonlyReactiveMap</a>.<a
+                          href="index.ReadonlyReactiveMap.html#get"
+                          >get</a
+                        >
                       </p>
-                    </div>
-                    <div class="tsd-parameters">
-                      <h4 class="tsd-parameters-title">Parameters</h4>
-                      <ul class="tsd-parameter-list">
-                        <li>
-                          <span
-                            ><span class="tsd-kind-parameter">key</span>:
-                            <a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a></span
-                          >
-                        </li>
-                        <li>
-                          <span
-                            ><span class="tsd-kind-parameter">defaultValue</span>:
-                            <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a></span
-                          >
-                        </li>
-                      </ul>
-                    </div>
-                    <h4 class="tsd-returns-title">
-                      Returns <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a>
-                    </h4>
-                    <p>
-                      The element associated with the specified key, which will be <code>defaultValue</code> if no
-                      element previously existed.
-                    </p>
-                    <aside class="tsd-sources">
-                      <p>Inherited from Map.getOrInsert</p>
                       <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.esnext.collection.d.ts:25</li>
-                      </ul>
-                    </aside>
-                  </div>
-                </li>
-              </ul>
-            </section>
-            <section class="tsd-panel tsd-member">
-              <h3 class="tsd-anchor-link" id="getorinsertcomputed">
-                <span>get<wbr>Or<wbr>Insert<wbr>Computed</span
-                ><a href="#getorinsertcomputed" aria-label="Permalink" class="tsd-anchor-icon"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="../assets/icons.svg#icon-anchor"></use>
-                  </svg></a
-                >
-              </h3>
-              <ul class="tsd-signatures">
-                <li class="">
-                  <div class="tsd-signature tsd-anchor-link" id="getorinsertcomputed-1">
-                    <span class="tsd-kind-call-signature">getOrInsertComputed</span
-                    ><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">key</span
-                    ><span class="tsd-signature-symbol">:</span>
-                    <a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a><span
-                      class="tsd-signature-symbol"
-                      >,</span
-                    > <span class="tsd-kind-parameter">callback</span><span class="tsd-signature-symbol">:</span>
-                    <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">key</span
-                    ><span class="tsd-signature-symbol">:</span>
-                    <a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a><span
-                      class="tsd-signature-symbol"
-                      >)</span
-                    > <span class="tsd-signature-symbol">=&gt;</span>
-                    <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a><span
-                      class="tsd-signature-symbol"
-                      >)</span
-                    ><span class="tsd-signature-symbol">:</span>
-                    <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a><a
-                      href="#getorinsertcomputed-1"
-                      aria-label="Permalink"
-                      class="tsd-anchor-icon"
-                      ><svg viewBox="0 0 24 24" aria-hidden="true">
-                        <use href="../assets/icons.svg#icon-anchor"></use>
-                      </svg></a
-                    >
-                  </div>
-                  <div class="tsd-description">
-                    <div class="tsd-comment tsd-typography">
-                      <p>
-                        Returns a specified element from the Map object. If no element is associated with the specified
-                        key, the result of passing the specified key to the <code>callback</code> function will be
-                        inserted into the Map and returned.
-                      </p>
-                    </div>
-                    <div class="tsd-parameters">
-                      <h4 class="tsd-parameters-title">Parameters</h4>
-                      <ul class="tsd-parameter-list">
                         <li>
-                          <span
-                            ><span class="tsd-kind-parameter">key</span>:
-                            <a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a></span
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L39"
+                            >src/reactivity/collections/reactiveMap.ts:39</a
                           >
                         </li>
-                        <li>
-                          <span
-                            ><span class="tsd-kind-parameter">callback</span>:
-                            <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">key</span
-                            ><span class="tsd-signature-symbol">:</span>
-                            <a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a><span
-                              class="tsd-signature-symbol"
-                              >)</span
-                            > <span class="tsd-signature-symbol">=&gt;</span>
-                            <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a></span
-                          >
-                        </li>
-                      </ul>
-                    </div>
-                    <h4 class="tsd-returns-title">
-                      Returns <a class="tsd-signature-type tsd-kind-type-parameter" href="#v">V</a>
-                    </h4>
-                    <p>
-                      The element associated with the specific key, which will be the newly computed value if no element
-                      previously existed.
-                    </p>
-                    <aside class="tsd-sources">
-                      <p>Inherited from Map.getOrInsertComputed</p>
-                      <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.esnext.collection.d.ts:31</li>
                       </ul>
                     </aside>
                   </div>
@@ -1061,6 +869,9 @@
                     >
                   </div>
                   <div class="tsd-description">
+                    <div class="tsd-comment tsd-typography">
+                      <p>Returns whether the map contains <code>key</code>.</p>
+                    </div>
                     <div class="tsd-parameters">
                       <h4 class="tsd-parameters-title">Parameters</h4>
                       <ul class="tsd-parameter-list">
@@ -1073,11 +884,21 @@
                       </ul>
                     </div>
                     <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4>
-                    <p>boolean indicating whether an element with the specified key exists or not.</p>
                     <aside class="tsd-sources">
-                      <p>Inherited from Map.has</p>
+                      <p>
+                        Inherited from <a href="index.ReadonlyReactiveMap.html">ReadonlyReactiveMap</a>.<a
+                          href="index.ReadonlyReactiveMap.html#has"
+                          >has</a
+                        >
+                      </p>
                       <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.es2015.collection.d.ts:38</li>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L41"
+                            >src/reactivity/collections/reactiveMap.ts:41</a
+                          >
+                        </li>
                       </ul>
                     </aside>
                   </div>
@@ -1108,7 +929,7 @@
                     >
                   </div>
                   <div class="tsd-description">
-                    <div class="tsd-comment tsd-typography"><p>Returns an iterable of keys in the map</p></div>
+                    <div class="tsd-comment tsd-typography"><p>Iterates over keys in insertion order.</p></div>
                     <h4 class="tsd-returns-title">
                       Returns <span class="tsd-signature-type">MapIterator</span
                       ><span class="tsd-signature-symbol">&lt;</span
@@ -1116,9 +937,20 @@
                       ><span class="tsd-signature-symbol">&gt;</span>
                     </h4>
                     <aside class="tsd-sources">
-                      <p>Inherited from Map.keys</p>
+                      <p>
+                        Inherited from <a href="index.ReadonlyReactiveMap.html">ReadonlyReactiveMap</a>.<a
+                          href="index.ReadonlyReactiveMap.html#keys"
+                          >keys</a
+                        >
+                      </p>
                       <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.es2015.iterable.d.ts:151</li>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L43"
+                            >src/reactivity/collections/reactiveMap.ts:43</a
+                          >
+                        </li>
                       </ul>
                     </aside>
                   </div>
@@ -1180,8 +1012,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/f006a60cca40d9971dc49461742cc616df34c375/src/reactivity/collections/reactiveMap.ts#L82"
-                            >src/reactivity/collections/reactiveMap.ts:82</a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L84"
+                            >src/reactivity/collections/reactiveMap.ts:84</a
                           >
                         </li>
                       </ul>
@@ -1251,8 +1083,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/f006a60cca40d9971dc49461742cc616df34c375/src/reactivity/collections/reactiveMap.ts#L84"
-                            >src/reactivity/collections/reactiveMap.ts:84</a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L86"
+                            >src/reactivity/collections/reactiveMap.ts:86</a
                           >
                         </li>
                       </ul>
@@ -1291,10 +1123,7 @@
                   </div>
                   <div class="tsd-description">
                     <div class="tsd-comment tsd-typography">
-                      <p>
-                        Adds a new element with a specified key and value to the Map. If an element with the same key
-                        already exists, the element will be updated.
-                      </p>
+                      <p>Adds or updates the entry at <code>key</code> and returns this map.</p>
                     </div>
                     <div class="tsd-parameters">
                       <h4 class="tsd-parameters-title">Parameters</h4>
@@ -1315,9 +1144,14 @@
                     </div>
                     <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">this</span></h4>
                     <aside class="tsd-sources">
-                      <p>Inherited from Map.set</p>
                       <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.es2015.collection.d.ts:42</li>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L78"
+                            >src/reactivity/collections/reactiveMap.ts:78</a
+                          >
+                        </li>
                       </ul>
                     </aside>
                   </div>
@@ -1348,7 +1182,7 @@
                     >
                   </div>
                   <div class="tsd-description">
-                    <div class="tsd-comment tsd-typography"><p>Returns an iterable of values in the map</p></div>
+                    <div class="tsd-comment tsd-typography"><p>Iterates over values in insertion order.</p></div>
                     <h4 class="tsd-returns-title">
                       Returns <span class="tsd-signature-type">MapIterator</span
                       ><span class="tsd-signature-symbol">&lt;</span
@@ -1356,9 +1190,20 @@
                       ><span class="tsd-signature-symbol">&gt;</span>
                     </h4>
                     <aside class="tsd-sources">
-                      <p>Inherited from Map.values</p>
+                      <p>
+                        Inherited from <a href="index.ReadonlyReactiveMap.html">ReadonlyReactiveMap</a>.<a
+                          href="index.ReadonlyReactiveMap.html#values"
+                          >values</a
+                        >
+                      </p>
                       <ul>
-                        <li>Defined in node_modules/@typescript/old/lib/lib.es2015.iterable.d.ts:156</li>
+                        <li>
+                          Defined in
+                          <a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L45"
+                            >src/reactivity/collections/reactiveMap.ts:45</a
+                          >
+                        </li>
                       </ul>
                     </aside>
                   </div>
@@ -1439,12 +1284,18 @@
                       <a href="../types/index.Disposer.html" class="tsd-signature-type tsd-kind-type-alias">Disposer</a>
                     </h4>
                     <aside class="tsd-sources">
+                      <p>
+                        Inherited from <a href="index.ReadonlyReactiveMap.html">ReadonlyReactiveMap</a>.<a
+                          href="index.ReadonlyReactiveMap.html#onchanged"
+                          >onChanged</a
+                        >
+                      </p>
                       <ul>
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/f006a60cca40d9971dc49461742cc616df34c375/src/reactivity/collections/reactiveMap.ts#L73"
-                            >src/reactivity/collections/reactiveMap.ts:73</a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L59"
+                            >src/reactivity/collections/reactiveMap.ts:59</a
                           >
                         </li>
                       </ul>
@@ -1511,12 +1362,18 @@
                       <a href="../types/index.Disposer.html" class="tsd-signature-type tsd-kind-type-alias">Disposer</a>
                     </h4>
                     <aside class="tsd-sources">
+                      <p>
+                        Inherited from <a href="index.ReadonlyReactiveMap.html">ReadonlyReactiveMap</a>.<a
+                          href="index.ReadonlyReactiveMap.html#ondisposevalue"
+                          >onDisposeValue</a
+                        >
+                      </p>
                       <ul>
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/f006a60cca40d9971dc49461742cc616df34c375/src/reactivity/collections/reactiveMap.ts#L80"
-                            >src/reactivity/collections/reactiveMap.ts:80</a
+                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L66"
+                            >src/reactivity/collections/reactiveMap.ts:66</a
                           >
                         </li>
                       </ul>
@@ -1569,12 +1426,18 @@
                 </p>
               </div>
               <aside class="tsd-sources">
+                <p>
+                  Inherited from <a href="index.ReadonlyReactiveMap.html">ReadonlyReactiveMap</a>.<a
+                    href="index.ReadonlyReactiveMap.html#_"
+                    >$</a
+                  >
+                </p>
                 <ul>
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/f006a60cca40d9971dc49461742cc616df34c375/src/reactivity/collections/reactiveMap.ts#L65"
-                      >src/reactivity/collections/reactiveMap.ts:65</a
+                      href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveMap.ts#L35"
+                      >src/reactivity/collections/reactiveMap.ts:35</a
                     >
                   </li>
                 </ul>
@@ -1621,11 +1484,7 @@
                   >Properties
                 </summary>
                 <div>
-                  <a href="#tostringtag"
-                    ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
-                      <use href="../assets/icons.svg#icon-1024"></use>
-                    </svg><span>[to<wbr>String<wbr>Tag]</span></a
-                  ><a href="#size"
+                  <a href="#size"
                     ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
                       <use href="../assets/icons.svg#icon-1024"></use>
                     </svg><span>size</span></a
@@ -1664,14 +1523,6 @@
                     ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method">
                       <use href="../assets/icons.svg#icon-2048"></use>
                     </svg><span>get</span></a
-                  ><a href="#getorinsert"
-                    ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method">
-                      <use href="../assets/icons.svg#icon-2048"></use>
-                    </svg><span>get<wbr>Or<wbr>Insert</span></a
-                  ><a href="#getorinsertcomputed"
-                    ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method">
-                      <use href="../assets/icons.svg#icon-2048"></use>
-                    </svg><span>get<wbr>Or<wbr>Insert<wbr>Computed</span></a
                   ><a href="#has"
                     ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method">
                       <use href="../assets/icons.svg#icon-2048"></use>
