@@ -102,6 +102,7 @@ s.dispose();
 ## 4. Reactive Collections
 
 - Pass `collection.$` (not `collection`) to `derived()`, `each()`, and `.subscribe()` for whole-collection updates; use `computed()` for per-key `map.get(k)` / `map.has(k)` / `set.has(v)` tracking.
+- Use only the methods declared by `ReactiveMap` and `ReactiveSet`. Other native methods can bypass tracking or change notifications. Use `new Map(map)` or `new Set(set)` for an independent shallow copy.
 - `reactiveList` does **not** extend `Array` — use `.get(i)`, `.set(i, v)`, `.length`; never index `list[i]` or mutate `list.array`.
 - `onDisposeValue` and `onChanged` fire **synchronously** and must not mutate the source collection (`onChanged` keys may contain duplicates).
 

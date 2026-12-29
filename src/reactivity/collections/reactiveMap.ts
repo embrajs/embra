@@ -26,13 +26,29 @@ import {
  *
  * @category ReactiveMap
  */
-export interface ReadonlyReactiveMap<K, V> extends ReadonlyMap<K, V> {
+export interface ReadonlyReactiveMap<K, V> extends Iterable<[K, V]> {
   /**
    * A {@link Readable} that emits the Map itself whenever it changes.
    *
    * @group Readable
    */
   readonly $: Readable<ReadonlyReactiveMap<K, V>>;
+  /** Number of entries in the map. */
+  readonly size: number;
+  /** Returns the value at `key`, or `undefined` if the key is absent. */
+  get(key: K): V | undefined;
+  /** Returns whether the map contains `key`. */
+  has(key: K): boolean;
+  /** Iterates over keys in insertion order. */
+  keys(): MapIterator<K>;
+  /** Iterates over values in insertion order. */
+  values(): MapIterator<V>;
+  /** Iterates over key-value pairs in insertion order. */
+  entries(): MapIterator<[K, V]>;
+  /** Iterates over the same pairs as `entries()`. */
+  [Symbol.iterator](): MapIterator<[K, V]>;
+  /** Calls `callbackfn` once per entry in insertion order. */
+  forEach(callbackfn: (value: V, key: K, map: this) => void, thisArg?: unknown): void;
   /**
    * Subscribe synchronously to dirty keys modified in the current batch.
    * May contain duplicate keys; deduplicate with a Set if needed.
@@ -51,33 +67,19 @@ export interface ReadonlyReactiveMap<K, V> extends ReadonlyMap<K, V> {
 }
 
 /**
- * Extends the standard Map interface with reactive tracking and value ownership.
- * Reads inside `computed` or `watch` automatically track `$`.
+ * A reactive map with value ownership. Only the operations declared here are supported.
+ * Inside `computed` or `watch`, `get` and `has` track a single key.
+ * Reading `size` or iterating tracks the whole map.
  *
  * @category ReactiveMap
  */
-export interface ReactiveMap<K, V> extends Map<K, V> {
-  /**
-   * A {@link Readable} that emits the Map itself whenever it changes.
-   *
-   * @group Readable
-   */
-  readonly $: Readable<ReadonlyReactiveMap<K, V>>;
-  /**
-   * Subscribe synchronously to dirty keys modified in the current batch.
-   * May contain duplicate keys; deduplicate with a Set if needed.
-   * Callbacks must not mutate the source map itself.
-   *
-   * @group Events
-   */
-  onChanged(fn: (keys: readonly K[]) => void): Cleanup;
-  /**
-   * Subscribe synchronously to values removed, overwritten, cleared, or disposed.
-   * Callbacks must not mutate the source map itself.
-   *
-   * @group Events
-   */
-  onDisposeValue(fn: (value: V) => void): Cleanup;
+export interface ReactiveMap<K, V> extends ReadonlyReactiveMap<K, V> {
+  /** Adds or updates the entry at `key` and returns this map. */
+  set(key: K, value: V): this;
+  /** Removes the entry at `key` and returns whether it existed. */
+  delete(key: K): boolean;
+  /** Removes all entries. */
+  clear(): void;
   /** Moves an entry from `key` to `newKey` without disposing its value. */
   rename(key: K, newKey: K): void;
   /** Replaces all entries. Values kept in the new contents are not disposed. */
@@ -163,9 +165,10 @@ class ReactiveMapImpl<K, V> extends Map<K, V> implements ReactiveMap<K, V>, Reac
     return super[Symbol.iterator]();
   }
 
-  public override forEach(callbackfn: (value: V, key: K, map: Map<K, V>) => void, thisArg?: any): void {
+  public override forEach(callbackfn: (value: V, key: K, map: this) => void, thisArg?: unknown): void {
     trackCollection(this);
-    super.forEach(callbackfn, thisArg);
+    // Native forEach passes this exact receiver as the third argument.
+    super.forEach(callbackfn as Parameters<Map<K, V>["forEach"]>[0], thisArg);
   }
 
   public override set(key: K, value: V): this {

@@ -24,13 +24,27 @@ import {
  *
  * @category ReactiveSet
  */
-export interface ReadonlyReactiveSet<V> extends ReadonlySet<V> {
+export interface ReadonlyReactiveSet<V> extends Iterable<V> {
   /**
    * A {@link Readable} that emits the Set itself whenever it changes.
    *
    * @group Readable
    */
   readonly $: Readable<ReadonlyReactiveSet<V>>;
+  /** Number of values in the set. */
+  readonly size: number;
+  /** Returns whether the set contains `value`. */
+  has(value: V): boolean;
+  /** Iterates over the same values as `values()`. */
+  keys(): SetIterator<V>;
+  /** Iterates over values in insertion order. */
+  values(): SetIterator<V>;
+  /** Iterates over `[value, value]` pairs in insertion order. */
+  entries(): SetIterator<[V, V]>;
+  /** Iterates over the same values as `values()`. */
+  [Symbol.iterator](): SetIterator<V>;
+  /** Calls `callbackfn` once per value in insertion order. */
+  forEach(callbackfn: (value: V, value2: V, set: this) => void, thisArg?: unknown): void;
   /**
    * Subscribe synchronously to values added or deleted in the current batch.
    * May contain duplicate values; deduplicate with a Set if needed.
@@ -49,33 +63,19 @@ export interface ReadonlyReactiveSet<V> extends ReadonlySet<V> {
 }
 
 /**
- * Extends the standard Set interface with reactive tracking and value ownership.
- * Reads inside `computed` or `watch` automatically track `$`.
+ * A reactive set with value ownership. Only the operations declared here are supported.
+ * Inside `computed` or `watch`, `has` tracks a single value.
+ * Reading `size` or iterating tracks the whole set.
  *
  * @category ReactiveSet
  */
-export interface ReactiveSet<V> extends Set<V> {
-  /**
-   * A {@link Readable} that emits the Set itself whenever it changes.
-   *
-   * @group Readable
-   */
-  readonly $: Readable<ReadonlyReactiveSet<V>>;
-  /**
-   * Subscribe synchronously to values added or deleted in the current batch.
-   * May contain duplicate values; deduplicate with a Set if needed.
-   * Callbacks must not mutate the source set itself.
-   *
-   * @group Events
-   */
-  onChanged(fn: (values: readonly V[]) => void): Cleanup;
-  /**
-   * Subscribe synchronously to values deleted, cleared, or disposed.
-   * Callbacks must not mutate the source set itself.
-   *
-   * @group Events
-   */
-  onDisposeValue(fn: (value: V) => void): Cleanup;
+export interface ReactiveSet<V> extends ReadonlyReactiveSet<V> {
+  /** Adds `value` if absent and returns this set. */
+  add(value: V): this;
+  /** Removes `value` and returns whether it existed. */
+  delete(value: V): boolean;
+  /** Removes all values. */
+  clear(): void;
   /** Replaces all values. Values kept in the new contents are not disposed. */
   replace(values: Iterable<V>): this;
 }
@@ -151,9 +151,10 @@ class ReactiveSetImpl<V> extends Set<V> implements ReactiveSet<V>, ReactiveColle
     return super[Symbol.iterator]();
   }
 
-  public override forEach(callbackfn: (value: V, value2: V, set: Set<V>) => void, thisArg?: any): void {
+  public override forEach(callbackfn: (value: V, value2: V, set: this) => void, thisArg?: unknown): void {
     trackCollection(this);
-    super.forEach(callbackfn, thisArg);
+    // Native forEach passes this exact receiver as the third argument.
+    super.forEach(callbackfn as Parameters<Set<V>["forEach"]>[0], thisArg);
   }
 
   public override add(value: V): this {

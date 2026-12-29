@@ -12,6 +12,8 @@ import {
   type Readable,
   type ReadonlyEmitter,
   type ReadonlyEventChannel,
+  reactiveMap,
+  reactiveSet,
   remit,
   type Scope,
   scope,
@@ -49,6 +51,39 @@ void [_ss, _sm, _so, AbstractScope, watch];
 ownedS[Symbol.dispose]();
 // @ts-expect-error borrowed Scope hides dispose()
 borrowedS.dispose();
+
+// Collection views expose only supported operations, including inside forEach.
+const map = reactiveMap<string, number>();
+const roMap = map.$.get();
+const mapCopy: Map<string, number> = new Map(roMap);
+map.set("a", 1).replace(mapCopy);
+map.forEach((value, key, current) => {
+  current.set(key, value);
+  // @ts-expect-error The callback receives the reactive map, not a native Map.
+  current.getOrInsert(key, value);
+});
+roMap.forEach((value, key, current) => {
+  // @ts-expect-error The readonly callback cannot write to the map.
+  current.set(key, value);
+});
+// @ts-expect-error Native insertions bypass change notifications.
+map.getOrInsertComputed("a", () => 1);
+
+const set = reactiveSet<number>();
+const roSet = set.$.get();
+const setCopy: Set<number> = new Set(roSet);
+set.add(1).replace(setCopy);
+set.forEach((value, _, current) => {
+  current.add(value);
+  // @ts-expect-error Native set operations are outside the reactive contract.
+  current.union(setCopy);
+});
+roSet.forEach((value, _, current) => {
+  // @ts-expect-error The readonly callback cannot write to the set.
+  current.add(value);
+});
+// @ts-expect-error The readonly view also excludes native set operations.
+roSet.intersection(setCopy);
 
 // Core event packaged types & DOM global non-collision
 declare const domEvent: Event;
