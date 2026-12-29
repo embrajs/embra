@@ -121,8 +121,11 @@ export interface ReadonlyEmitter<Events = Record<PropertyKey, any>> {
   /**
    * Subscribe to every event emitted on this emitter with discriminated `{ event, data }` payloads.
    *
-   * Returns an idempotent, scope-detachable {@link Disposer}. On a disposed emitter,
-   * returns {@link DETACHED_DISPOSER} without registering the listener.
+   * Intended for logging, debugging, or protocol forwarding (allocates a payload object per emission
+   * and activates named {@link remit} bridges); prefer a dedicated {@link EventChannel} or named
+   * {@link on} listener for high-frequency hot paths. Returns an idempotent, scope-detachable
+   * {@link Disposer}. On a disposed emitter, returns {@link DETACHED_DISPOSER} without registering
+   * the listener.
    */
   onAny(listener: AnyListener<Events>, options?: EventListenOptions): Disposer;
 }

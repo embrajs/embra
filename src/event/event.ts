@@ -10,10 +10,8 @@ import {
   eventGen,
   isEventDisposed,
   type OccupancyHook,
-  onHeadMaybeEmpty,
   type Sub,
   throwEventDisposed,
-  unlinkHeadSub,
 } from "./core";
 import type { EventChannel, EventListenOptions, Listener } from "./types";
 
@@ -50,11 +48,11 @@ class EventChannelImpl<T> implements Owned<EventChannel<T>>, EventChannelInterna
     if (!head) {
       return;
     }
-    if (!head.subNext_ && !head.flags_) {
+    if (!head.subNext_ && !(head.gen_ & 1)) {
       head.callback_!(data);
       return;
     }
-    throwErrors(dispatchSubs(head, eventGen, data, this, undefined, unlinkHeadSub, onHeadMaybeEmpty));
+    throwErrors(dispatchSubs(head, eventGen, data, this));
   }
 
   clear(): void {

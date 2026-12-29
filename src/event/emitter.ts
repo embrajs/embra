@@ -3,21 +3,16 @@ import type { Disposer } from "../disposable/types";
 import { throwErrors } from "../disposable/utils";
 import type { Owned } from "../reactivity/types";
 import {
-  activateHook,
   addHeadSub,
-  appendSubNode,
-  createBoundSub,
+  addSubToHost,
   dispatchSubs,
   dropSubs,
   type EventHostState,
   eventGen,
   isEventDisposed,
   type OccupancyHook,
-  onHeadMaybeEmpty,
   type Sub,
   throwEventDisposed,
-  unlinkHeadSub,
-  unlinkSub,
 } from "./core";
 import type { AnyListener, DatalessEventKey, Emitter, EventListenOptions, Listener } from "./types";
 
@@ -27,20 +22,30 @@ export interface EmitterInternal<Events = Record<PropertyKey, any>> extends Emit
   __dev_disposed_at?: Error;
 }
 
-function unlinkEmitterKey(host: EmitterImpl<any>, key: PropertyKey, sub: Sub): boolean {
-  const map = host.map_!;
-  const nextHead = unlinkSub(map.get(key)!, sub);
-  if (nextHead) {
-    map.set(key, nextHead);
-    return false;
-  }
-  map.delete(key);
-  return true;
-}
+class EmitterSlot implements EventHostState {
+  subHead_: Sub | null = null;
+  source_: EmitterImpl<any>;
+  readonly key_: PropertyKey;
 
-function onEmitterKeyMaybeEmpty(host: EmitterImpl<any>, key: PropertyKey): void {
-  if (!host.map_?.has(key)) {
-    host.hook_!(0, key);
+  constructor(source: EmitterImpl<any>, key: PropertyKey) {
+    this.source_ = source;
+    this.key_ = key;
+  }
+
+  hook_(state: 0 | 1 | 2): void {
+    const owner = this.source_;
+    const key = this.key_;
+    const map = owner.map_;
+    if (state) {
+      owner.hook_!(1, key);
+    } else if (map) {
+      if (map.size > 16 && map.get(key) === this) {
+        map.delete(key);
+      }
+      if (owner.hook_ && !map.get(key)?.subHead_) {
+        owner.hook_(0, key);
+      }
+    }
   }
 }
 
@@ -50,8 +55,8 @@ function dropAllEmitter(host: EmitterImpl<any>): void {
   host.map_ = null;
   host.subHead_ = null;
   if (map) {
-    for (const head of map.values()) {
-      dropSubs(head);
+    for (const slot of map.values()) {
+      dropSubs(slot.subHead_);
     }
   }
   if (anyHead) {
@@ -60,9 +65,9 @@ function dropAllEmitter(host: EmitterImpl<any>): void {
 }
 
 class EmitterImpl<Events> implements Owned<Emitter<Events>>, EmitterInternal<Events>, EventHostState {
-  map_: Map<PropertyKey, Sub> | null = null;
   subHead_: Sub | null = null;
   hook_: OccupancyHook | null = null;
+  map_: Map<PropertyKey, EmitterSlot> | null = null;
   __dev_disposed_at?: Error;
 
   constructor() {
@@ -70,25 +75,35 @@ class EmitterImpl<Events> implements Owned<Emitter<Events>>, EmitterInternal<Eve
   }
 
   has(event?: keyof Events): boolean {
-    return !!this.subHead_ || (event !== undefined ? !!this.map_?.has(event) : !!this.map_?.size);
+    if (this.subHead_) {
+      return true;
+    }
+    const map = this.map_;
+    if (!map) {
+      return false;
+    }
+    if (event !== undefined) {
+      return !!map.get(event)?.subHead_;
+    }
+    for (const slot of map.values()) {
+      if (slot.subHead_) {
+        return true;
+      }
+    }
+    return false;
   }
 
   on<K extends keyof Events>(event: K, listener: Listener<Events[K]>, options?: EventListenOptions): Disposer {
     if (isEventDisposed(this)) {
       return DETACHED_DISPOSER;
     }
-    const sub = createBoundSub(this, event as PropertyKey, listener, options?.once, unlinkEmitterKey);
     const map = (this.map_ ??= new Map());
-    const head = map.get(event);
-    if (head) {
-      appendSubNode(head, sub);
-    } else {
-      map.set(event, sub);
-      if (this.hook_) {
-        activateHook(this, event as PropertyKey, sub, unlinkEmitterKey);
-      }
+    let slot = map.get(event);
+    if (!slot) {
+      slot = new EmitterSlot(this, event);
+      map.set(event, slot);
     }
-    return sub.cleanup_;
+    return addSubToHost(slot, listener, options, this.hook_);
   }
 
   onAny(listener: AnyListener<Events>, options?: EventListenOptions): Disposer {
@@ -101,33 +116,36 @@ class EmitterImpl<Events> implements Owned<Emitter<Events>>, EmitterInternal<Eve
     if (__DEV__ && isEventDisposed(this)) {
       throwEventDisposed("Emitter", this.__dev_disposed_at);
     }
-    const head = this.map_?.get(event);
+    const slot = this.map_?.get(event);
+    const head = slot?.subHead_;
     const anyHead = this.subHead_;
     if (!head && !anyHead) {
       return;
     }
-    if (head && !anyHead && !head.subNext_ && !head.flags_) {
+    if (head && !anyHead && !head.subNext_ && !(head.gen_ & 1)) {
       head.callback_!(data);
       return;
     }
     const maxV = eventGen;
     let errors: unknown[] | undefined;
     if (head) {
-      errors = dispatchSubs(head, maxV, data, this, event, unlinkEmitterKey, onEmitterKeyMaybeEmpty, errors);
+      errors = dispatchSubs(head, maxV, data, slot!, errors);
     }
     const curAny = this.subHead_;
     if (curAny && curAny.gen_ <= maxV) {
-      errors = dispatchSubs(curAny, maxV, { event, data }, this, undefined, unlinkHeadSub, onHeadMaybeEmpty, errors);
+      errors = dispatchSubs(curAny, maxV, { event, data }, this, errors);
     }
     throwErrors(errors);
   }
 
   clear(event?: keyof Events): void {
     if (event !== undefined) {
-      const head = this.map_?.get(event);
+      const slot = this.map_?.get(event);
+      const head = slot?.subHead_;
       if (!head) {
         return;
       }
+      slot!.subHead_ = null;
       this.map_!.delete(event);
       dropSubs(head);
       this.hook_?.(0, event);

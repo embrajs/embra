@@ -20,14 +20,14 @@ export interface Sub {
   subPrev_: Sub | null;
   subNext_: Sub | null;
   callback_: ((data: any) => void) | null;
+  /** Monotonic registration stamp; bit 0 encodes `{ once: true }` (even = persistent, odd = once). */
   readonly gen_: number;
   cleanup_: Disposer;
-  readonly flags_: boolean | undefined;
   source_: unknown;
 }
 
 /**
- * Shared head-list and hook state on `EventChannelImpl` and `EmitterImpl`.
+ * Shared head-list and hook state on `EventChannelImpl`, `EmitterImpl`, and `EmitterSlot`.
  * @internal
  */
 export interface EventHostState {
@@ -35,8 +35,13 @@ export interface EventHostState {
   hook_: OccupancyHook | null;
 }
 
-/** Monotonic subscription generation shared across channels for strict re-entrant emit snapshots. @internal */
-export let eventGen = 0;
+/** @internal */
+interface BoundStop extends Disposer {
+  source_: Sub | null;
+}
+
+/** Monotonic odd generation counter shared across channels for strict re-entrant emit snapshots. @internal */
+export let eventGen = 1;
 
 // Shared synchronous dispatch depth and deferred-GC stack (only populated while `dispatchSubs` is on the call stack).
 let dispatchDepth = 0;
@@ -56,51 +61,42 @@ export function throwEventDisposed(label: string, disposedAt: Error | undefined)
 }
 
 /** @internal */
-export function createBoundSub<H extends EventHostState, K extends PropertyKey | undefined>(
-  host: H,
-  key: K,
-  callback: (data: any) => void,
-  once: boolean | undefined,
-  unlink: (host: H, key: K, sub: Sub) => boolean,
-): Sub {
+export function createBoundSub(host: EventHostState, callback: (data: any) => void, once: boolean | undefined): Sub {
   const stop = detachable(function stop() {
     if (detach(stop)) {
-      const owner = sub.source_ as H;
-      if (unlink(owner, key, sub)) {
-        owner.hook_?.(0, key);
+      const sub = (stop as BoundStop).source_!;
+      const owner = sub.source_ as EventHostState;
+      if (!(owner.subHead_ = unlinkSub(owner.subHead_!, sub))) {
+        owner.hook_?.(0);
       }
     }
-  });
+  }) as BoundStop;
+  const gen = (eventGen += 2);
   const sub: Sub = {
     subPrev_: null,
     subNext_: null,
     callback_: callback,
-    gen_: ++eventGen,
+    gen_: once ? gen : gen - 1,
     cleanup_: stop,
-    flags_: once,
     source_: host,
   };
   sub.subPrev_ = sub;
+  stop.source_ = sub;
   return sub;
 }
 
 /** @internal */
-export function activateHook<H extends EventHostState, K extends PropertyKey | undefined>(
-  host: H,
-  key: K,
-  sub: Sub,
-  unlink: (host: H, key: K, sub: Sub) => boolean,
-): void {
+export function activateHook(host: EventHostState, sub: Sub): void {
   try {
-    host.hook_!(1, key);
+    host.hook_!(1);
   } catch (err) {
     const errors: unknown[] = [err];
     if (sub.source_) {
-      const emptied = unlink(host, key, sub);
+      const emptied = !(host.subHead_ = unlinkSub(host.subHead_!, sub));
       detach(sub.cleanup_);
       if (emptied && host.hook_) {
         try {
-          host.hook_(0, key);
+          host.hook_(0);
         } catch (teardownErr) {
           errors.push(teardownErr);
         }
@@ -119,7 +115,7 @@ export function appendSubNode(head: Sub, sub: Sub): void {
 
 /** @internal */
 export function killSub(sub: Sub): void {
-  sub.callback_ = sub.source_ = null;
+  sub.callback_ = sub.source_ = (sub.cleanup_ as BoundStop).source_ = null;
   if (dispatchDepth) {
     sub.subPrev_ = deadHead;
     deadHead = sub;
@@ -152,15 +148,23 @@ export function unlinkSub(head: Sub, sub: Sub): Sub | null {
 }
 
 /** @internal */
-export function unlinkHeadSub(host: EventHostState, _key: undefined, sub: Sub): boolean {
-  return !(host.subHead_ = unlinkSub(host.subHead_!, sub));
-}
-
-/** @internal */
-export function onHeadMaybeEmpty(host: EventHostState): void {
-  if (!host.subHead_) {
-    host.hook_!(0);
+export function addSubToHost(
+  host: EventHostState,
+  listener: (data: any) => void,
+  options: EventListenOptions | undefined,
+  hasHook: unknown,
+): Disposer {
+  const sub = createBoundSub(host, listener, options?.once);
+  const head = host.subHead_;
+  if (head) {
+    appendSubNode(head, sub);
+  } else {
+    host.subHead_ = sub;
+    if (hasHook) {
+      activateHook(host, sub);
+    }
   }
+  return sub.cleanup_;
 }
 
 /** @internal */
@@ -169,27 +173,14 @@ export function addHeadSub(
   listener: (data: any) => void,
   options?: EventListenOptions,
 ): Disposer {
-  if (isEventDisposed(host)) {
-    return DETACHED_DISPOSER;
-  }
-  const sub = createBoundSub(host, undefined, listener, options?.once, unlinkHeadSub);
-  const head = host.subHead_;
-  if (head) {
-    appendSubNode(head, sub);
-  } else {
-    host.subHead_ = sub;
-    if (host.hook_) {
-      activateHook(host, undefined, sub, unlinkHeadSub);
-    }
-  }
-  return sub.cleanup_;
+  return isEventDisposed(host) ? DETACHED_DISPOSER : addSubToHost(host, listener, options, host.hook_);
 }
 
 /**
  * Kill and scope-detach every node in the list rooted at `head`.
  * @internal
  */
-export function dropSubs(head: Sub): void {
+export function dropSubs(head: Sub | null): void {
   for (let cur: Sub | null = head; cur; ) {
     const next: Sub | null = cur.subNext_;
     killSub(cur);
@@ -203,49 +194,47 @@ export function dropSubs(head: Sub): void {
  * Isolates per-listener and deferred `once` teardown exceptions into `errors`.
  * @internal
  */
-export function dispatchSubs<H extends EventHostState, K extends PropertyKey | undefined>(
+export function dispatchSubs(
   head: Sub,
   maxV: number,
   data: unknown,
-  host: H,
-  key: K,
-  unlinkOnce: (host: H, key: K, sub: Sub) => boolean,
-  onMaybeEmpty: (host: H, key: K) => void,
+  host: EventHostState,
   errors?: unknown[],
 ): unknown[] | undefined {
   dispatchDepth++;
-  try {
-    for (let cur: Sub | null = head; cur && cur.gen_ <= maxV; cur = cur.subNext_) {
-      const fn = cur.callback_;
-      if (fn) {
-        let emptied = false;
-        if (cur.flags_) {
-          emptied = unlinkOnce(host, key, cur);
-          detach(cur.cleanup_);
-        }
+  for (let cur: Sub | null = head; cur; cur = cur.subNext_) {
+    const gen = cur.gen_;
+    if (gen > maxV) {
+      break;
+    }
+    const fn = cur.callback_;
+    if (fn) {
+      let emptied = false;
+      if (gen & 1) {
+        emptied = !(host.subHead_ = unlinkSub(host.subHead_!, cur));
+        detach(cur.cleanup_);
+      }
+      try {
+        fn(data);
+      } catch (err) {
+        (errors ??= []).push(err);
+      }
+      if (emptied && !host.subHead_ && host.hook_) {
         try {
-          fn(data);
+          host.hook_(0);
         } catch (err) {
           (errors ??= []).push(err);
         }
-        if (emptied && host.hook_) {
-          try {
-            onMaybeEmpty(host, key);
-          } catch (err) {
-            (errors ??= []).push(err);
-          }
-        }
       }
     }
-  } finally {
-    if (!--dispatchDepth && deadHead) {
-      let cur: Sub | null = deadHead;
-      deadHead = null;
-      while (cur) {
-        const next: Sub | null = cur.subPrev_;
-        cur.subPrev_ = cur.subNext_ = null;
-        cur = next;
-      }
+  }
+  if (!--dispatchDepth && deadHead) {
+    let cur: Sub | null = deadHead;
+    deadHead = null;
+    while (cur) {
+      const next: Sub | null = cur.subPrev_;
+      cur.subPrev_ = cur.subNext_ = null;
+      cur = next;
     }
   }
   return errors;

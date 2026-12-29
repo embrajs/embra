@@ -24,6 +24,13 @@ class RelayCtxImpl implements RemitContext {
   aborted = false;
   ctrl_: AbortController | null = null;
   cleanup_: unknown = null;
+  source_: EventChannelInternal | EmitterInternal | null;
+  readonly key_: PropertyKey | undefined;
+
+  constructor(source: EventChannelInternal | EmitterInternal, key: PropertyKey | undefined) {
+    this.source_ = source;
+    this.key_ = key;
+  }
 
   get signal(): AbortSignal {
     let ctrl = this.ctrl_;
@@ -37,59 +44,67 @@ class RelayCtxImpl implements RemitContext {
   }
 }
 
+function emitRelay(this: RelayCtxImpl, a?: unknown, b?: unknown): void {
+  const target = this.source_;
+  if (target) {
+    if (this.key_ !== undefined) {
+      (target as EmitterInternal).emit(this.key_, a);
+    } else {
+      (target as any).emit(a, b);
+    }
+  }
+}
+
 function isRelayActive(hub: RelayHub, relay: RelayEntry): boolean {
   return (hub.source_ as { has(event?: PropertyKey): boolean }).has(relay.key_);
 }
 
-function startRelay(hub: RelayHub, relay: RelayEntry): void {
-  const act = new RelayCtxImpl();
-  relay.entry_ = act;
-  const target = hub.source_;
-  const key = relay.key_;
-  const emit = (a?: unknown, b?: unknown) => {
-    if (!act.aborted) {
-      if (key !== undefined) {
-        (target as EmitterInternal).emit(key, a);
+function abortAct(act: RelayCtxImpl): void {
+  act.aborted = true;
+  act.source_ = null;
+  act.ctrl_?.abort();
+}
+
+function bindAsyncRelay(res: PromiseLike<unknown>, relay: RelayEntry, act: RelayCtxImpl): void {
+  res.then(
+    (disposer) => {
+      if (act.aborted) {
+        dispose(disposer);
       } else {
-        (target as any).emit(a, b);
+        act.cleanup_ = disposer;
       }
-    }
-  };
+    },
+    (err) => {
+      if (relay.entry_ === act) {
+        relay.entry_ = null;
+      }
+      const sig = act.ctrl_?.signal;
+      if (sig?.aborted && err === sig.reason) {
+        return;
+      }
+      abortAct(act);
+      throw err;
+    },
+  );
+}
+
+function startRelay(hub: RelayHub, relay: RelayEntry): void {
+  const act = new RelayCtxImpl(hub.source_, relay.key_);
+  relay.entry_ = act;
 
   let res: unknown;
   try {
-    res = relay.callback_!(emit, act);
+    res = relay.callback_!(emitRelay.bind(act), act);
   } catch (err) {
     if (relay.entry_ === act) {
       relay.entry_ = null;
     }
-    act.aborted = true;
-    act.ctrl_?.abort();
+    abortAct(act);
     throw err;
   }
 
   if (isFn((res as PromiseLike<unknown>)?.then)) {
-    (res as PromiseLike<unknown>).then(
-      (disposer) => {
-        if (act.aborted) {
-          dispose(disposer);
-        } else {
-          act.cleanup_ = disposer;
-        }
-      },
-      (err) => {
-        if (relay.entry_ === act) {
-          relay.entry_ = null;
-        }
-        const sig = act.ctrl_?.signal;
-        if (sig?.aborted && err === sig.reason) {
-          return;
-        }
-        act.aborted = true;
-        act.ctrl_?.abort();
-        throw err;
-      },
-    );
+    bindAsyncRelay(res as PromiseLike<unknown>, relay, act);
   } else if (act.aborted) {
     dispose(res);
   } else {
@@ -101,8 +116,7 @@ function stopRelay(relay: RelayEntry): void {
   const act = relay.entry_;
   if (act) {
     relay.entry_ = null;
-    act.aborted = true;
-    act.ctrl_?.abort();
+    abortAct(act);
     const cleanup = act.cleanup_;
     act.cleanup_ = null;
     dispose(cleanup);
@@ -123,12 +137,14 @@ function handleHubEvent(hub: RelayHub, state: 0 | 1 | 2, key?: PropertyKey): voi
   let errors: unknown[] | undefined;
   if (state === 2) {
     hub.items_ = [];
-    for (const r of list) {
+    for (let i = 0; i < list.length; i++) {
+      const r = list[i]!;
       r.source_ = r.callback_ = null;
       detach(r.cleanup_);
     }
   }
-  for (const r of list) {
+  for (let i = 0; i < list.length; i++) {
+    const r = list[i]!;
     if (key !== undefined && r.key_ !== undefined && r.key_ !== key) {
       continue;
     }

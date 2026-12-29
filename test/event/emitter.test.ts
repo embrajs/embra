@@ -271,4 +271,54 @@ describe("emitter (multi-channel)", () => {
     parent.dispose();
     child.dispose();
   });
+
+  it("caps cached empty slots for ephemeral keys and handles slot replacement during once", () => {
+    const bus = emitter<Record<string, number>>();
+    // Warm up >16 distinct ephemeral keys and unsubscribe each
+    for (let i = 0; i < 25; i++) {
+      const stop = bus.on(`k-${i}`, () => {});
+      expect(bus.has(`k-${i}`)).toBe(true);
+      expect(bus.has()).toBe(true);
+      stop();
+      expect(bus.has(`k-${i}`)).toBe(false);
+    }
+    expect(bus.has()).toBe(false);
+    // clear() on bus with only cached empty slots is a no-op
+    bus.clear();
+    expect(bus.has()).toBe(false);
+
+    // clear(key) + re-subscribe inside { once: true } replaces the slot while >16 keys exist
+    const seen: number[] = [];
+    const liveStops: (() => void)[] = [];
+    for (let i = 0; i < 17; i++) {
+      liveStops.push(bus.on(`live-${i}`, () => {}));
+    }
+    bus.on(
+      "swap",
+      (v) => {
+        seen.push(v);
+        bus.clear("swap");
+        bus.on("swap", (v2) => seen.push(v2 * 10));
+      },
+      { once: true },
+    );
+    bus.emit("swap", 2);
+    bus.emit("swap", 3);
+    expect(seen).toEqual([2, 30]);
+
+    // clear() inside { once: true } leaves map null cleanly
+    bus.on(
+      "wipe",
+      () => {
+        bus.clear();
+      },
+      { once: true },
+    );
+    bus.emit("wipe", 1);
+    expect(bus.has()).toBe(false);
+    for (const s of liveStops) {
+      s();
+    }
+    bus.dispose();
+  });
 });
