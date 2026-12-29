@@ -90,9 +90,11 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Inspects a disposal scope, <code>View</code>, reactive node, or reactive collection without
-                    triggering lazy evaluation or dependency tracking. When called with no arguments, inspects the
-                    currently executing <code>computed</code> or <code>watch</code> observer.
+                    Inspects a disposal scope, <code>View</code>, reactive node, reactive collection, or
+                    <code>watch()</code> / <code>subscribe()</code>
+                    handle without triggering lazy evaluation or dependency tracking. When called with no arguments,
+                    inspects the currently executing <code>computed</code> or <code>watch</code> observer. Always
+                    returns <code>null</code> in production builds.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -120,8 +122,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L331"
-                        >src/debug/inspect.ts:331</a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L303"
+                        >src/debug/inspect.ts:303</a
                       >
                     </li>
                   </ul>
@@ -163,8 +165,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L337"
-                        >src/debug/inspect.ts:337</a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L309"
+                        >src/debug/inspect.ts:309</a
                       >
                     </li>
                   </ul>
@@ -180,6 +182,8 @@
                 ><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span>
                 <a href="../interfaces/debug.ScopeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
                   >ScopeSnapshot</a
+                >
+                <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span
                 ><a href="#inspect-2" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -188,7 +192,10 @@
               </div>
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
-                  <p>Captures a snapshot of a disposal scope and its live child scopes.</p>
+                  <p>
+                    Captures a snapshot of a disposal scope and its live child scopes (<code>null</code> in production
+                    builds).
+                  </p>
                 </div>
                 <div class="tsd-parameters">
                   <h4 class="tsd-parameters-title">Parameters</h4>
@@ -208,14 +215,15 @@
                   <a href="../interfaces/debug.ScopeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
                     >ScopeSnapshot</a
                   >
+                  <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span>
                 </h4>
                 <aside class="tsd-sources">
                   <ul>
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L343"
-                        >src/debug/inspect.ts:343</a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L315"
+                        >src/debug/inspect.ts:315</a
                       >
                     </li>
                   </ul>
@@ -294,8 +302,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L349"
-                        >src/debug/inspect.ts:349</a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L321"
+                        >src/debug/inspect.ts:321</a
                       >
                     </li>
                   </ul>
@@ -379,8 +387,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L355"
-                        >src/debug/inspect.ts:355</a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L327"
+                        >src/debug/inspect.ts:327</a
                       >
                     </li>
                   </ul>
@@ -486,8 +494,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L361"
-                        >src/debug/inspect.ts:361</a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L333"
+                        >src/debug/inspect.ts:333</a
                       >
                     </li>
                   </ul>
@@ -573,8 +581,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L367"
-                        >src/debug/inspect.ts:367</a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L339"
+                        >src/debug/inspect.ts:339</a
                       >
                     </li>
                   </ul>
@@ -631,8 +639,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L373"
-                        >src/debug/inspect.ts:373</a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L345"
+                        >src/debug/inspect.ts:345</a
                       >
                     </li>
                   </ul>
@@ -665,7 +673,8 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Inspects an arbitrary value, returning a
+                    Inspects an arbitrary value (including <code>watch()</code> and <code>subscribe()</code> cleanup
+                    handles), returning a
                     <a href="../interfaces/debug.NodeSnapshot.html" class="tsd-kind-interface">NodeSnapshot</a>,
                     <a href="../interfaces/debug.ScopeSnapshot.html" class="tsd-kind-interface">ScopeSnapshot</a>, or
                     <code>null</code>.
@@ -699,8 +708,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L379"
-                        >src/debug/inspect.ts:379</a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L352"
+                        >src/debug/inspect.ts:352</a
                       >
                     </li>
                   </ul>

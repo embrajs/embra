@@ -65,14 +65,12 @@
           <h1>Interface ScopeSnapshot</h1>
         </div>
         <section class="tsd-panel tsd-comment">
-          <div class="tsd-comment tsd-typography">
-            <p>Snapshot of a disposal scope (or leaked active effect) and its live child scopes.</p>
-          </div>
+          <div class="tsd-comment tsd-typography"><p>Snapshot of a disposal scope and its live child scopes.</p></div>
         </section>
         <div class="tsd-signature">
           <span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">ScopeSnapshot</span>
           <span class="tsd-signature-symbol">{</span><br>    <a class="tsd-kind-property" href="#children">children</a
-          ><span class="tsd-signature-symbol">:</span>
+          ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span>
           <a href="" class="tsd-signature-type tsd-kind-interface">ScopeSnapshot</a><span class="tsd-signature-symbol"
             >[]</span
           ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#createdat"
@@ -86,8 +84,6 @@
           ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#kind">kind</a
           ><span class="tsd-signature-symbol">:</span>
           <a href="../types/index.ScopeKind.html" class="tsd-signature-type tsd-kind-type-alias">ScopeKind</a>
-          <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;watch&quot;</span>
-          <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;subscribe&quot;</span>
           <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;unknown&quot;</span
           ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#name">name</a
           ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span>
@@ -101,7 +97,7 @@
             <li>
               Defined in
               <a
-                href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/scope.ts#L10"
+                href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L10"
                 >src/debug/scope.ts:10</a
               >
             </li>
@@ -190,6 +186,7 @@
               </h3>
               <div class="tsd-signature">
                 <span class="tsd-kind-property">children</span><span class="tsd-signature-symbol">:</span>
+                <span class="tsd-signature-keyword">readonly</span>
                 <a href="" class="tsd-signature-type tsd-kind-interface">ScopeSnapshot</a><span
                   class="tsd-signature-symbol"
                   >[]</span
@@ -200,7 +197,7 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/scope.ts#L15"
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L15"
                       >src/debug/scope.ts:15</a
                     >
                   </li>
@@ -225,7 +222,7 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/scope.ts#L16"
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L16"
                       >src/debug/scope.ts:16</a
                     >
                   </li>
@@ -250,7 +247,7 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/scope.ts#L13"
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L13"
                       >src/debug/scope.ts:13</a
                     >
                   </li>
@@ -275,7 +272,7 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/scope.ts#L17"
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L17"
                       >src/debug/scope.ts:17</a
                     >
                   </li>
@@ -294,9 +291,6 @@
               <div class="tsd-signature">
                 <span class="tsd-kind-property">kind</span><span class="tsd-signature-symbol">:</span>
                 <a href="../types/index.ScopeKind.html" class="tsd-signature-type tsd-kind-type-alias">ScopeKind</a>
-                <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;watch&quot;</span>
-                <span class="tsd-signature-symbol">|</span>
-                <span class="tsd-signature-type">&quot;subscribe&quot;</span>
                 <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;unknown&quot;</span>
               </div>
               <aside class="tsd-sources">
@@ -304,7 +298,7 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/scope.ts#L12"
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L12"
                       >src/debug/scope.ts:12</a
                     >
                   </li>
@@ -330,7 +324,7 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/scope.ts#L11"
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L11"
                       >src/debug/scope.ts:11</a
                     >
                   </li>
@@ -355,7 +349,7 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/scope.ts#L14"
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L14"
                       >src/debug/scope.ts:14</a
                     >
                   </li>

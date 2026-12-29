@@ -68,20 +68,13 @@
           <ul class="tsd-signatures">
             <li class="">
               <div class="tsd-signature tsd-anchor-link" id="trackleaks">
-                <span class="tsd-kind-call-signature">trackLeaks</span><span class="tsd-signature-symbol">&lt;</span
-                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst">T</a
-                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span
-                ><span class="tsd-kind-parameter">fn</span><span class="tsd-signature-symbol">:</span>
-                <span class="tsd-signature-symbol">()</span> <span class="tsd-signature-symbol">=&gt;</span>
-                <a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst">T</a><span
-                  class="tsd-signature-symbol"
-                  >)</span
-                ><span class="tsd-signature-symbol">:</span>
-                <a href="../interfaces/debug.LeakReport.html" class="tsd-signature-type tsd-kind-interface"
-                  >LeakReport</a
-                ><span class="tsd-signature-symbol">&lt;</span
-                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst">T</a
-                ><span class="tsd-signature-symbol">&gt;</span
+                <span class="tsd-kind-call-signature">trackLeaks</span><span class="tsd-signature-symbol">(</span
+                ><span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span>
+                <a href="../interfaces/debug.LeakTrackerOptions.html" class="tsd-signature-type tsd-kind-interface"
+                  >LeakTrackerOptions</a
+                ><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span>
+                <a href="../interfaces/debug.LeakTracker.html" class="tsd-signature-type tsd-kind-interface"
+                  >LeakTracker</a
                 ><a href="#trackleaks" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -91,8 +84,152 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Execute <code>fn</code> and report any scopes or unowned active effects created during execution
-                    that were not disposed.
+                    Creates a stateful
+                    <a href="../interfaces/debug.LeakTracker.html" class="tsd-kind-interface">LeakTracker</a> that
+                    records scopes and active effects created until
+                    <a href="../interfaces/debug.LeakTracker.html#stop" class="tsd-kind-method">LeakTracker.stop</a> is
+                    called and reports any that remain undisposed. Resources owned transitively by scopes in
+                    <code>options.exclude</code> are excluded from leak reports. Returns an inactive no-op tracker (<code
+                      >active === false</code
+                    >) in production builds.
+                  </p>
+                </div>
+                <div class="tsd-parameters">
+                  <h4 class="tsd-parameters-title">Parameters</h4>
+                  <ul class="tsd-parameter-list">
+                    <li>
+                      <span
+                        ><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">options</span>:
+                        <a
+                          href="../interfaces/debug.LeakTrackerOptions.html"
+                          class="tsd-signature-type tsd-kind-interface"
+                          >LeakTrackerOptions</a
+                        ></span
+                      >
+                    </li>
+                  </ul>
+                </div>
+                <h4 class="tsd-returns-title">
+                  Returns
+                  <a href="../interfaces/debug.LeakTracker.html" class="tsd-signature-type tsd-kind-interface"
+                    >LeakTracker</a
+                  >
+                </h4>
+                <aside class="tsd-sources">
+                  <ul>
+                    <li>
+                      Defined in
+                      <a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L393"
+                        >src/debug/scope.ts:393</a
+                      >
+                    </li>
+                  </ul>
+                </aside>
+              </div>
+            </li>
+            <li class="">
+              <div class="tsd-signature tsd-anchor-link" id="trackleaks-1">
+                <span class="tsd-kind-call-signature">trackLeaks</span><span class="tsd-signature-symbol">(</span
+                ><span class="tsd-kind-parameter">fn</span><span class="tsd-signature-symbol">:</span>
+                <span class="tsd-signature-symbol">()</span> <span class="tsd-signature-symbol">=&gt;</span>
+                <span class="tsd-signature-type">never</span><span class="tsd-signature-symbol">,</span>
+                <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span>
+                <a href="../interfaces/debug.LeakTrackerOptions.html" class="tsd-signature-type tsd-kind-interface"
+                  >LeakTrackerOptions</a
+                ><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span>
+                <span class="tsd-signature-type">never</span><a
+                  href="#trackleaks-1"
+                  aria-label="Permalink"
+                  class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </div>
+              <div class="tsd-description">
+                <div class="tsd-comment tsd-typography">
+                  <p>
+                    Executes a function that never returns while tracking leaks, stopping the tracker when
+                    <code>fn</code> throws.
+                  </p>
+                </div>
+                <div class="tsd-parameters">
+                  <h4 class="tsd-parameters-title">Parameters</h4>
+                  <ul class="tsd-parameter-list">
+                    <li>
+                      <span
+                        ><span class="tsd-kind-parameter">fn</span>: <span class="tsd-signature-symbol">()</span>
+                        <span class="tsd-signature-symbol">=&gt;</span>
+                        <span class="tsd-signature-type">never</span></span
+                      >
+                    </li>
+                    <li>
+                      <span
+                        ><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">options</span>:
+                        <a
+                          href="../interfaces/debug.LeakTrackerOptions.html"
+                          class="tsd-signature-type tsd-kind-interface"
+                          >LeakTrackerOptions</a
+                        ></span
+                      >
+                    </li>
+                  </ul>
+                </div>
+                <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">never</span></h4>
+                <aside class="tsd-sources">
+                  <ul>
+                    <li>
+                      Defined in
+                      <a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L399"
+                        >src/debug/scope.ts:399</a
+                      >
+                    </li>
+                  </ul>
+                </aside>
+              </div>
+            </li>
+            <li class="">
+              <div class="tsd-signature tsd-anchor-link" id="trackleaks-2">
+                <span class="tsd-kind-call-signature">trackLeaks</span><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst">T</a
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span><br>    <span
+                  class="tsd-kind-parameter"
+                  >fn</span
+                ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">()</span>
+                <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">PromiseLike</span
+                ><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst">T</a
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br>    <span
+                  class="tsd-kind-parameter"
+                  >options</span
+                ><span class="tsd-signature-symbol">?:</span>
+                <a href="../interfaces/debug.LeakTrackerOptions.html" class="tsd-signature-type tsd-kind-interface"
+                  >LeakTrackerOptions</a
+                ><span class="tsd-signature-symbol">,</span><br><span class="tsd-signature-symbol">)</span
+                ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span
+                ><span class="tsd-signature-symbol">&lt;</span
+                ><a href="../interfaces/debug.LeakReport.html" class="tsd-signature-type tsd-kind-interface"
+                  >LeakReport</a
+                ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Awaited</span
+                ><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst">T</a
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span
+                ><span class="tsd-signature-symbol">&gt;</span
+                ><a href="#trackleaks-2" aria-label="Permalink" class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </div>
+              <div class="tsd-description">
+                <div class="tsd-comment tsd-typography">
+                  <p>
+                    Executes an async function <code>fn</code> and resolves with a
+                    <a href="../interfaces/debug.LeakReport.html" class="tsd-kind-interface">LeakReport</a> of any
+                    scopes or unowned active effects created during execution that were not disposed. Stops tracking and
+                    rethrows if <code>fn</code> throws or rejects.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -110,17 +247,31 @@
                       <span
                         ><span class="tsd-kind-parameter">fn</span>: <span class="tsd-signature-symbol">()</span>
                         <span class="tsd-signature-symbol">=&gt;</span>
-                        <a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst">T</a></span
+                        <span class="tsd-signature-type">PromiseLike</span><span class="tsd-signature-symbol">&lt;</span
+                        ><a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst">T</a
+                        ><span class="tsd-signature-symbol">&gt;</span></span
+                      >
+                    </li>
+                    <li>
+                      <span
+                        ><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">options</span>:
+                        <a
+                          href="../interfaces/debug.LeakTrackerOptions.html"
+                          class="tsd-signature-type tsd-kind-interface"
+                          >LeakTrackerOptions</a
+                        ></span
                       >
                     </li>
                   </ul>
                 </div>
                 <h4 class="tsd-returns-title">
-                  Returns
-                  <a href="../interfaces/debug.LeakReport.html" class="tsd-signature-type tsd-kind-interface"
+                  Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span
+                  ><a href="../interfaces/debug.LeakReport.html" class="tsd-signature-type tsd-kind-interface"
                     >LeakReport</a
+                  ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Awaited</span
                   ><span class="tsd-signature-symbol">&lt;</span
                   ><a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst">T</a
+                  ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span
                   ><span class="tsd-signature-symbol">&gt;</span>
                 </h4>
                 <aside class="tsd-sources">
@@ -128,8 +279,154 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/scope.ts#L314"
-                        >src/debug/scope.ts:314</a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L407"
+                        >src/debug/scope.ts:407</a
+                      >
+                    </li>
+                  </ul>
+                </aside>
+              </div>
+            </li>
+            <li class="">
+              <div class="tsd-signature tsd-anchor-link" id="trackleaks-3">
+                <span class="tsd-kind-call-signature">trackLeaks</span><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst-1">T</a
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span><br>    <span
+                  class="tsd-kind-parameter"
+                  >fn</span
+                ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">()</span>
+                <span class="tsd-signature-symbol">=&gt;</span>
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst-1">T</a><span
+                  class="tsd-signature-symbol"
+                  >,</span
+                ><br>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span>
+                <a href="../interfaces/debug.LeakTrackerOptions.html" class="tsd-signature-type tsd-kind-interface"
+                  >LeakTrackerOptions</a
+                ><span class="tsd-signature-symbol">,</span><br><span class="tsd-signature-symbol">)</span
+                ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">[</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst-1">T</a
+                ><span class="tsd-signature-symbol">]</span> <span class="tsd-signature-keyword">extends</span>
+                <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">never</span
+                ><span class="tsd-signature-symbol">]</span><br>    <span class="tsd-signature-symbol">?</span>
+                <span class="tsd-signature-type">never</span><br>    <span class="tsd-signature-symbol">:</span>
+                <span class="tsd-signature-type">0</span> <span class="tsd-signature-keyword">extends</span>
+                <span class="tsd-signature-type">1</span> <span class="tsd-signature-symbol">&amp;</span>
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst-1">T</a><br>        <span
+                  class="tsd-signature-symbol"
+                  >?</span
+                >
+                <a href="../interfaces/debug.LeakReport.html" class="tsd-signature-type tsd-kind-interface"
+                  >LeakReport</a
+                ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span
+                ><span class="tsd-signature-symbol">&gt;</span><br>        <span class="tsd-signature-symbol">:</span>
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst-1">T</a>
+                <span class="tsd-signature-keyword">extends</span> <span class="tsd-signature-type">PromiseLike</span
+                ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span
+                ><span class="tsd-signature-symbol">&gt;</span><br>            <span class="tsd-signature-symbol"
+                  >?</span
+                > <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span
+                ><a href="../interfaces/debug.LeakReport.html" class="tsd-signature-type tsd-kind-interface"
+                  >LeakReport</a
+                ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Awaited</span
+                ><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst-1">T</a
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span
+                ><span class="tsd-signature-symbol">&gt;</span><br>            <span class="tsd-signature-symbol"
+                  >:</span
+                >
+                <a href="../interfaces/debug.LeakReport.html" class="tsd-signature-type tsd-kind-interface"
+                  >LeakReport</a
+                ><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst-1">T</a
+                ><span class="tsd-signature-symbol">&gt;</span
+                ><a href="#trackleaks-3" aria-label="Permalink" class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </div>
+              <div class="tsd-description">
+                <div class="tsd-comment tsd-typography">
+                  <p>
+                    Executes <code>fn</code> (sync or async) and reports any scopes or unowned active effects created
+                    during execution that were not disposed. Stops tracking and rethrows on failure.
+                  </p>
+                </div>
+                <section class="tsd-panel">
+                  <h4>Type Parameters</h4>
+                  <ul class="tsd-type-parameter-list">
+                    <li>
+                      <span id="trackleakst-1"><span class="tsd-kind-type-parameter">T</span></span>
+                    </li>
+                  </ul>
+                </section>
+                <div class="tsd-parameters">
+                  <h4 class="tsd-parameters-title">Parameters</h4>
+                  <ul class="tsd-parameter-list">
+                    <li>
+                      <span
+                        ><span class="tsd-kind-parameter">fn</span>: <span class="tsd-signature-symbol">()</span>
+                        <span class="tsd-signature-symbol">=&gt;</span>
+                        <a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst-1">T</a></span
+                      >
+                    </li>
+                    <li>
+                      <span
+                        ><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">options</span>:
+                        <a
+                          href="../interfaces/debug.LeakTrackerOptions.html"
+                          class="tsd-signature-type tsd-kind-interface"
+                          >LeakTrackerOptions</a
+                        ></span
+                      >
+                    </li>
+                  </ul>
+                </div>
+                <h4 class="tsd-returns-title">
+                  Returns <span class="tsd-signature-symbol">[</span
+                  ><a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst-1">T</a
+                  ><span class="tsd-signature-symbol">]</span> <span class="tsd-signature-keyword">extends</span>
+                  <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">never</span
+                  ><span class="tsd-signature-symbol">]</span><br>    <span class="tsd-signature-symbol">?</span>
+                  <span class="tsd-signature-type">never</span><br>    <span class="tsd-signature-symbol">:</span>
+                  <span class="tsd-signature-type">0</span> <span class="tsd-signature-keyword">extends</span>
+                  <span class="tsd-signature-type">1</span> <span class="tsd-signature-symbol">&amp;</span>
+                  <a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst-1">T</a><br>        <span
+                    class="tsd-signature-symbol"
+                    >?</span
+                  >
+                  <a href="../interfaces/debug.LeakReport.html" class="tsd-signature-type tsd-kind-interface"
+                    >LeakReport</a
+                  ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span
+                  ><span class="tsd-signature-symbol">&gt;</span><br>        <span class="tsd-signature-symbol">:</span>
+                  <a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst-1">T</a>
+                  <span class="tsd-signature-keyword">extends</span> <span class="tsd-signature-type">PromiseLike</span
+                  ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span
+                  ><span class="tsd-signature-symbol">&gt;</span><br>            <span class="tsd-signature-symbol"
+                    >?</span
+                  > <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span
+                  ><a href="../interfaces/debug.LeakReport.html" class="tsd-signature-type tsd-kind-interface"
+                    >LeakReport</a
+                  ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Awaited</span
+                  ><span class="tsd-signature-symbol">&lt;</span
+                  ><a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst-1">T</a
+                  ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span
+                  ><span class="tsd-signature-symbol">&gt;</span><br>            <span class="tsd-signature-symbol"
+                    >:</span
+                  >
+                  <a href="../interfaces/debug.LeakReport.html" class="tsd-signature-type tsd-kind-interface"
+                    >LeakReport</a
+                  ><span class="tsd-signature-symbol">&lt;</span
+                  ><a class="tsd-signature-type tsd-kind-type-parameter" href="#trackleakst-1">T</a
+                  ><span class="tsd-signature-symbol">&gt;</span>
+                </h4>
+                <aside class="tsd-sources">
+                  <ul>
+                    <li>
+                      Defined in
+                      <a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L414"
+                        >src/debug/scope.ts:414</a
                       >
                     </li>
                   </ul>

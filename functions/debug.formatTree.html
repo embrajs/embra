@@ -72,8 +72,8 @@
                 ><span class="tsd-kind-parameter">target</span><span class="tsd-signature-symbol">:</span>
                 <a href="../interfaces/index.BaseScope.html" class="tsd-signature-type tsd-kind-interface">BaseScope</a>
                 <span class="tsd-signature-symbol">|</span>
-                <a href="../interfaces/debug.ScopeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
-                  >ScopeSnapshot</a
+                <a href="../types/debug.LeakSnapshot.html" class="tsd-signature-type tsd-kind-type-alias"
+                  >LeakSnapshot</a
                 ><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span>
                 <span class="tsd-signature-type">string</span><a
                   href="#formattree"
@@ -87,11 +87,9 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Formats a disposal scope,
-                    <a href="../interfaces/debug.ScopeSnapshot.html" class="tsd-kind-interface">ScopeSnapshot</a>,
-                    <code>View</code>,
-                    <a href="../interfaces/debug.GraphTreeNode.html" class="tsd-kind-interface">GraphTreeNode</a>, or
-                    reactive node/collection into a human-readable ASCII tree string.
+                    Formats a disposal scope or
+                    <a href="../types/debug.LeakSnapshot.html" class="tsd-kind-type-alias">LeakSnapshot</a> into a
+                    human-readable ASCII tree string. Always returns <code>&quot;&quot;</code> in production builds.
                   </p>
                 </div>
                 <div class="tsd-parameters">
@@ -104,8 +102,8 @@
                           >BaseScope</a
                         >
                         <span class="tsd-signature-symbol">|</span>
-                        <a href="../interfaces/debug.ScopeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
-                          >ScopeSnapshot</a
+                        <a href="../types/debug.LeakSnapshot.html" class="tsd-signature-type tsd-kind-type-alias"
+                          >LeakSnapshot</a
                         ></span
                       >
                     </li>
@@ -117,8 +115,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L501"
-                        >src/debug/inspect.ts:501</a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L470"
+                        >src/debug/inspect.ts:470</a
                       >
                     </li>
                   </ul>
@@ -128,64 +126,13 @@
             <li class="">
               <div class="tsd-signature tsd-anchor-link" id="formattree-1">
                 <span class="tsd-kind-call-signature">formatTree</span><span class="tsd-signature-symbol">(</span
-                ><span class="tsd-kind-parameter">tree</span><span class="tsd-signature-symbol">:</span>
-                <a href="../interfaces/debug.GraphTreeNode.html" class="tsd-signature-type tsd-kind-interface"
-                  >GraphTreeNode</a
-                ><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span>
-                <span class="tsd-signature-type">string</span><a
-                  href="#formattree-1"
-                  aria-label="Permalink"
-                  class="tsd-anchor-icon"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="../assets/icons.svg#icon-anchor"></use>
-                  </svg></a
-                >
-              </div>
-              <div class="tsd-description">
-                <div class="tsd-comment tsd-typography">
-                  <p>
-                    Formats a
-                    <a href="../interfaces/debug.GraphTreeNode.html" class="tsd-kind-interface">GraphTreeNode</a> into a
-                    human-readable ASCII tree string.
-                  </p>
-                </div>
-                <div class="tsd-parameters">
-                  <h4 class="tsd-parameters-title">Parameters</h4>
-                  <ul class="tsd-parameter-list">
-                    <li>
-                      <span
-                        ><span class="tsd-kind-parameter">tree</span>:
-                        <a href="../interfaces/debug.GraphTreeNode.html" class="tsd-signature-type tsd-kind-interface"
-                          >GraphTreeNode</a
-                        ></span
-                      >
-                    </li>
-                  </ul>
-                </div>
-                <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">string</span></h4>
-                <aside class="tsd-sources">
-                  <ul>
-                    <li>
-                      Defined in
-                      <a
-                        href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L507"
-                        >src/debug/inspect.ts:507</a
-                      >
-                    </li>
-                  </ul>
-                </aside>
-              </div>
-            </li>
-            <li class="">
-              <div class="tsd-signature tsd-anchor-link" id="formattree-2">
-                <span class="tsd-kind-call-signature">formatTree</span><span class="tsd-signature-symbol">(</span
                 ><span class="tsd-kind-parameter">target</span><span class="tsd-signature-symbol">:</span>
                 <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">,</span>
                 <span class="tsd-kind-parameter">direction</span><span class="tsd-signature-symbol">?:</span>
                 <span class="tsd-signature-type">&quot;deps&quot;</span> <span class="tsd-signature-symbol">|</span>
                 <span class="tsd-signature-type">&quot;subs&quot;</span><span class="tsd-signature-symbol">)</span
                 ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span
-                ><a href="#formattree-2" aria-label="Permalink" class="tsd-anchor-icon"
+                ><a href="#formattree-1" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
                   </svg></a
@@ -194,8 +141,10 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Formats a scope, <code>View</code>, or reactive node/collection into a human-readable ASCII tree
-                    string.
+                    Formats a scope, <code>View</code>, reactive node/collection, or <code>watch()</code> /
+                    <code>subscribe()</code> handle into a human-readable ASCII tree string (<code>direction</code>
+                    defaults to <code>&quot;deps&quot;</code> for reactive graphs). Always returns
+                    <code>&quot;&quot;</code> in production builds.
                   </p>
                 </div>
                 <div class="tsd-parameters">
@@ -223,8 +172,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L513"
-                        >src/debug/inspect.ts:513</a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L478"
+                        >src/debug/inspect.ts:478</a
                       >
                     </li>
                   </ul>

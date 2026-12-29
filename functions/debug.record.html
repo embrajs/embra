@@ -68,13 +68,83 @@
           <ul class="tsd-signatures">
             <li class="">
               <div class="tsd-signature tsd-anchor-link" id="record">
+                <span class="tsd-kind-call-signature">record</span><span class="tsd-signature-symbol">(</span
+                ><span class="tsd-kind-parameter">fn</span><span class="tsd-signature-symbol">:</span>
+                <span class="tsd-signature-symbol">()</span> <span class="tsd-signature-symbol">=&gt;</span>
+                <span class="tsd-signature-type">never</span><span class="tsd-signature-symbol">,</span>
+                <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span>
+                <a href="../interfaces/debug.RecordOptions.html" class="tsd-signature-type tsd-kind-interface"
+                  >RecordOptions</a
+                ><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span>
+                <a href="../interfaces/debug.RecordResult.html" class="tsd-signature-type tsd-kind-interface"
+                  >RecordResult</a
+                ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">never</span
+                ><span class="tsd-signature-symbol">&gt;</span
+                ><a href="#record" aria-label="Permalink" class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </div>
+              <div class="tsd-description">
+                <div class="tsd-comment tsd-typography">
+                  <p>
+                    Records all reactivity events during the execution of <code>fn</code> that always throws, capturing
+                    the thrown error in
+                    <a href="../interfaces/debug.RecordResult.html#error" class="tsd-kind-property"
+                      >RecordResult.error</a
+                    >.
+                  </p>
+                </div>
+                <div class="tsd-parameters">
+                  <h4 class="tsd-parameters-title">Parameters</h4>
+                  <ul class="tsd-parameter-list">
+                    <li>
+                      <span
+                        ><span class="tsd-kind-parameter">fn</span>: <span class="tsd-signature-symbol">()</span>
+                        <span class="tsd-signature-symbol">=&gt;</span>
+                        <span class="tsd-signature-type">never</span></span
+                      >
+                    </li>
+                    <li>
+                      <span
+                        ><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">options</span>:
+                        <a href="../interfaces/debug.RecordOptions.html" class="tsd-signature-type tsd-kind-interface"
+                          >RecordOptions</a
+                        ></span
+                      >
+                    </li>
+                  </ul>
+                </div>
+                <h4 class="tsd-returns-title">
+                  Returns
+                  <a href="../interfaces/debug.RecordResult.html" class="tsd-signature-type tsd-kind-interface"
+                    >RecordResult</a
+                  ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">never</span
+                  ><span class="tsd-signature-symbol">&gt;</span>
+                </h4>
+                <aside class="tsd-sources">
+                  <ul>
+                    <li>
+                      Defined in
+                      <a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/record.ts#L144"
+                        >src/debug/record.ts:144</a
+                      >
+                    </li>
+                  </ul>
+                </aside>
+              </div>
+            </li>
+            <li class="">
+              <div class="tsd-signature tsd-anchor-link" id="record-1">
                 <span class="tsd-kind-call-signature">record</span><span class="tsd-signature-symbol">&lt;</span
                 ><a class="tsd-signature-type tsd-kind-type-parameter" href="#recordt">T</a
                 ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span><br>    <span
                   class="tsd-kind-parameter"
                   >fn</span
                 ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">()</span>
-                <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">Promise</span
+                <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">PromiseLike</span
                 ><span class="tsd-signature-symbol">&lt;</span
                 ><a class="tsd-signature-type tsd-kind-type-parameter" href="#recordt">T</a
                 ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br>    <span
@@ -88,10 +158,12 @@
                 ><span class="tsd-signature-symbol">&lt;</span
                 ><a href="../interfaces/debug.RecordResult.html" class="tsd-signature-type tsd-kind-interface"
                   >RecordResult</a
+                ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Awaited</span
                 ><span class="tsd-signature-symbol">&lt;</span
                 ><a class="tsd-signature-type tsd-kind-type-parameter" href="#recordt">T</a
                 ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span
-                ><a href="#record" aria-label="Permalink" class="tsd-anchor-icon"
+                ><span class="tsd-signature-symbol">&gt;</span
+                ><a href="#record-1" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
                   </svg></a
@@ -119,8 +191,8 @@
                     <li>
                       <span
                         ><span class="tsd-kind-parameter">fn</span>: <span class="tsd-signature-symbol">()</span>
-                        <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">Promise</span
-                        ><span class="tsd-signature-symbol">&lt;</span
+                        <span class="tsd-signature-symbol">=&gt;</span>
+                        <span class="tsd-signature-type">PromiseLike</span><span class="tsd-signature-symbol">&lt;</span
                         ><a class="tsd-signature-type tsd-kind-type-parameter" href="#recordt">T</a
                         ><span class="tsd-signature-symbol">&gt;</span></span
                       >
@@ -139,17 +211,19 @@
                   Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span
                   ><a href="../interfaces/debug.RecordResult.html" class="tsd-signature-type tsd-kind-interface"
                     >RecordResult</a
+                  ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Awaited</span
                   ><span class="tsd-signature-symbol">&lt;</span
                   ><a class="tsd-signature-type tsd-kind-type-parameter" href="#recordt">T</a
-                  ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span>
+                  ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span
+                  ><span class="tsd-signature-symbol">&gt;</span>
                 </h4>
                 <aside class="tsd-sources">
                   <ul>
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/record.ts#L144"
-                        >src/debug/record.ts:144</a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/record.ts#L151"
+                        >src/debug/record.ts:151</a
                       >
                     </li>
                   </ul>
@@ -157,25 +231,61 @@
               </div>
             </li>
             <li class="">
-              <div class="tsd-signature tsd-anchor-link" id="record-1">
+              <div class="tsd-signature tsd-anchor-link" id="record-2">
                 <span class="tsd-kind-call-signature">record</span><span class="tsd-signature-symbol">&lt;</span
                 ><a class="tsd-signature-type tsd-kind-type-parameter" href="#recordt-1">T</a
-                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span
-                ><span class="tsd-kind-parameter">fn</span><span class="tsd-signature-symbol">:</span>
-                <span class="tsd-signature-symbol">()</span> <span class="tsd-signature-symbol">=&gt;</span>
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span><br>    <span
+                  class="tsd-kind-parameter"
+                  >fn</span
+                ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">()</span>
+                <span class="tsd-signature-symbol">=&gt;</span>
                 <a class="tsd-signature-type tsd-kind-type-parameter" href="#recordt-1">T</a><span
                   class="tsd-signature-symbol"
                   >,</span
-                > <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span>
+                ><br>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span>
                 <a href="../interfaces/debug.RecordOptions.html" class="tsd-signature-type tsd-kind-interface"
                   >RecordOptions</a
-                ><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span>
+                ><span class="tsd-signature-symbol">,</span><br><span class="tsd-signature-symbol">)</span
+                ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">[</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#recordt-1">T</a
+                ><span class="tsd-signature-symbol">]</span> <span class="tsd-signature-keyword">extends</span>
+                <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">never</span
+                ><span class="tsd-signature-symbol">]</span><br>    <span class="tsd-signature-symbol">?</span>
+                <a href="../interfaces/debug.RecordResult.html" class="tsd-signature-type tsd-kind-interface"
+                  >RecordResult</a
+                ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">never</span
+                ><span class="tsd-signature-symbol">&gt;</span><br>    <span class="tsd-signature-symbol">:</span>
+                <span class="tsd-signature-type">0</span> <span class="tsd-signature-keyword">extends</span>
+                <span class="tsd-signature-type">1</span> <span class="tsd-signature-symbol">&amp;</span>
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#recordt-1">T</a><br>        <span
+                  class="tsd-signature-symbol"
+                  >?</span
+                >
+                <a href="../interfaces/debug.RecordResult.html" class="tsd-signature-type tsd-kind-interface"
+                  >RecordResult</a
+                ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span
+                ><span class="tsd-signature-symbol">&gt;</span><br>        <span class="tsd-signature-symbol">:</span>
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#recordt-1">T</a>
+                <span class="tsd-signature-keyword">extends</span> <span class="tsd-signature-type">PromiseLike</span
+                ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span
+                ><span class="tsd-signature-symbol">&gt;</span><br>            <span class="tsd-signature-symbol"
+                  >?</span
+                > <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span
+                ><a href="../interfaces/debug.RecordResult.html" class="tsd-signature-type tsd-kind-interface"
+                  >RecordResult</a
+                ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Awaited</span
+                ><span class="tsd-signature-symbol">&lt;</span
+                ><a class="tsd-signature-type tsd-kind-type-parameter" href="#recordt-1">T</a
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span
+                ><span class="tsd-signature-symbol">&gt;</span><br>            <span class="tsd-signature-symbol"
+                  >:</span
+                >
                 <a href="../interfaces/debug.RecordResult.html" class="tsd-signature-type tsd-kind-interface"
                   >RecordResult</a
                 ><span class="tsd-signature-symbol">&lt;</span
                 ><a class="tsd-signature-type tsd-kind-type-parameter" href="#recordt-1">T</a
                 ><span class="tsd-signature-symbol">&gt;</span
-                ><a href="#record-1" aria-label="Permalink" class="tsd-anchor-icon"
+                ><a href="#record-2" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
                   </svg></a
@@ -184,8 +294,8 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Records all reactivity events during the synchronous execution of <code>fn</code>
-                    and returns the result, captured events, summary statistics, and a plain-text indented timeline.
+                    Records all reactivity events during the execution of <code>fn</code> (sync or async) and returns
+                    the result, captured events, summary statistics, and a plain-text indented timeline.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -217,7 +327,40 @@
                   </ul>
                 </div>
                 <h4 class="tsd-returns-title">
-                  Returns
+                  Returns <span class="tsd-signature-symbol">[</span
+                  ><a class="tsd-signature-type tsd-kind-type-parameter" href="#recordt-1">T</a
+                  ><span class="tsd-signature-symbol">]</span> <span class="tsd-signature-keyword">extends</span>
+                  <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">never</span
+                  ><span class="tsd-signature-symbol">]</span><br>    <span class="tsd-signature-symbol">?</span>
+                  <a href="../interfaces/debug.RecordResult.html" class="tsd-signature-type tsd-kind-interface"
+                    >RecordResult</a
+                  ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">never</span
+                  ><span class="tsd-signature-symbol">&gt;</span><br>    <span class="tsd-signature-symbol">:</span>
+                  <span class="tsd-signature-type">0</span> <span class="tsd-signature-keyword">extends</span>
+                  <span class="tsd-signature-type">1</span> <span class="tsd-signature-symbol">&amp;</span>
+                  <a class="tsd-signature-type tsd-kind-type-parameter" href="#recordt-1">T</a><br>        <span
+                    class="tsd-signature-symbol"
+                    >?</span
+                  >
+                  <a href="../interfaces/debug.RecordResult.html" class="tsd-signature-type tsd-kind-interface"
+                    >RecordResult</a
+                  ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span
+                  ><span class="tsd-signature-symbol">&gt;</span><br>        <span class="tsd-signature-symbol">:</span>
+                  <a class="tsd-signature-type tsd-kind-type-parameter" href="#recordt-1">T</a>
+                  <span class="tsd-signature-keyword">extends</span> <span class="tsd-signature-type">PromiseLike</span
+                  ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span
+                  ><span class="tsd-signature-symbol">&gt;</span><br>            <span class="tsd-signature-symbol"
+                    >?</span
+                  > <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span
+                  ><a href="../interfaces/debug.RecordResult.html" class="tsd-signature-type tsd-kind-interface"
+                    >RecordResult</a
+                  ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Awaited</span
+                  ><span class="tsd-signature-symbol">&lt;</span
+                  ><a class="tsd-signature-type tsd-kind-type-parameter" href="#recordt-1">T</a
+                  ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span
+                  ><span class="tsd-signature-symbol">&gt;</span><br>            <span class="tsd-signature-symbol"
+                    >:</span
+                  >
                   <a href="../interfaces/debug.RecordResult.html" class="tsd-signature-type tsd-kind-interface"
                     >RecordResult</a
                   ><span class="tsd-signature-symbol">&lt;</span
@@ -229,8 +372,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/record.ts#L151"
-                        >src/debug/record.ts:151</a
+                        href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/record.ts#L158"
+                        >src/debug/record.ts:158</a
                       >
                     </li>
                   </ul>

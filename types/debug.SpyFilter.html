@@ -67,7 +67,8 @@
         <div class="tsd-signature">
           <span class="tsd-kind-type-alias">SpyFilter</span><span class="tsd-signature-symbol">:</span>
           <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span>
-          <span class="tsd-signature-type">RegExp</span> <span class="tsd-signature-symbol">|</span> (<span
+          <span class="tsd-signature-type">RegExp</span> <span class="tsd-signature-symbol">|</span>
+          <span class="tsd-signature-type">object</span> <span class="tsd-signature-symbol">|</span> (<span
             class="tsd-signature-symbol"
             >(</span
           ><span class="tsd-kind-parameter">target</span><span class="tsd-signature-symbol">:</span>
@@ -76,8 +77,8 @@
         </div>
         <div class="tsd-comment tsd-typography">
           <p>
-            Filter predicate or node name pattern for
-            <a href="../functions/debug.spy.html" class="tsd-kind-function">spy</a>.
+            Filter matching reactive nodes by name substring, <code>RegExp</code>, target reference (signal, collection,
+            lens, or <code>watch()</code> / <code>subscribe()</code> handle), or predicate function.
           </p>
         </div>
         <aside class="tsd-sources">
@@ -85,8 +86,8 @@
             <li>
               Defined in
               <a
-                href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/spy.ts#L63"
-                >src/debug/spy.ts:63</a
+                href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/spy.ts#L93"
+                >src/debug/spy.ts:93</a
               >
             </li>
           </ul>

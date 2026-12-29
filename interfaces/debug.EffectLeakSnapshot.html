@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta http-equiv="x-ua-compatible" content="IE=edge">
-    <title>TraceDepDiff | embra - v0.1.0-rc.3</title>
+    <title>EffectLeakSnapshot | embra - v0.1.0-rc.3</title>
     <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
     <meta name="description" content="Documentation for embra">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -60,38 +60,34 @@
         <div class="tsd-page-title">
           <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
             <li><a href="../modules/debug.html">debug</a></li>
-            <li><a href="" aria-current="page">TraceDepDiff</a></li>
+            <li><a href="" aria-current="page">EffectLeakSnapshot</a></li>
           </ul>
-          <h1>Interface TraceDepDiff</h1>
+          <h1>Interface EffectLeakSnapshot</h1>
         </div>
         <section class="tsd-panel tsd-comment">
           <div class="tsd-comment tsd-typography">
             <p>
-              Dependency diff entry reported in a
-              <a href="debug.TraceEvent.html" class="tsd-kind-interface">TraceEvent</a>.
+              Snapshot of an unowned active reactive effect (<code>watch()</code> or <code>source.subscribe()</code>)
+              reported by <a href="../functions/debug.trackLeaks.html" class="tsd-kind-function">trackLeaks</a>.
             </p>
           </div>
         </section>
         <div class="tsd-signature">
-          <span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">TraceDepDiff</span>
-          <span class="tsd-signature-symbol">{</span><br>    <a class="tsd-kind-property" href="#dep">dep</a
-          ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">any</span
+          <span class="tsd-signature-keyword">interface</span>
+          <span class="tsd-kind-interface">EffectLeakSnapshot</span>
+          <span class="tsd-signature-symbol">{</span><br>    <a class="tsd-kind-property" href="#createdat">createdAt</a
+          ><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span
+          ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#disposed">disposed</a
+          ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span
+          ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#disposedat"
+            >disposedAt</a
+          ><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span
           ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#kind">kind</a
-          ><span class="tsd-signature-symbol">:</span>
-          <a href="../types/debug.NodeKind.html" class="tsd-signature-type tsd-kind-type-alias">NodeKind</a>
-          <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span
+          ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;watch&quot;</span>
+          <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;subscribe&quot;</span
           ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#name">name</a
-          ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span
-          ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#prevvalue"
-            >prevValue</a
-          ><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">any</span
-          ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#status">status</a
-          ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;added&quot;</span>
-          <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;updated&quot;</span>
-          <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;unchanged&quot;</span>
-          <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;removed&quot;</span
-          ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#value">value</a
-          ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">any</span
+          ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span>
+          <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span
           ><span class="tsd-signature-symbol">;</span><br><span class="tsd-signature-symbol">}</span>
         </div>
         <aside class="tsd-sources">
@@ -99,8 +95,8 @@
             <li>
               Defined in
               <a
-                href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/trace.ts#L45"
-                >src/debug/trace.ts:45</a
+                href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L25"
+                >src/debug/scope.ts:25</a
               >
             </li>
           </ul>
@@ -124,10 +120,20 @@
                     >
                   </h3>
                   <div class="tsd-index-list">
-                    <a href="#dep" class="tsd-index-link"
+                    <a href="#createdat" class="tsd-index-link"
                       ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
                         <use href="../assets/icons.svg#icon-1024"></use>
-                      </svg><span>dep</span></a
+                      </svg><span>created<wbr>At?</span></a
+                    >
+                    <a href="#disposed" class="tsd-index-link"
+                      ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
+                        <use href="../assets/icons.svg#icon-1024"></use>
+                      </svg><span>disposed</span></a
+                    >
+                    <a href="#disposedat" class="tsd-index-link"
+                      ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
+                        <use href="../assets/icons.svg#icon-1024"></use>
+                      </svg><span>disposed<wbr>At?</span></a
                     >
                     <a href="#kind" class="tsd-index-link"
                       ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
@@ -138,21 +144,6 @@
                       ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
                         <use href="../assets/icons.svg#icon-1024"></use>
                       </svg><span>name</span></a
-                    >
-                    <a href="#prevvalue" class="tsd-index-link"
-                      ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
-                        <use href="../assets/icons.svg#icon-1024"></use>
-                      </svg><span>prev<wbr>Value?</span></a
-                    >
-                    <a href="#status" class="tsd-index-link"
-                      ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
-                        <use href="../assets/icons.svg#icon-1024"></use>
-                      </svg><span>status</span></a
-                    >
-                    <a href="#value" class="tsd-index-link"
-                      ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
-                        <use href="../assets/icons.svg#icon-1024"></use>
-                      </svg><span>value</span></a
                     >
                   </div>
                 </section>
@@ -173,25 +164,75 @@
           </summary>
           <section>
             <section class="tsd-panel tsd-member">
-              <h3 class="tsd-anchor-link" id="dep">
-                <span>dep</span
-                ><a href="#dep" aria-label="Permalink" class="tsd-anchor-icon"
+              <h3 class="tsd-anchor-link" id="createdat">
+                <code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>created<wbr>At</span
+                ><a href="#createdat" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
                   </svg></a
                 >
               </h3>
               <div class="tsd-signature">
-                <span class="tsd-kind-property">dep</span><span class="tsd-signature-symbol">:</span>
-                <span class="tsd-signature-type">any</span>
+                <span class="tsd-kind-property">createdAt</span><span class="tsd-signature-symbol">?:</span>
+                <span class="tsd-signature-type">string</span>
               </div>
               <aside class="tsd-sources">
                 <ul>
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/trace.ts#L46"
-                      >src/debug/trace.ts:46</a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L29"
+                      >src/debug/scope.ts:29</a
+                    >
+                  </li>
+                </ul>
+              </aside>
+            </section>
+            <section class="tsd-panel tsd-member">
+              <h3 class="tsd-anchor-link" id="disposed">
+                <code class="tsd-tag">Readonly</code><span>disposed</span
+                ><a href="#disposed" aria-label="Permalink" class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </h3>
+              <div class="tsd-signature">
+                <span class="tsd-kind-property">disposed</span><span class="tsd-signature-symbol">:</span>
+                <span class="tsd-signature-type">boolean</span>
+              </div>
+              <aside class="tsd-sources">
+                <ul>
+                  <li>
+                    Defined in
+                    <a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L28"
+                      >src/debug/scope.ts:28</a
+                    >
+                  </li>
+                </ul>
+              </aside>
+            </section>
+            <section class="tsd-panel tsd-member">
+              <h3 class="tsd-anchor-link" id="disposedat">
+                <code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>disposed<wbr>At</span
+                ><a href="#disposedat" aria-label="Permalink" class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </h3>
+              <div class="tsd-signature">
+                <span class="tsd-kind-property">disposedAt</span><span class="tsd-signature-symbol">?:</span>
+                <span class="tsd-signature-type">string</span>
+              </div>
+              <aside class="tsd-sources">
+                <ul>
+                  <li>
+                    Defined in
+                    <a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L30"
+                      >src/debug/scope.ts:30</a
                     >
                   </li>
                 </ul>
@@ -199,7 +240,7 @@
             </section>
             <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="kind">
-                <span>kind</span
+                <code class="tsd-tag">Readonly</code><span>kind</span
                 ><a href="#kind" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -208,16 +249,16 @@
               </h3>
               <div class="tsd-signature">
                 <span class="tsd-kind-property">kind</span><span class="tsd-signature-symbol">:</span>
-                <a href="../types/debug.NodeKind.html" class="tsd-signature-type tsd-kind-type-alias">NodeKind</a>
-                <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span>
+                <span class="tsd-signature-type">&quot;watch&quot;</span> <span class="tsd-signature-symbol">|</span>
+                <span class="tsd-signature-type">&quot;subscribe&quot;</span>
               </div>
               <aside class="tsd-sources">
                 <ul>
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/trace.ts#L47"
-                      >src/debug/trace.ts:47</a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L27"
+                      >src/debug/scope.ts:27</a
                     >
                   </li>
                 </ul>
@@ -225,7 +266,7 @@
             </section>
             <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="name">
-                <span>name</span
+                <code class="tsd-tag">Readonly</code><span>name</span
                 ><a href="#name" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -234,93 +275,16 @@
               </h3>
               <div class="tsd-signature">
                 <span class="tsd-kind-property">name</span><span class="tsd-signature-symbol">:</span>
-                <span class="tsd-signature-type">string</span>
+                <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span>
+                <span class="tsd-signature-type">undefined</span>
               </div>
               <aside class="tsd-sources">
                 <ul>
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/trace.ts#L48"
-                      >src/debug/trace.ts:48</a
-                    >
-                  </li>
-                </ul>
-              </aside>
-            </section>
-            <section class="tsd-panel tsd-member">
-              <h3 class="tsd-anchor-link" id="prevvalue">
-                <code class="tsd-tag">Optional</code><span>prev<wbr>Value</span
-                ><a href="#prevvalue" aria-label="Permalink" class="tsd-anchor-icon"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="../assets/icons.svg#icon-anchor"></use>
-                  </svg></a
-                >
-              </h3>
-              <div class="tsd-signature">
-                <span class="tsd-kind-property">prevValue</span><span class="tsd-signature-symbol">?:</span>
-                <span class="tsd-signature-type">any</span>
-              </div>
-              <aside class="tsd-sources">
-                <ul>
-                  <li>
-                    Defined in
-                    <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/trace.ts#L51"
-                      >src/debug/trace.ts:51</a
-                    >
-                  </li>
-                </ul>
-              </aside>
-            </section>
-            <section class="tsd-panel tsd-member">
-              <h3 class="tsd-anchor-link" id="status">
-                <span>status</span
-                ><a href="#status" aria-label="Permalink" class="tsd-anchor-icon"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="../assets/icons.svg#icon-anchor"></use>
-                  </svg></a
-                >
-              </h3>
-              <div class="tsd-signature">
-                <span class="tsd-kind-property">status</span><span class="tsd-signature-symbol">:</span>
-                <span class="tsd-signature-type">&quot;added&quot;</span> <span class="tsd-signature-symbol">|</span>
-                <span class="tsd-signature-type">&quot;updated&quot;</span> <span class="tsd-signature-symbol">|</span>
-                <span class="tsd-signature-type">&quot;unchanged&quot;</span>
-                <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;removed&quot;</span>
-              </div>
-              <aside class="tsd-sources">
-                <ul>
-                  <li>
-                    Defined in
-                    <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/trace.ts#L49"
-                      >src/debug/trace.ts:49</a
-                    >
-                  </li>
-                </ul>
-              </aside>
-            </section>
-            <section class="tsd-panel tsd-member">
-              <h3 class="tsd-anchor-link" id="value">
-                <span>value</span
-                ><a href="#value" aria-label="Permalink" class="tsd-anchor-icon"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="../assets/icons.svg#icon-anchor"></use>
-                  </svg></a
-                >
-              </h3>
-              <div class="tsd-signature">
-                <span class="tsd-kind-property">value</span><span class="tsd-signature-symbol">:</span>
-                <span class="tsd-signature-type">any</span>
-              </div>
-              <aside class="tsd-sources">
-                <ul>
-                  <li>
-                    Defined in
-                    <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/trace.ts#L50"
-                      >src/debug/trace.ts:50</a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L26"
+                      >src/debug/scope.ts:26</a
                     >
                   </li>
                 </ul>
@@ -367,10 +331,18 @@
                   >Properties
                 </summary>
                 <div>
-                  <a href="#dep"
+                  <a href="#createdat"
                     ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
                       <use href="../assets/icons.svg#icon-1024"></use>
-                    </svg><span>dep</span></a
+                    </svg><span>created<wbr>At</span></a
+                  ><a href="#disposed"
+                    ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
+                      <use href="../assets/icons.svg#icon-1024"></use>
+                    </svg><span>disposed</span></a
+                  ><a href="#disposedat"
+                    ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
+                      <use href="../assets/icons.svg#icon-1024"></use>
+                    </svg><span>disposed<wbr>At</span></a
                   ><a href="#kind"
                     ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
                       <use href="../assets/icons.svg#icon-1024"></use>
@@ -379,18 +351,6 @@
                     ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
                       <use href="../assets/icons.svg#icon-1024"></use>
                     </svg><span>name</span></a
-                  ><a href="#prevvalue"
-                    ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
-                      <use href="../assets/icons.svg#icon-1024"></use>
-                    </svg><span>prev<wbr>Value</span></a
-                  ><a href="#status"
-                    ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
-                      <use href="../assets/icons.svg#icon-1024"></use>
-                    </svg><span>status</span></a
-                  ><a href="#value"
-                    ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
-                      <use href="../assets/icons.svg#icon-1024"></use>
-                    </svg><span>value</span></a
                   >
                 </div>
               </details>

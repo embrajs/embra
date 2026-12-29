@@ -83,18 +83,15 @@
             >connected</a
           ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span
           ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#deps">deps</a
-          ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">any</span
-          ><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br>    <a
-            class="tsd-kind-property"
-            href="#dirty"
-            >dirty</a
+          ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span>
+          <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span
+          ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#dirty">dirty</a
           ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span
           ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#disposed">disposed</a
           ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span
           ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#disposedat"
             >disposedAt</a
-          ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Error</span>
-          <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span
+          ><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span
           ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#initialized"
             >initialized</a
           ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span
@@ -104,7 +101,8 @@
             class="tsd-signature-symbol"
             >;</span
           ><br>    <a class="tsd-kind-property" href="#name">name</a><span class="tsd-signature-symbol">:</span>
-          <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br>    <a
+          <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span>
+          <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">;</span><br>    <a
             class="tsd-kind-property"
             href="#pending"
             >pending</a
@@ -113,15 +111,12 @@
           ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span
           ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#staticdeps"
             >staticDeps</a
-          ><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">any</span
-          ><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br>    <a
-            class="tsd-kind-property"
-            href="#subs"
-            >subs</a
-          ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">any</span
-          ><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br>    <a
-            class="tsd-kind-property"
-            href="#syncsubscribercount"
+          ><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span>
+          <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span
+          ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#subs">subs</a
+          ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span>
+          <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span
+          ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#syncsubscribercount"
             >syncSubscriberCount</a
           ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span
           ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#value">value</a
@@ -146,8 +141,8 @@
             <li>
               Defined in
               <a
-                href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L26"
-                >src/debug/inspect.ts:26</a
+                href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L27"
+                >src/debug/inspect.ts:27</a
               >
             </li>
           </ul>
@@ -199,7 +194,7 @@
                     <a href="#disposedat" class="tsd-index-link"
                       ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
                         <use href="../assets/icons.svg#icon-1024"></use>
-                      </svg><span>disposed<wbr>At</span></a
+                      </svg><span>disposed<wbr>At?</span></a
                     >
                     <a href="#initialized" class="tsd-index-link"
                       ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
@@ -266,7 +261,7 @@
           <section>
             <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="asyncsubscribercount">
-                <span>async<wbr>Subscriber<wbr>Count</span
+                <code class="tsd-tag">Readonly</code><span>async<wbr>Subscriber<wbr>Count</span
                 ><a href="#asyncsubscribercount" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -282,8 +277,8 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L42"
-                      >src/debug/inspect.ts:42</a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L43"
+                      >src/debug/inspect.ts:43</a
                     >
                   </li>
                 </ul>
@@ -291,7 +286,7 @@
             </section>
             <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="connected">
-                <span>connected</span
+                <code class="tsd-tag">Readonly</code><span>connected</span
                 ><a href="#connected" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -307,8 +302,8 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L34"
-                      >src/debug/inspect.ts:34</a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L35"
+                      >src/debug/inspect.ts:35</a
                     >
                   </li>
                 </ul>
@@ -316,7 +311,7 @@
             </section>
             <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="deps">
-                <span>deps</span
+                <code class="tsd-tag">Readonly</code><span>deps</span
                 ><a href="#deps" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -325,15 +320,16 @@
               </h3>
               <div class="tsd-signature">
                 <span class="tsd-kind-property">deps</span><span class="tsd-signature-symbol">:</span>
-                <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">[]</span>
+                <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">unknown</span
+                ><span class="tsd-signature-symbol">[]</span>
               </div>
               <aside class="tsd-sources">
                 <ul>
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L37"
-                      >src/debug/inspect.ts:37</a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L38"
+                      >src/debug/inspect.ts:38</a
                     >
                   </li>
                 </ul>
@@ -341,7 +337,7 @@
             </section>
             <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="dirty">
-                <span>dirty</span
+                <code class="tsd-tag">Readonly</code><span>dirty</span
                 ><a href="#dirty" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -357,8 +353,8 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L31"
-                      >src/debug/inspect.ts:31</a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L32"
+                      >src/debug/inspect.ts:32</a
                     >
                   </li>
                 </ul>
@@ -366,7 +362,7 @@
             </section>
             <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="disposed">
-                <span>disposed</span
+                <code class="tsd-tag">Readonly</code><span>disposed</span
                 ><a href="#disposed" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -382,33 +378,7 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L35"
-                      >src/debug/inspect.ts:35</a
-                    >
-                  </li>
-                </ul>
-              </aside>
-            </section>
-            <section class="tsd-panel tsd-member">
-              <h3 class="tsd-anchor-link" id="disposedat">
-                <span>disposed<wbr>At</span
-                ><a href="#disposedat" aria-label="Permalink" class="tsd-anchor-icon"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="../assets/icons.svg#icon-anchor"></use>
-                  </svg></a
-                >
-              </h3>
-              <div class="tsd-signature">
-                <span class="tsd-kind-property">disposedAt</span><span class="tsd-signature-symbol">:</span>
-                <span class="tsd-signature-type">Error</span> <span class="tsd-signature-symbol">|</span>
-                <span class="tsd-signature-type">null</span>
-              </div>
-              <aside class="tsd-sources">
-                <ul>
-                  <li>
-                    Defined in
-                    <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L36"
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L36"
                       >src/debug/inspect.ts:36</a
                     >
                   </li>
@@ -416,8 +386,33 @@
               </aside>
             </section>
             <section class="tsd-panel tsd-member">
+              <h3 class="tsd-anchor-link" id="disposedat">
+                <code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>disposed<wbr>At</span
+                ><a href="#disposedat" aria-label="Permalink" class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </h3>
+              <div class="tsd-signature">
+                <span class="tsd-kind-property">disposedAt</span><span class="tsd-signature-symbol">?:</span>
+                <span class="tsd-signature-type">string</span>
+              </div>
+              <aside class="tsd-sources">
+                <ul>
+                  <li>
+                    Defined in
+                    <a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L37"
+                      >src/debug/inspect.ts:37</a
+                    >
+                  </li>
+                </ul>
+              </aside>
+            </section>
+            <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="initialized">
-                <span>initialized</span
+                <code class="tsd-tag">Readonly</code><span>initialized</span
                 ><a href="#initialized" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -433,8 +428,8 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L30"
-                      >src/debug/inspect.ts:30</a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L31"
+                      >src/debug/inspect.ts:31</a
                     >
                   </li>
                 </ul>
@@ -442,7 +437,7 @@
             </section>
             <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="kind">
-                <span>kind</span
+                <code class="tsd-tag">Readonly</code><span>kind</span
                 ><a href="#kind" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -458,8 +453,8 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L27"
-                      >src/debug/inspect.ts:27</a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L28"
+                      >src/debug/inspect.ts:28</a
                     >
                   </li>
                 </ul>
@@ -467,7 +462,7 @@
             </section>
             <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="name">
-                <span>name</span
+                <code class="tsd-tag">Readonly</code><span>name</span
                 ><a href="#name" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -476,15 +471,16 @@
               </h3>
               <div class="tsd-signature">
                 <span class="tsd-kind-property">name</span><span class="tsd-signature-symbol">:</span>
-                <span class="tsd-signature-type">string</span>
+                <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span>
+                <span class="tsd-signature-type">undefined</span>
               </div>
               <aside class="tsd-sources">
                 <ul>
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L28"
-                      >src/debug/inspect.ts:28</a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L29"
+                      >src/debug/inspect.ts:29</a
                     >
                   </li>
                 </ul>
@@ -492,7 +488,7 @@
             </section>
             <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="pending">
-                <span>pending</span
+                <code class="tsd-tag">Readonly</code><span>pending</span
                 ><a href="#pending" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -508,8 +504,8 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L32"
-                      >src/debug/inspect.ts:32</a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L33"
+                      >src/debug/inspect.ts:33</a
                     >
                   </li>
                 </ul>
@@ -517,7 +513,7 @@
             </section>
             <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="running">
-                <span>running</span
+                <code class="tsd-tag">Readonly</code><span>running</span
                 ><a href="#running" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -533,8 +529,8 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L33"
-                      >src/debug/inspect.ts:33</a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L34"
+                      >src/debug/inspect.ts:34</a
                     >
                   </li>
                 </ul>
@@ -542,7 +538,7 @@
             </section>
             <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="staticdeps">
-                <code class="tsd-tag">Optional</code><span>static<wbr>Deps</span
+                <code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>static<wbr>Deps</span
                 ><a href="#staticdeps" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -551,7 +547,8 @@
               </h3>
               <div class="tsd-signature">
                 <span class="tsd-kind-property">staticDeps</span><span class="tsd-signature-symbol">?:</span>
-                <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">[]</span>
+                <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">unknown</span
+                ><span class="tsd-signature-symbol">[]</span>
               </div>
               <div class="tsd-comment tsd-typography">
                 <p>
@@ -564,8 +561,8 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L39"
-                      >src/debug/inspect.ts:39</a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L40"
+                      >src/debug/inspect.ts:40</a
                     >
                   </li>
                 </ul>
@@ -573,7 +570,7 @@
             </section>
             <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="subs">
-                <span>subs</span
+                <code class="tsd-tag">Readonly</code><span>subs</span
                 ><a href="#subs" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -582,15 +579,16 @@
               </h3>
               <div class="tsd-signature">
                 <span class="tsd-kind-property">subs</span><span class="tsd-signature-symbol">:</span>
-                <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">[]</span>
+                <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">unknown</span
+                ><span class="tsd-signature-symbol">[]</span>
               </div>
               <aside class="tsd-sources">
                 <ul>
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L40"
-                      >src/debug/inspect.ts:40</a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L41"
+                      >src/debug/inspect.ts:41</a
                     >
                   </li>
                 </ul>
@@ -598,7 +596,7 @@
             </section>
             <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="syncsubscribercount">
-                <span>sync<wbr>Subscriber<wbr>Count</span
+                <code class="tsd-tag">Readonly</code><span>sync<wbr>Subscriber<wbr>Count</span
                 ><a href="#syncsubscribercount" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -614,8 +612,8 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L41"
-                      >src/debug/inspect.ts:41</a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L42"
+                      >src/debug/inspect.ts:42</a
                     >
                   </li>
                 </ul>
@@ -623,7 +621,7 @@
             </section>
             <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="value">
-                <span>value</span
+                <code class="tsd-tag">Readonly</code><span>value</span
                 ><a href="#value" aria-label="Permalink" class="tsd-anchor-icon"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <use href="../assets/icons.svg#icon-anchor"></use>
@@ -639,8 +637,8 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/inspect.ts#L29"
-                      >src/debug/inspect.ts:29</a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/inspect.ts#L30"
+                      >src/debug/inspect.ts:30</a
                     >
                   </li>
                 </ul>

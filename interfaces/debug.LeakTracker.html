@@ -66,12 +66,19 @@
         </div>
         <section class="tsd-panel tsd-comment">
           <div class="tsd-comment tsd-typography">
-            <p>Stateful leak tracker for async tests or <code>beforeEach</code> / <code>afterEach</code> hooks.</p>
+            <p>
+              Stateful leak tracker returned by
+              <a href="../functions/debug.trackLeaks.html" class="tsd-kind-function">trackLeaks</a> when invoked without
+              a callback (for async tests, <code>beforeEach</code> / <code>afterEach</code> hooks, or live harness
+              sessions).
+            </p>
           </div>
         </section>
         <div class="tsd-signature">
           <span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">LeakTracker</span>
-          <span class="tsd-signature-symbol">{</span><br>    <a class="tsd-kind-property" href="#size">size</a
+          <span class="tsd-signature-symbol">{</span><br>    <a class="tsd-kind-property" href="#active">active</a
+          ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span
+          ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-property" href="#size">size</a
           ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span
           ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-call-signature" href="#format-1"
             >format</a
@@ -81,10 +88,12 @@
             href="#leaks-1"
             >leaks</a
           ><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span>
-          <a href="debug.ScopeSnapshot.html" class="tsd-signature-type tsd-kind-interface">ScopeSnapshot</a><span
-            class="tsd-signature-symbol"
-            >[]</span
-          ><span class="tsd-signature-symbol">;</span><br>    <a class="tsd-kind-call-signature" href="#stop-1">stop</a
+          <a href="../types/debug.LeakSnapshot.html" class="tsd-signature-type tsd-kind-type-alias"
+            >LeakSnapshot</a
+          ><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br>    <a
+            class="tsd-kind-call-signature"
+            href="#stop-1"
+            >stop</a
           ><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span>
           <span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">;</span><br><span
             class="tsd-signature-symbol"
@@ -96,8 +105,8 @@
             <li>
               Defined in
               <a
-                href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/scope.ts#L39"
-                >src/debug/scope.ts:39</a
+                href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L74"
+                >src/debug/scope.ts:74</a
               >
             </li>
           </ul>
@@ -121,6 +130,11 @@
                     >
                   </h3>
                   <div class="tsd-index-list">
+                    <a href="#active" class="tsd-index-link"
+                      ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
+                        <use href="../assets/icons.svg#icon-1024"></use>
+                      </svg><span>active</span></a
+                    >
                     <a href="#size" class="tsd-index-link"
                       ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
                         <use href="../assets/icons.svg#icon-1024"></use>
@@ -171,6 +185,37 @@
           </summary>
           <section>
             <section class="tsd-panel tsd-member">
+              <h3 class="tsd-anchor-link" id="active">
+                <code class="tsd-tag">Readonly</code><span>active</span
+                ><a href="#active" aria-label="Permalink" class="tsd-anchor-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="../assets/icons.svg#icon-anchor"></use>
+                  </svg></a
+                >
+              </h3>
+              <div class="tsd-signature">
+                <span class="tsd-kind-property">active</span><span class="tsd-signature-symbol">:</span>
+                <span class="tsd-signature-type">boolean</span>
+              </div>
+              <div class="tsd-comment tsd-typography">
+                <p>
+                  Whether this tracker is currently recording new resources (<code>false</code> after
+                  <code>stop()</code> or in production builds).
+                </p>
+              </div>
+              <aside class="tsd-sources">
+                <ul>
+                  <li>
+                    Defined in
+                    <a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L76"
+                      >src/debug/scope.ts:76</a
+                    >
+                  </li>
+                </ul>
+              </aside>
+            </section>
+            <section class="tsd-panel tsd-member">
               <h3 class="tsd-anchor-link" id="size">
                 <code class="tsd-tag">Readonly</code><span>size</span
                 ><a href="#size" aria-label="Permalink" class="tsd-anchor-icon"
@@ -191,8 +236,8 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/scope.ts#L43"
-                      >src/debug/scope.ts:43</a
+                      href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L80"
+                      >src/debug/scope.ts:80</a
                     >
                   </li>
                 </ul>
@@ -242,8 +287,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/scope.ts#L45"
-                            >src/debug/scope.ts:45</a
+                            href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L82"
+                            >src/debug/scope.ts:82</a
                           >
                         </li>
                       </ul>
@@ -266,8 +311,8 @@
                   <div class="tsd-signature tsd-anchor-link" id="leaks-1">
                     <span class="tsd-kind-call-signature">leaks</span><span class="tsd-signature-symbol">()</span
                     ><span class="tsd-signature-symbol">:</span>
-                    <a href="debug.ScopeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
-                      >ScopeSnapshot</a
+                    <a href="../types/debug.LeakSnapshot.html" class="tsd-signature-type tsd-kind-type-alias"
+                      >LeakSnapshot</a
                     ><span class="tsd-signature-symbol">[]</span
                     ><a href="#leaks-1" aria-label="Permalink" class="tsd-anchor-icon"
                       ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -284,8 +329,8 @@
                     </div>
                     <h4 class="tsd-returns-title">
                       Returns
-                      <a href="debug.ScopeSnapshot.html" class="tsd-signature-type tsd-kind-interface"
-                        >ScopeSnapshot</a
+                      <a href="../types/debug.LeakSnapshot.html" class="tsd-signature-type tsd-kind-type-alias"
+                        >LeakSnapshot</a
                       ><span class="tsd-signature-symbol">[]</span>
                     </h4>
                     <aside class="tsd-sources">
@@ -293,8 +338,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/scope.ts#L41"
-                            >src/debug/scope.ts:41</a
+                            href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L78"
+                            >src/debug/scope.ts:78</a
                           >
                         </li>
                       </ul>
@@ -331,8 +376,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/12b4421b389c1b8ff6cdf9e5f677c8dc46d3d80e/src/debug/scope.ts#L47"
-                            >src/debug/scope.ts:47</a
+                            href="https://github.com/embrajs/embra/blob/a60cb2e31b96c16f31a5c6126d0e26766ba9cac6/src/debug/scope.ts#L84"
+                            >src/debug/scope.ts:84</a
                           >
                         </li>
                       </ul>
@@ -382,7 +427,11 @@
                   >Properties
                 </summary>
                 <div>
-                  <a href="#size"
+                  <a href="#active"
+                    ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
+                      <use href="../assets/icons.svg#icon-1024"></use>
+                    </svg><span>active</span></a
+                  ><a href="#size"
                     ><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property">
                       <use href="../assets/icons.svg#icon-1024"></use>
                     </svg><span>size</span></a
