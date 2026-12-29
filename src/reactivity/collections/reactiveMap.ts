@@ -1,6 +1,6 @@
 import type { ValueNode } from "../node";
 import { batch } from "../reactivity";
-import { registerDevNode, runtime } from "../runtime";
+import { runtime } from "../runtime";
 import type { Cleanup, Owned, Readable, Writable } from "../types";
 import {
   type BatchChannel,
@@ -103,9 +103,6 @@ class ReactiveMapImpl<K, V> extends Map<K, V> implements ReactiveMap<K, V>, Reac
       for (const [key, value] of entries) {
         super.set(key, value);
       }
-    }
-    if (__DEV__) {
-      registerDevNode(this);
     }
   }
 

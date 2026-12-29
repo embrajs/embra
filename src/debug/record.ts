@@ -8,10 +8,10 @@ import { type SpyCause, type SpyEvent, type SpyFilter, spy, warnDevOnly } from "
  * @category Debug
  */
 export interface RecordOptions {
-  /** Filter recorded events by node name or predicate. */
-  filter?: SpyFilter;
+  /** Filter recorded events by node name, target reference, or predicate. */
+  readonly filter?: SpyFilter;
   /** Include millisecond timings in the formatted text timeline. Defaults to `false` for deterministic output. */
-  timing?: boolean;
+  readonly timing?: boolean;
 }
 
 /**
@@ -20,14 +20,14 @@ export interface RecordOptions {
  * @category Debug
  */
 export interface RecordStats {
-  sets: number;
-  unchangedSets: number;
-  computes: number;
-  unchangedComputes: number;
-  effects: number;
-  subscribes: number;
-  disposes: number;
-  errors: number;
+  readonly sets: number;
+  readonly unchangedSets: number;
+  readonly computes: number;
+  readonly unchangedComputes: number;
+  readonly effects: number;
+  readonly subscribes: number;
+  readonly disposes: number;
+  readonly errors: number;
 }
 
 /**
@@ -36,11 +36,11 @@ export interface RecordStats {
  * @category Debug
  */
 export interface RecordResult<T> {
-  result: T | undefined;
-  error?: unknown;
-  events: SpyEvent[];
-  stats: RecordStats;
-  text: string;
+  readonly result: T | undefined;
+  readonly error?: unknown;
+  readonly events: readonly SpyEvent[];
+  readonly stats: RecordStats;
+  readonly text: string;
 }
 
 function formatRecordValue(value: unknown): string {
@@ -136,25 +136,41 @@ function formatEventLine(event: SpyEvent, includeTiming: boolean, state: { depth
 }
 
 /**
+ * Records all reactivity events during the execution of `fn` that always throws,
+ * capturing the thrown error in {@link RecordResult.error}.
+ *
+ * @category Debug
+ */
+export function record(fn: () => never, options?: RecordOptions): RecordResult<never>;
+/**
  * Records all reactivity events during the execution of an async function `fn`
  * and resolves with the result, captured events, summary statistics, and a plain-text indented timeline.
  *
  * @category Debug
  */
-export function record<T>(fn: () => Promise<T>, options?: RecordOptions): Promise<RecordResult<T>>;
+export function record<T>(fn: () => PromiseLike<T>, options?: RecordOptions): Promise<RecordResult<Awaited<T>>>;
 /**
- * Records all reactivity events during the synchronous execution of `fn`
+ * Records all reactivity events during the execution of `fn` (sync or async)
  * and returns the result, captured events, summary statistics, and a plain-text indented timeline.
  *
  * @category Debug
  */
-export function record<T>(fn: () => T, options?: RecordOptions): RecordResult<T>;
 export function record<T>(
-  fn: () => T | Promise<T>,
+  fn: () => T,
   options?: RecordOptions,
-): RecordResult<T> | Promise<RecordResult<T>> {
+): [T] extends [never]
+  ? RecordResult<never>
+  : 0 extends 1 & T
+    ? RecordResult<any>
+    : T extends PromiseLike<any>
+      ? Promise<RecordResult<Awaited<T>>>
+      : RecordResult<T>;
+export function record<T>(
+  fn: () => T,
+  options?: RecordOptions,
+): RecordResult<Awaited<T>> | Promise<RecordResult<Awaited<T>>> {
   const events: SpyEvent[] = [];
-  const stats: RecordStats = {
+  const stats = {
     sets: 0,
     unchangedSets: 0,
     computes: 0,
@@ -223,31 +239,31 @@ export function record<T>(
     warnDevOnly();
   }
 
-  const finalize = (result: T | undefined, hasError: boolean, error: unknown): RecordResult<T> => {
+  const finalize = (result: Awaited<T> | undefined, hasError: boolean, error: unknown): RecordResult<Awaited<T>> => {
     if (__DEV__) {
       stop!();
     }
-    const out: RecordResult<T> = {
+    return {
       result,
+      ...(hasError ? { error } : {}),
       events,
       stats,
       text: __DEV__ ? lines!.join("\n") : "",
     };
-    if (hasError) {
-      out.error = error;
-    }
-    return out;
   };
 
   try {
     const res = fn();
-    if ((isObject(res) || isFn(res)) && isFn((res as PromiseLike<T>).then)) {
-      return (res as Promise<T>).then(
+    const then = isObject(res) || isFn(res) ? (res as { then?: unknown }).then : undefined;
+    if (isFn(then)) {
+      return new Promise<Awaited<T>>((resolve, reject) => {
+        then.call(res, resolve, reject);
+      }).then(
         (resolved) => finalize(resolved, false, undefined),
         (err) => finalize(undefined, true, err),
       );
     }
-    return finalize(res as T, false, undefined);
+    return finalize(res as Awaited<T>, false, undefined);
   } catch (err) {
     return finalize(undefined, true, err);
   }

@@ -136,7 +136,7 @@ describe("view & ViewScope", () => {
               });
               expect(s.disposed).toBe(false);
               expect(s.signal.aborted).toBe(false);
-              expect(inspect(s).name).toBe("GuardedComp");
+              expect(inspect(s)?.name).toBe("GuardedComp");
             }),
           );
           return btn;

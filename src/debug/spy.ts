@@ -1,10 +1,18 @@
 import { isFn, isObject } from "../base/utils";
 import { detach, detachable } from "../disposable/detach";
+import { resolveDevScope } from "../disposable/dev";
 import { NodeFlags } from "../reactivity/constants";
 import type { Source } from "../reactivity/node";
 import { type DevSpyEvent, runtime } from "../reactivity/runtime";
 import type { Cleanup } from "../reactivity/types";
-import { formatNodeLabel, getNodeName, isReactiveCollection, type ReactiveCollectionInternal } from "./inspect";
+import {
+  canonicalizeNode,
+  formatNodeLabel,
+  getNodeName,
+  isReactiveCollection,
+  type ReactiveCollectionInternal,
+  resolveReactiveTarget,
+} from "./inspect";
 
 let devOnlyWarned = false;
 
@@ -12,7 +20,7 @@ let devOnlyWarned = false;
 export function warnDevOnly(): void {
   if (!devOnlyWarned) {
     devOnlyWarned = true;
-    console.warn("[embra/debug] spy() and trace(node) require the development build and are no-ops in production.");
+    console.warn("[embra/debug] spy() and record() require the development build and are no-ops in production.");
   }
 }
 
@@ -22,9 +30,9 @@ export function warnDevOnly(): void {
  * @category Debug
  */
 export interface SpyCause {
-  source: any;
-  prevValue: any;
-  nextValue: any;
+  readonly source: any;
+  readonly prevValue: any;
+  readonly nextValue: any;
 }
 
 /**
@@ -33,34 +41,56 @@ export interface SpyCause {
  * @category Debug
  */
 export type SpyEvent =
-  | { type: "batch-start" }
-  | { type: "batch-end"; error?: unknown }
-  | { type: "flush-start"; async: boolean }
-  | { type: "flush-end"; async: boolean; error?: unknown }
-  | { type: "set"; node: any; prevValue: any; nextValue: any; changed: boolean }
-  | { type: "compute-start"; node: any }
+  | { readonly type: "batch-start" }
+  | { readonly type: "batch-end"; readonly error?: unknown }
+  | { readonly type: "flush-start"; readonly async: boolean }
+  | { readonly type: "flush-end"; readonly async: boolean; readonly error?: unknown }
   | {
-      type: "compute-end";
-      node: any;
-      prevValue: any;
-      nextValue: any;
-      changed: boolean;
-      duration: number;
-      cause?: SpyCause;
-      causes?: SpyCause[];
-      error?: unknown;
+      readonly type: "set";
+      readonly node: any;
+      readonly prevValue: any;
+      readonly nextValue: any;
+      readonly changed: boolean;
     }
-  | { type: "effect-start"; node: any }
-  | { type: "effect-end"; node: any; duration: number; cause?: SpyCause; causes?: SpyCause[]; error?: unknown }
-  | { type: "subscribe"; node: any; value: any; sync: boolean; count: number; cause?: SpyCause; causes?: SpyCause[] }
-  | { type: "dispose"; node: any };
+  | { readonly type: "compute-start"; readonly node: any }
+  | {
+      readonly type: "compute-end";
+      readonly node: any;
+      readonly prevValue: any;
+      readonly nextValue: any;
+      readonly changed: boolean;
+      readonly duration: number;
+      readonly cause?: SpyCause;
+      readonly causes?: readonly SpyCause[];
+      readonly error?: unknown;
+    }
+  | { readonly type: "effect-start"; readonly node: any }
+  | {
+      readonly type: "effect-end";
+      readonly node: any;
+      readonly duration: number;
+      readonly cause?: SpyCause;
+      readonly causes?: readonly SpyCause[];
+      readonly error?: unknown;
+    }
+  | {
+      readonly type: "subscribe";
+      readonly node: any;
+      readonly value: any;
+      readonly sync: boolean;
+      readonly count: number;
+      readonly cause?: SpyCause;
+      readonly causes?: readonly SpyCause[];
+    }
+  | { readonly type: "dispose"; readonly node: any };
 
 /**
- * Filter predicate or node name pattern for {@link spy}.
+ * Filter matching reactive nodes by name substring, `RegExp`, target reference
+ * (signal, collection, lens, or `watch()` / `subscribe()` handle), or predicate function.
  *
  * @category Debug
  */
-export type SpyFilter = string | RegExp | ((target: any) => boolean);
+export type SpyFilter = string | RegExp | object | ((target: any) => boolean);
 
 /**
  * Options for {@link spy} with a custom listener.
@@ -68,7 +98,7 @@ export type SpyFilter = string | RegExp | ((target: any) => boolean);
  * @category Debug
  */
 export interface SpyOptions {
-  filter?: SpyFilter;
+  readonly filter?: SpyFilter;
 }
 
 /**
@@ -92,13 +122,13 @@ export interface SpyLogger {
  */
 export interface SpyConsoleOptions extends SpyOptions {
   /** Nest cascading events inside console groups. Defaults to `true`. */
-  cascade?: boolean;
+  readonly cascade?: boolean;
   /** Expand console groups by default instead of collapsing them. Defaults to `true`. */
-  defaultExpand?: boolean;
+  readonly defaultExpand?: boolean;
   /** Print stack traces for `set` and `effect-end` events. Defaults to `false`. */
-  printStack?: boolean;
+  readonly printStack?: boolean;
   /** Custom logger implementation. Defaults to `console`. */
-  logger?: SpyLogger;
+  readonly logger?: SpyLogger;
 }
 
 /**
@@ -110,7 +140,7 @@ export type SpyListener = (event: SpyEvent) => void;
 
 interface ActiveListener {
   fn: SpyListener;
-  filter?: SpyFilter;
+  match?: (target: unknown) => boolean;
 }
 
 interface StartFrame {
@@ -133,16 +163,10 @@ function syncCauses(): WeakMap<object, SpyCause[]> {
 }
 
 function getNodeCauses(node: unknown): SpyCause[] | undefined {
-  return isObject(node) ? syncCauses().get(node) : undefined;
+  return syncCauses().get(node as object);
 }
 
 const NOOP = (): void => {};
-
-/** @internal */
-export function getSpyCause(node: unknown): SpyCause | undefined {
-  const list = getNodeCauses(node);
-  return list !== undefined && list.length > 0 ? list[list.length - 1] : undefined;
-}
 
 function hasSubscribers(source: Source): boolean {
   for (let link = source.subHead_; link !== null; link = link.subNext_) {
@@ -208,15 +232,34 @@ function recordCauses(sourceNode: unknown, prevValue: unknown, nextValue: unknow
   }
 }
 
-function matchesFilter(target: unknown, filter: SpyFilter): boolean {
-  if (isFn(filter)) {
-    return filter(target);
+function resolveSpyFilter(filter: SpyFilter | undefined): ((target: unknown) => boolean) | undefined {
+  if (filter === undefined) {
+    return undefined;
   }
-  const name = getNodeName(target);
   if (typeof filter === "string") {
-    return name === filter || name.includes(filter);
+    return (target) => {
+      const name = getNodeName(target);
+      return name !== undefined && name.includes(filter);
+    };
   }
-  return filter.test(name);
+  if (filter instanceof RegExp) {
+    return (target) => {
+      const name = getNodeName(target);
+      return name !== undefined && filter.test(name);
+    };
+  }
+  const resolved = resolveReactiveTarget(filter);
+  if (resolved !== null) {
+    const canonical = canonicalizeNode(resolved);
+    return (target) => isObject(target) && canonicalizeNode(target) === canonical;
+  }
+  if (isFn(filter)) {
+    if (resolveDevScope(filter) !== undefined) {
+      return () => false;
+    }
+    return filter;
+  }
+  return (target) => target === filter;
 }
 
 function dispatchSpyEvent(raw: DevSpyEvent): void {
@@ -276,7 +319,7 @@ function dispatchSpyEvent(raw: DevSpyEvent): void {
   }
 
   for (const entry of listeners) {
-    if (entry.filter !== undefined && "node" in event && !matchesFilter(event.node, entry.filter)) {
+    if (entry.match !== undefined && "node" in event && !entry.match(event.node)) {
       continue;
     }
     try {
@@ -506,8 +549,8 @@ export function spy(listener: SpyListener, options?: SpyOptions): Cleanup;
 export function spy(listenerOrOptions?: SpyListener | SpyConsoleOptions, maybeOptions?: SpyOptions): Cleanup {
   if (__DEV__) {
     const entry: ActiveListener = isFn(listenerOrOptions)
-      ? { fn: listenerOrOptions, filter: maybeOptions?.filter }
-      : { fn: createConsoleListener(listenerOrOptions), filter: listenerOrOptions?.filter };
+      ? { fn: listenerOrOptions, match: resolveSpyFilter(maybeOptions?.filter) }
+      : { fn: createConsoleListener(listenerOrOptions), match: resolveSpyFilter(listenerOrOptions?.filter) };
 
     if (listeners.size === 0) {
       (runtime.__dev_spies ??= new Set()).add(dispatchSpyEvent);

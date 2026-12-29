@@ -21,7 +21,19 @@ import {
   watch,
   writable,
 } from "embra";
-import { createLeakTracker, formatTree, inspect, record, trackLeaks } from "embra/debug";
+import {
+  formatTree,
+  inspect,
+  type LeakReport,
+  type LeakSnapshot,
+  type LeakTracker,
+  type NodeSnapshot,
+  type RecordResult,
+  record,
+  type ScopeSnapshot,
+  spy,
+  trackLeaks,
+} from "embra/debug";
 import { bindAttr, bindValue, cls, type DynamicFragment, each, match, type View, viewScope, when } from "embra/dom";
 import { Reactive, useDerived, useValue, useWatch, useWritable } from "embra/react";
 
@@ -129,19 +141,50 @@ remit(bus, (emit, ctx) => {
   }
 });
 
-// Unified debug packaged types
-const _scopeSnap = inspect(ownedS);
+// Unified debug packaged types (5 exports)
+const _scopeSnap: ScopeSnapshot | null = inspect(ownedS);
 const _scopeTree: string = formatTree(ownedS);
 const label = writable("title");
 const active = writable(true);
-const _nodeSnap = inspect(label);
+const _nodeSnap: NodeSnapshot<string> | null = inspect(label);
 const _nodeTree: string = formatTree(label, "subs");
-const _tracker = createLeakTracker();
+const _watchStop = watch(() => void label.get());
+const _unknownSnap: ScopeSnapshot | NodeSnapshot | null = inspect(_watchStop);
+if (_unknownSnap && _unknownSnap.kind === "scope") {
+  const _children: readonly ScopeSnapshot[] = _unknownSnap.children;
+  void _children;
+}
+if (_unknownSnap && _unknownSnap.kind === "watch") {
+  const _deps: readonly unknown[] = _unknownSnap.deps;
+  void _deps;
+}
+const _tracker: LeakTracker = trackLeaks({ exclude: [ownedS] });
+const _active: boolean = _tracker.active;
+const _leaks: LeakSnapshot[] = _tracker.leaks();
 // @ts-expect-error LeakTracker does not emit [Symbol.dispose]
 _tracker[Symbol.dispose]();
-const _leakReport = trackLeaks(() => 1);
-const _rec = record(() => 1);
-void [_scopeSnap, _scopeTree, _nodeSnap, _nodeTree, _leakReport, _rec];
+const _leakReport: LeakReport<number> = trackLeaks(() => 1, { exclude: [ownedS] });
+const _asyncLeakReport: Promise<LeakReport<number>> = trackLeaks(async () => 1);
+const _rec: RecordResult<number> = record(() => 1, { filter: label });
+const _asyncRec: Promise<RecordResult<string>> = record(async () => "ok");
+const _neverRec: RecordResult<never> = record(() => {
+  throw new Error("boom");
+});
+const _stopSpy = spy({ filter: _watchStop });
+void [
+  _scopeSnap,
+  _scopeTree,
+  _nodeSnap,
+  _nodeTree,
+  _active,
+  _leaks,
+  _leakReport,
+  _asyncLeakReport,
+  _rec,
+  _asyncRec,
+  _neverRec,
+  _stopSpy,
+];
 
 // React packaged types
 function _ReactSmoke() {

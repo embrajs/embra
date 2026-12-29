@@ -62,10 +62,15 @@ function captureRawStack(entryFn?: StackEntry, fallbackSkip = 4): RawStack {
   return { err: new Error(), skip: fallbackSkip };
 }
 
-function formatStack(raw: RawStack): string {
-  const lines = (raw.err.stack as string).split("\n");
-  const start = lines[0].startsWith("Error") ? raw.skip : raw.skip - 1;
+/** @internal */
+export function formatErrorStack(err: { stack?: string }, skip: number): string {
+  const lines = (err.stack as string).split("\n");
+  const start = lines[0].startsWith("Error") ? skip : skip - 1;
   return lines.slice(start).join("\n");
+}
+
+function formatStack(raw: RawStack): string {
+  return formatErrorStack(raw.err, raw.skip);
 }
 
 function inferNameFromStack(stack: string): string | undefined {

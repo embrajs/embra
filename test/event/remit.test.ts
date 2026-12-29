@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { DETACHED_DISPOSER, emitter, event, remit, scope, until, writable } from "../../src";
-import { createLeakTracker, trackLeaks } from "../../src/debug";
+import { trackLeaks } from "../../src/debug";
 import { setDevMode } from "../setup";
 
 function deferred<T = void>() {
@@ -596,7 +596,7 @@ describe("remit (lazy bridges for event and emitter)", () => {
     const unhandledFail: unknown[] = [];
     const onUnhandledFail = (reason: unknown) => unhandledFail.push(reason);
     process.on("unhandledRejection", onUnhandledFail);
-    const failTracker = createLeakTracker();
+    const failTracker = trackLeaks();
     try {
       const s = scope();
       const blocker$ = s.use(writable(false));
@@ -646,7 +646,7 @@ describe("remit (lazy bridges for event and emitter)", () => {
     const unhandledPostAbort: unknown[] = [];
     const onUnhandledPostAbort = (reason: unknown) => unhandledPostAbort.push(reason);
     process.on("unhandledRejection", onUnhandledPostAbort);
-    const stepTracker = createLeakTracker();
+    const stepTracker = trackLeaks();
     try {
       const s = scope();
       const ready$ = s.use(writable(false));

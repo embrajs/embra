@@ -3,7 +3,7 @@ import { detach, detachable } from "../disposable/detach";
 import { markDevDisposed, registerDevScope } from "../disposable/dev";
 import { appendSub, type IDepItem, type IDepList, type ISubItem, type ISubList, removeSub } from "./broadcast";
 import { CONTRACT_SYMBOL, CONTRACT_VERSION, LinkFlags, NodeFlags } from "./constants";
-import { clearDevCauses, clearQueue, QueueFlags, registerDevNode, runtime, unregisterDevNode } from "./runtime";
+import { clearDevCauses, clearQueue, QueueFlags, runtime } from "./runtime";
 import type {
   Cleanup,
   EffectContext,
@@ -220,7 +220,6 @@ const sourceProto = /* @__PURE__ */ (() =>
             (this as ValueNode).__dev_disposed_at ??= new Error();
           }
           if (!(prevFlags & NodeFlags.Internal)) {
-            unregisterDevNode(this);
             runtime.__dev_spy?.({ type: "dispose", node: this });
           }
         }
@@ -432,7 +431,6 @@ function WatchNode(this: WatchNode, callback: WatchEffect, flags: NodeFlags) {
       if (__DEV__) {
         if (!(this.flags_ & NodeFlags.Internal)) {
           markDevDisposed(this, this.dispose);
-          unregisterDevNode(this);
           runtime.__dev_spy?.({ type: "dispose", node: this });
         }
       }
@@ -795,7 +793,6 @@ function subscribeSource(
   );
   if (__DEV__) {
     if (registerDev) {
-      registerDevNode(node);
       registerDevScope(node, "subscribe", callback.name || undefined, sourceProto.subscribe, 5);
     } else {
       node.flags_ |= NodeFlags.Internal;

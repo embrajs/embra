@@ -2,7 +2,7 @@ import { notSameValueZero } from "../../base/utils";
 import { LinkFlags, NodeFlags } from "../constants";
 import { type Link, type Source, subscribeInternal, ValueNode, type WatchNode } from "../node";
 import { batch } from "../reactivity";
-import { QueueFlags, runtime, unregisterDevNode } from "../runtime";
+import { QueueFlags, runtime } from "../runtime";
 import type { Cleanup, EffectContext, Owned, Readable, Writable } from "../types";
 
 export enum CollectionFlags {
@@ -279,7 +279,6 @@ export function disposeCollection<V>(collection: ReactiveCollection, values: Ite
     collection.flags_ |= CollectionFlags.Disposed;
     if (__DEV__) {
       collection.__dev_disposed_at = new Error();
-      unregisterDevNode(collection);
       runtime.__dev_spy?.({ type: "dispose", node: collection });
     }
     if (collection.source_ !== null) {

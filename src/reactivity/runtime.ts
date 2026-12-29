@@ -42,12 +42,6 @@ export interface Runtime {
   __dev_spy?: (event: DevSpyEvent) => void;
   /** Development-only spy handlers shared across module copies; omitted from production evaluation. */
   __dev_spies?: Set<(event: DevSpyEvent) => void>;
-  /** Development-only active node registry (`WeakRef` set) for late-attach inspection. */
-  __dev_nodes?: Set<WeakRef<object>>;
-  /** Development-only reverse lookup for O(1) removal on `dispose()`. */
-  __dev_nodeRefs?: WeakMap<object, WeakRef<object>>;
-  /** Development-only threshold for lazy dead-WeakRef compaction. */
-  __dev_pruneAt?: number;
   /** Development-only stable monotonic node IDs shared across module copies. */
   __dev_nodeIds?: WeakMap<object, number>;
   /** Development-only monotonic counter for node IDs. */
@@ -75,58 +69,6 @@ export function clearQueue(queue: RuntimeQueue): void {
     queue.items_[i] = undefined;
   }
   queue.head_ = queue.tail_ = 0;
-}
-
-function pruneDeadDevNodes(nodes: Set<WeakRef<object>>): void {
-  for (const ref of nodes) {
-    if (ref.deref() === undefined) {
-      nodes.delete(ref);
-    }
-  }
-  runtime.__dev_pruneAt = Math.max(256, nodes.size * 2);
-}
-
-/** @internal */
-export function registerDevNode(node: object): void {
-  const refs = (runtime.__dev_nodeRefs ??= new WeakMap());
-  if (refs.has(node)) {
-    return;
-  }
-  const nodes = (runtime.__dev_nodes ??= new Set());
-  if (nodes.size >= (runtime.__dev_pruneAt ?? 256)) {
-    pruneDeadDevNodes(nodes);
-  }
-  const ref = new WeakRef(node);
-  refs.set(node, ref);
-  nodes.add(ref);
-}
-
-/** @internal */
-export function unregisterDevNode(node: object): void {
-  const ref = runtime.__dev_nodeRefs?.get(node);
-  if (ref !== undefined) {
-    runtime.__dev_nodeRefs!.delete(node);
-    runtime.__dev_nodes?.delete(ref);
-  }
-}
-
-/** @internal */
-export function getDevNodes(): object[] {
-  const nodes = runtime.__dev_nodes;
-  if (!nodes) {
-    return [];
-  }
-  const alive: object[] = [];
-  for (const ref of nodes) {
-    const target = ref.deref();
-    if (target === undefined) {
-      nodes.delete(ref);
-    } else {
-      alive.push(target);
-    }
-  }
-  runtime.__dev_pruneAt = Math.max(256, nodes.size * 2);
-  return alive;
 }
 
 /** @internal */

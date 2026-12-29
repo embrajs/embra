@@ -1,4 +1,3 @@
-import { registerDevNode } from "../runtime";
 import type { Cleanup, Owned, Readable, Writable } from "../types";
 import {
   type BatchChannel,
@@ -91,9 +90,6 @@ class ReactiveListImpl<V> implements ReactiveList<V>, ReactiveCollection {
     this.source_ = null;
     this.cleanup_ = null;
     this.items_ = values ? [...values] : [];
-    if (__DEV__) {
-      registerDevNode(this);
-    }
   }
 
   public get $(): Readable<ReadonlyReactiveList<V>> {

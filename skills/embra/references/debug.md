@@ -1,68 +1,76 @@
 # Unified Debugging & Leak Detection (`embra/debug`)
 
-Single debugging surface covering scopes, `View`s, reactive signals, and collections with zero production overhead (`getNodes`, `trackLeaks`, `createLeakTracker`, `spy`, `trace`, and `record` degrade to no-ops / empty results in production builds).
+Single debugging surface with 5 exports (`inspect`, `formatTree`, `spy`, `record`, `trackLeaks`) covering scopes, `View`s, reactive signals, collections, and active effects with zero runtime globals in production builds.
 
 ## 1. Unified Inspection & Tree Formatting (`inspect` / `formatTree`)
 
 - **`inspect()`** (no args): inspects the currently executing `computed` or `watch` observer (`NodeSnapshot | null`).
-- **`inspect(target)`**:
-  - `BaseScope` (`scope`, `scopeOne`, `scopeSet`, `scopeMap`, `viewScope`) or `View` (`view()`, `when()`, `match()`, `each()`, or widget exposing `.dispose`) -> `ScopeSnapshot`.
-  - `Readable`, `Writable`, `withSetter` lens, `WatchNode`, or reactive collection -> `NodeSnapshot | null` (non-intrusive; does not trigger lazy evaluation or tracking; includes `staticDeps` on undisposed `derived()` nodes).
-- **`formatTree(target, direction?)`**:
-  - Scope, `View`, or `ScopeSnapshot` -> deterministic ASCII scope hierarchy (`├──` / `└──`).
-  - Reactive node, collection, or `GraphTreeNode` -> ASCII dependency (`"deps"`, default) or observer (`"subs"`) graph (cycle-safe).
+- **`inspect(target)`** (always returns `null` in production builds):
+  - `BaseScope` (`scope`, `scopeOne`, `scopeSet`, `scopeMap`, `viewScope`) or `View` (`view()`, `when()`, `match()`, `each()`, or widget exposing `.dispose`) -> `ScopeSnapshot | null` (`kind`: `"scope" | "scopeSet" | "scopeMap" | "scopeOne" | "unknown"`).
+  - `Readable`, `Writable`, `withSetter` lens, reactive collection (including `collection.$`), or `watch()` / `subscribe()` cleanup handle -> `NodeSnapshot | null` (`kind`: `"writable" | "computed" | "derived" | "lens" | "watch" | "subscribe" | "list" | "map" | "set"`; non-intrusive; includes `staticDeps` on undisposed `derived()` nodes and formatted `disposedAt` stack strings).
+- **`formatTree(target, direction?)`** (always returns `""` in production builds):
+  - Scope, `View`, or `LeakSnapshot` -> deterministic ASCII tree (`├── ` / `└── `).
+  - Reactive node, collection, or `watch()` / `subscribe()` handle -> ASCII dependency (`"deps"`, default) or observer (`"subs"`) graph (marks cycles as `[cycle]`).
 
 ```ts
-import { derived, scope, writable } from "embra";
-import { formatTree, getNodeId, getNodes, inspect } from "embra/debug";
+import { derived, scope, watch, writable } from "embra";
+import { formatTree, inspect } from "embra/debug";
 
 const s = scope({ name: "App" });
 const a$ = s.use(writable(1, { name: "a" }));
 const b$ = derived(a$, (n) => n * 2, { name: "b" });
+const stop = s.use(
+  watch(function render() {
+    b$.get();
+  }),
+);
 
-console.log(inspect(s)); // ScopeSnapshot
-console.log(formatTree(s)); // App (scope) [alive, size=1]
+console.log(inspect(s)); // ScopeSnapshot | null
+console.log(formatTree(s)); // App (scope) [alive, size=2]
 console.log(inspect(b$)); // NodeSnapshot (with staticDeps: [a$])
+console.log(inspect(stop)); // NodeSnapshot (kind: "watch", deps: [b$])
 console.log(formatTree(b$)); // dependency tree
 console.log(formatTree(a$, "subs")); // observer tree
-console.log(getNodeId(b$), getNodes().length);
 s.dispose();
 ```
 
-## 2. Unified Leak Tracking (`trackLeaks` / `createLeakTracker`)
+## 2. Unified Leak Tracking (`trackLeaks`)
 
-`trackLeaks(fn)` and `createLeakTracker()` track **both** undisposed scopes (`scope`, `scopeOne`, `scopeSet`, `scopeMap`, `viewScope`) and unowned active effects (`watch()`, `source.subscribe()`, including forgotten `s.use(bindText(...))` calls):
+`trackLeaks` operates in two modes and tracks **both** undisposed scopes (`scope`, `scopeOne`, `scopeSet`, `scopeMap`, `viewScope`) and unowned active effects (`watch()`, `source.subscribe()`, including forgotten `s.use(bindText(...))` calls):
 
-- Active effects owned by a leaked scope in the same tracking window are rolled under that scope so root counts stay exact.
-- Orphan effects (never registered in a scope, or left alive after their view/scope disposed) are reported directly with `kind: "watch" | "subscribe"` and their creation stack trace.
-- `LeakTracker` exposes `leaks()`, `size`, `format()`, and `stop()` (call `tracker.stop()` in `finally` or `afterEach`).
+- **Callback mode**: `trackLeaks(fn, options?)` — runs sync or async `fn`, stops tracking on completion or error (always rethrowing errors), and returns `LeakReport<T>` or `Promise<LeakReport<Awaited<T>>>`.
+- **Stateful mode**: `trackLeaks(options?)` — returns a `LeakTracker` (`active`, `leaks()`, `size`, `format()`, `stop()`) for `beforeEach` / `afterEach` hooks or live test harnesses (`active === false` in production builds).
+- **Ownership exclusion (`options.exclude`)**: pass long-lived host scopes (`{ exclude: [hostScope] }`) to exclude their entire ownership subtrees (including transitively owned child scopes and effects) from leak reports.
+- Active effects owned by a leaked scope in the same tracking window are rolled under that scope so root counts stay exact; orphan effects are reported as `EffectLeakSnapshot` (`kind: "watch" | "subscribe"`).
 
 ```ts
-import { flush, writable } from "embra";
+import { flush, scope } from "embra";
 import { mount } from "embra/dom";
-import { createLeakTracker, trackLeaks } from "embra/debug";
+import { trackLeaks } from "embra/debug";
 
-// Sync leak check
-const report = trackLeaks(() => {
+// Sync or async leak check
+const report = await trackLeaks(async () => {
   const unmount = mount(document.body, MyView());
   flush();
+  await Promise.resolve();
   unmount();
 });
 // report.total === 0, report.leaks === [], report.text === "No leaks."
 
-// Async / hook leak tracker
-const tracker = createLeakTracker();
+// Stateful tracker with host scope exclusion
+const host = scope({ name: "Host" });
+const tracker = trackLeaks({ exclude: [host] });
 try {
-  // ...async steps...
+  // Resources owned by `host` are excluded; scene leaks are caught
 } finally {
   tracker.stop();
 }
-console.log(tracker.size, tracker.format());
+console.log(tracker.active, tracker.size, tracker.format());
+host.dispose();
 ```
 
-## 3. Recording, Tracing & Spying (`record` / `spy` / `trace` / `untrace` / `customFormatter`)
+## 3. Live Spying & Recording (`spy` / `record`)
 
-- **`record(fn, options?)`**: captures all reactivity events (sync or async) and returns `{ result, error?, events, stats, text }` (deterministic plain-text timeline; `timing: false` by default).
-- **`spy(listenerOrConsoleOptions?, options?)`**: live reactivity lifecycle events (`batch-start`/`end`, `flush-start`/`end`, `set`, `compute-start`/`end`, `effect-start`/`end`, `subscribe`, `dispose`) with multi-source `causes` and latest `cause`; returns a scope-detachable cleanup in development builds.
-- **`trace(target, config?)` / `untrace(target)`**: passive tracing for nodes/collections (preserves `computed` laziness and auto-disconnect) or callback wrapper for `watch`/`computed` functions with dependency diffs.
-- **`customFormatter()`**: idempotently registers Chrome DevTools custom object formatters for reactive nodes and collections.
+- **`spy(listenerOrConsoleOptions?, options?)`**: live reactivity lifecycle events (`batch-start`/`end`, `flush-start`/`end`, `set`, `compute-start`/`end`, `effect-start`/`end`, `subscribe`, `dispose`) with multi-source `causes` and latest `cause`; returns a scope-detachable cleanup in development builds (no-op with one-time warning in production).
+  - `options.filter` accepts a node name substring, `RegExp`, target reference (signal, collection, `collection.$`, `withSetter` lens, or `watch()` / `subscribe()` cleanup handle), or predicate function.
+- **`record(fn, options?)`**: captures all reactivity events during sync or async `fn` and returns `{ result, error?, events, stats, text }` (deterministic plain-text timeline; `timing: false` by default).

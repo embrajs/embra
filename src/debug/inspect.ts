@@ -1,4 +1,5 @@
 import { isFn, isObject } from "../base/utils";
+import { formatErrorStack, getDevRegistry, resolveDevScope } from "../disposable/dev";
 import type { BaseScope, IDisposable } from "../disposable/types";
 import type { ReadonlyReactiveList } from "../reactivity/collections/reactiveList";
 import type { ReadonlyReactiveMap } from "../reactivity/collections/reactiveMap";
@@ -7,16 +8,16 @@ import { CollectionFlags } from "../reactivity/collections/utils";
 import { NodeFlags } from "../reactivity/constants";
 import type { ComputedNode, Lens, Observer, Source, ValueNode, WatchNode } from "../reactivity/node";
 import { isReadable } from "../reactivity/reactivity";
-import { getDevNodeId, getDevNodes, runtime } from "../reactivity/runtime";
+import { getDevNodeId, runtime } from "../reactivity/runtime";
 import type { Readable } from "../reactivity/types";
-import { formatScopeTree, inspectScope, isScopeSnapshot, type ScopeSnapshot } from "./scope";
+import { formatScopeTree, inspectScope, isLeakSnapshot, type LeakSnapshot, type ScopeSnapshot } from "./scope";
 
 /**
  * Kind of reactive node or collection inspected by debug utilities.
  *
  * @category Debug
  */
-export type NodeKind = "writable" | "computed" | "derived" | "lens" | "watch" | "list" | "map" | "set";
+export type NodeKind = "writable" | "computed" | "derived" | "lens" | "watch" | "subscribe" | "list" | "map" | "set";
 
 /**
  * Read-only snapshot of a reactive node or collection without triggering evaluation or tracking.
@@ -24,41 +25,36 @@ export type NodeKind = "writable" | "computed" | "derived" | "lens" | "watch" | 
  * @category Debug
  */
 export interface NodeSnapshot<TValue = any> {
-  kind: NodeKind;
-  name: string;
-  value: TValue;
-  initialized: boolean;
-  dirty: boolean;
-  pending: boolean;
-  running: boolean;
-  connected: boolean;
-  disposed: boolean;
-  disposedAt: Error | null;
-  deps: any[];
+  readonly kind: NodeKind;
+  readonly name: string | undefined;
+  readonly value: TValue;
+  readonly initialized: boolean;
+  readonly dirty: boolean;
+  readonly pending: boolean;
+  readonly running: boolean;
+  readonly connected: boolean;
+  readonly disposed: boolean;
+  readonly disposedAt?: string;
+  readonly deps: readonly unknown[];
   /** Declared static inputs for `derived()` nodes (retained while undisposed even when unobserved). */
-  staticDeps?: any[];
-  subs: any[];
-  syncSubscriberCount: number;
-  asyncSubscriberCount: number;
+  readonly staticDeps?: readonly unknown[];
+  readonly subs: readonly unknown[];
+  readonly syncSubscriberCount: number;
+  readonly asyncSubscriberCount: number;
 }
 
-/**
- * Tree node returned by {@link getDependencyTree} and {@link getObserverTree}.
- *
- * @category Debug
- */
-export interface GraphTreeNode<TValue = any> {
-  node: any;
+interface InternalTreeNode {
+  node: unknown;
   kind: NodeKind;
-  name: string;
-  value: TValue;
+  value: unknown;
   dirty: boolean;
   pending: boolean;
   running: boolean;
   disposed: boolean;
   syncSubscriberCount: number;
   asyncSubscriberCount: number;
-  children: GraphTreeNode[];
+  cycle: boolean;
+  children: InternalTreeNode[];
 }
 
 export interface ReactiveCollectionInternal {
@@ -95,9 +91,23 @@ export function isWatchNode(target: unknown): target is WatchNode {
   );
 }
 
-/** @internal */
-export function unwrapSource(target: unknown): unknown {
+function unwrapSource(target: unknown): unknown {
   return isReadable(target) ? ((target as Lens).lens_ ?? target) : target;
+}
+
+/** @internal */
+export function resolveReactiveTarget(target: unknown): object | null {
+  if (isReadable(target)) {
+    if ((target as Lens).lens_ === undefined) {
+      return runtime.__dev_collectionBySource?.get(target) ?? target;
+    }
+    return target;
+  }
+  if (isWatchNode(target) || isReactiveCollection(target)) {
+    return target;
+  }
+  const resolved = resolveDevScope(target);
+  return isWatchNode(resolved) ? resolved : null;
 }
 
 /** @internal */
@@ -113,7 +123,7 @@ export function getNodeKind(target: unknown): NodeKind | null {
     return node.flags_ & NodeFlags.DepsStatic ? "derived" : "computed";
   }
   if (isWatchNode(target)) {
-    return "watch";
+    return (target as WatchNode).flags_ & NodeFlags.DepsStatic ? "subscribe" : "watch";
   }
   if (isReactiveCollection(target)) {
     const flags = target.flags_;
@@ -123,76 +133,38 @@ export function getNodeKind(target: unknown): NodeKind | null {
 }
 
 /** @internal */
-export function getNodeName(target: unknown): string {
+export function getNodeName(target: unknown): string | undefined {
   if (isReadable(target)) {
     const source = ((target as Lens).lens_ ?? target) as Source;
     if (source.name) {
       return source.name;
     }
     if ((source.flags_ & (NodeFlags.KindComputedNode | NodeFlags.DepsStatic)) === NodeFlags.KindComputedNode) {
-      return (source as ComputedNode).compute_?.name || "";
+      return (source as ComputedNode).compute_?.name || undefined;
     }
-    return "";
+    return undefined;
   }
   if (isWatchNode(target)) {
     const cb = (target as WatchNode).callback_;
-    return cb !== runtime.NOOP_ ? cb.name || "" : "";
+    return cb !== runtime.NOOP_ ? cb.name || undefined : undefined;
   }
-  return "";
+  return undefined;
 }
 
-function canonicalizeNode(target: unknown): object | null {
-  if (!isObject(target)) {
-    return null;
-  }
+/** @internal */
+export function canonicalizeNode(target: object): object {
   const unwrapped = unwrapSource(target) as object;
-  return __DEV__ ? (runtime.__dev_collectionBySource?.get(unwrapped) ?? unwrapped) : unwrapped;
-}
-
-/**
- * Returns the stable monotonic integer ID for a reactive node or collection,
- * assigning one on first lookup. Canonicalizes `withSetter()` lenses (and collection `$` sources in development builds).
- * Returns `null` for non-reactive values.
- *
- * @category Debug
- */
-export function getNodeId(target: unknown): number | null {
-  if (getNodeKind(target) === null) {
-    return null;
-  }
-  return getDevNodeId(canonicalizeNode(target)!);
-}
-
-/**
- * Returns all currently alive registered reactive nodes and collections in development builds.
- * Lazily prunes dead weak references and excludes internal collection backing nodes.
- * Always returns an empty array in production builds.
- *
- * @category Debug
- */
-export function getNodes(): object[] {
-  if (__DEV__) {
-    return getDevNodes();
-  }
-  return [];
+  return runtime.__dev_collectionBySource?.get(unwrapped) ?? unwrapped;
 }
 
 /** @internal */
-export function formatNodeLabel(target: unknown): string {
-  const kind = getNodeKind(target) ?? "node";
+export function formatNodeLabel(target: object): string {
+  const kind = getNodeKind(target)!;
   const name = getNodeName(target);
-  if (name) {
-    return `${kind}(${name})`;
-  }
-  const canonical = canonicalizeNode(target);
-  if (canonical !== null) {
-    return `${kind}#${getDevNodeId(canonical)}`;
-  }
-  return kind;
+  return name ? `${kind}(${name})` : `${kind}#${getDevNodeId(canonicalizeNode(target))}`;
 }
 
-/** @internal */
-export function getCollectionSnapshot(collection: ReactiveCollectionInternal): unknown {
+function getCollectionSnapshot(collection: ReactiveCollectionInternal): unknown {
   const flags = collection.flags_;
   if (flags & CollectionFlags.KindMap) {
     return new Map(Map.prototype[Symbol.iterator].call(collection));
@@ -203,23 +175,16 @@ export function getCollectionSnapshot(collection: ReactiveCollectionInternal): u
   return collection.items_!.slice();
 }
 
-/** @internal */
-export function collectObserverDeps(observer: Observer, upToTail = false): Source[] {
-  const deps: Source[] = [];
-  if (upToTail && observer.depTail_ === null) {
-    return deps;
-  }
+function collectObserverDeps(observer: Observer): unknown[] {
+  const deps: unknown[] = [];
   for (let link = observer.depHead_; link !== null; link = link.depNext_) {
-    deps.push(link.source_);
-    if (upToTail && link === observer.depTail_) {
-      break;
-    }
+    const source = link.source_;
+    deps.push(runtime.__dev_collectionBySource?.get(source) ?? source);
   }
   return deps;
 }
 
-/** @internal */
-export function collectSourceSubs(source: Source): Observer[] {
+function collectSourceSubs(source: Source): Observer[] {
   const subs: Observer[] = [];
   for (let link = source.subHead_; link !== null; link = link.subNext_) {
     const observer = link.observer_;
@@ -248,8 +213,7 @@ function countSubscribers(source: Source, async: boolean): number {
   return count;
 }
 
-/** @internal */
-export function inspectReactive(node: unknown): NodeSnapshot | null {
+function inspectReactive(node: unknown): NodeSnapshot | null {
   const kind = getNodeKind(node);
   if (kind === null) {
     return null;
@@ -258,9 +222,10 @@ export function inspectReactive(node: unknown): NodeSnapshot | null {
   if (kind === "list" || kind === "map" || kind === "set") {
     const collection = node as ReactiveCollectionInternal;
     const source = collection.source_;
+    const disposedAt = collection.__dev_disposed_at ? formatErrorStack(collection.__dev_disposed_at, 3) : undefined;
     return {
       kind,
-      name: "",
+      name: undefined,
       value: getCollectionSnapshot(collection),
       initialized: true,
       dirty: false,
@@ -268,7 +233,7 @@ export function inspectReactive(node: unknown): NodeSnapshot | null {
       running: false,
       connected: source !== null && source.subHead_ !== null,
       disposed: !!(collection.flags_ & CollectionFlags.Disposed),
-      disposedAt: __DEV__ ? (collection.__dev_disposed_at ?? null) : null,
+      ...(disposedAt !== undefined ? { disposedAt } : {}),
       deps: [],
       subs: source !== null ? collectSourceSubs(source) : [],
       syncSubscriberCount: source !== null ? countSubscribers(source, false) : 0,
@@ -276,8 +241,9 @@ export function inspectReactive(node: unknown): NodeSnapshot | null {
     };
   }
 
-  if (kind === "watch") {
+  if (kind === "watch" || kind === "subscribe") {
     const watchNode = node as WatchNode;
+    const disposedAt = getDevRegistry().meta.get(watchNode)?.disposedAt;
     return {
       kind,
       name: getNodeName(watchNode),
@@ -288,7 +254,7 @@ export function inspectReactive(node: unknown): NodeSnapshot | null {
       running: !!(watchNode.flags_ & NodeFlags.Running),
       connected: !!(watchNode.flags_ & NodeFlags.Connected),
       disposed: !!(watchNode.flags_ & NodeFlags.Disposed),
-      disposedAt: null,
+      ...(disposedAt !== undefined ? { disposedAt } : {}),
       deps: collectObserverDeps(watchNode),
       subs: [],
       syncSubscriberCount: 0,
@@ -299,7 +265,15 @@ export function inspectReactive(node: unknown): NodeSnapshot | null {
   const source = ((node as Lens).lens_ ?? node) as Source;
   const flags = source.flags_;
   const isComputed = !!(flags & NodeFlags.KindComputedNode);
-  const snap: NodeSnapshot = {
+  const disposedAt =
+    !isComputed && (source as ValueNode).__dev_disposed_at
+      ? formatErrorStack((source as ValueNode).__dev_disposed_at!, 2)
+      : undefined;
+  const staticDeps =
+    isComputed && (source as ComputedNode).__dev_staticDeps
+      ? (source as ComputedNode).__dev_staticDeps!.map((d) => runtime.__dev_collectionBySource?.get(d) ?? d)
+      : undefined;
+  return {
     kind,
     name: getNodeName(source),
     value: source.value_,
@@ -309,22 +283,20 @@ export function inspectReactive(node: unknown): NodeSnapshot | null {
     running: !!(flags & NodeFlags.Running),
     connected: isComputed ? !!(flags & NodeFlags.Connected) : source.subHead_ !== null,
     disposed: !!(flags & NodeFlags.Disposed),
-    disposedAt: __DEV__ && !isComputed ? ((source as ValueNode).__dev_disposed_at ?? null) : null,
+    ...(disposedAt !== undefined ? { disposedAt } : {}),
     deps: isComputed ? collectObserverDeps(source as ComputedNode) : [],
+    ...(staticDeps !== undefined ? { staticDeps } : {}),
     subs: collectSourceSubs(source),
     syncSubscriberCount: countSubscribers(source, false),
     asyncSubscriberCount: countSubscribers(source, true),
   };
-  if (__DEV__ && isComputed && (source as ComputedNode).__dev_staticDeps) {
-    snap.staticDeps = (source as ComputedNode).__dev_staticDeps!.slice();
-  }
-  return snap;
 }
 
 /**
- * Inspects a disposal scope, `View`, reactive node, or reactive collection without triggering
- * lazy evaluation or dependency tracking. When called with no arguments, inspects the currently
- * executing `computed` or `watch` observer.
+ * Inspects a disposal scope, `View`, reactive node, reactive collection, or `watch()` / `subscribe()`
+ * handle without triggering lazy evaluation or dependency tracking. When called with no arguments,
+ * inspects the currently executing `computed` or `watch` observer.
+ * Always returns `null` in production builds.
  *
  * @category Debug
  */
@@ -336,11 +308,11 @@ export function inspect<TValue = any>(): NodeSnapshot<TValue> | null;
  */
 export function inspect(target: null | undefined): null;
 /**
- * Captures a snapshot of a disposal scope and its live child scopes.
+ * Captures a snapshot of a disposal scope and its live child scopes (`null` in production builds).
  *
  * @category Debug
  */
-export function inspect(target: BaseScope): ScopeSnapshot;
+export function inspect(target: BaseScope): ScopeSnapshot | null;
 /**
  * Inspects a reactive {@link Readable} (or {@link index.Writable | Writable}) node without triggering evaluation or tracking.
  *
@@ -372,33 +344,38 @@ export function inspect<TValue>(target: ReadonlyReactiveSet<TValue>): NodeSnapsh
  */
 export function inspect(target: IDisposable): ScopeSnapshot | null;
 /**
- * Inspects an arbitrary value, returning a {@link NodeSnapshot}, {@link ScopeSnapshot}, or `null`.
+ * Inspects an arbitrary value (including `watch()` and `subscribe()` cleanup handles),
+ * returning a {@link NodeSnapshot}, {@link ScopeSnapshot}, or `null`.
  *
  * @category Debug
  */
 export function inspect(target: unknown): ScopeSnapshot | NodeSnapshot | null;
 export function inspect(...args: unknown[]): ScopeSnapshot | NodeSnapshot | null {
-  if (args.length === 0) {
-    return inspectReactive(runtime.currentObserver_);
+  if (__DEV__) {
+    if (args.length === 0) {
+      return inspectReactive(runtime.currentObserver_);
+    }
+    const target = args[0];
+    const resolved = resolveReactiveTarget(target);
+    if (resolved !== null) {
+      return inspectReactive(resolved);
+    }
+    return inspectScope(target);
   }
-  const target = args[0];
-  const reactive = inspectReactive(target);
-  if (reactive !== null) {
-    return reactive;
-  }
-  return inspectScope(target);
+  return null;
 }
 
-function buildTree(target: unknown, direction: "deps" | "subs", ancestors: Set<object>): GraphTreeNode | null {
-  const snap = inspectReactive(target);
-  if (snap === null) {
+function buildTree(target: unknown, direction: "deps" | "subs", ancestors: Set<object>): InternalTreeNode | null {
+  const resolved = resolveReactiveTarget(target);
+  if (resolved === null) {
     return null;
   }
-  const canonical = canonicalizeNode(target)!;
-  const treeNode: GraphTreeNode = {
-    node: target,
+  const snap = inspectReactive(resolved)!;
+  const canonical = canonicalizeNode(resolved);
+  const isCycle = ancestors.has(canonical);
+  const treeNode: InternalTreeNode = {
+    node: resolved,
     kind: snap.kind,
-    name: snap.name,
     value: snap.value,
     dirty: snap.dirty,
     pending: snap.pending,
@@ -406,9 +383,10 @@ function buildTree(target: unknown, direction: "deps" | "subs", ancestors: Set<o
     disposed: snap.disposed,
     syncSubscriberCount: snap.syncSubscriberCount,
     asyncSubscriberCount: snap.asyncSubscriberCount,
+    cycle: isCycle,
     children: [],
   };
-  if (ancestors.has(canonical)) {
+  if (isCycle) {
     return treeNode;
   }
   ancestors.add(canonical);
@@ -418,24 +396,6 @@ function buildTree(target: unknown, direction: "deps" | "subs", ancestors: Set<o
   }
   ancestors.delete(canonical);
   return treeNode;
-}
-
-/**
- * Builds the upstream dependency tree of a reactive node without triggering evaluation.
- *
- * @category Debug
- */
-export function getDependencyTree(target: unknown): GraphTreeNode | null {
-  return buildTree(target, "deps", new Set());
-}
-
-/**
- * Builds the downstream observer tree of a reactive node or collection without triggering evaluation.
- *
- * @category Debug
- */
-export function getObserverTree(target: unknown): GraphTreeNode | null {
-  return buildTree(target, "subs", new Set());
 }
 
 function formatValueSummary(value: unknown): string {
@@ -460,7 +420,13 @@ function formatValueSummary(value: unknown): string {
   return String(value);
 }
 
-function formatTreeNode(node: GraphTreeNode, prefix: string, isLast: boolean, isRoot: boolean, lines: string[]): void {
+function formatTreeNode(
+  node: InternalTreeNode,
+  prefix: string,
+  isLast: boolean,
+  isRoot: boolean,
+  lines: string[],
+): void {
   const tags: string[] = [];
   if (node.dirty) {
     tags.push("dirty");
@@ -480,56 +446,49 @@ function formatTreeNode(node: GraphTreeNode, prefix: string, isLast: boolean, is
   if (node.asyncSubscriberCount > 0) {
     tags.push(`async:${node.asyncSubscriberCount}`);
   }
-  const label = formatNodeLabel(node.node);
-  const valuePart = node.kind === "watch" ? "" : ` = ${formatValueSummary(node.value)}`;
+  if (node.cycle) {
+    tags.push("cycle");
+  }
+  const label = formatNodeLabel(node.node as object);
+  const valuePart = node.kind === "watch" || node.kind === "subscribe" ? "" : ` = ${formatValueSummary(node.value)}`;
   const tagPart = tags.length > 0 ? ` [${tags.join(", ")}]` : "";
-  const connector = isRoot ? "" : isLast ? "└─ " : "├─ ";
+  const connector = isRoot ? "" : isLast ? "└── " : "├── ";
   lines.push(`${prefix}${connector}${label}${valuePart}${tagPart}`);
 
-  const childPrefix = isRoot ? "" : `${prefix}${isLast ? "   " : "│  "}`;
+  const childPrefix = isRoot ? "" : `${prefix}${isLast ? "    " : "│   "}`;
   for (let i = 0; i < node.children.length; i++) {
     formatTreeNode(node.children[i], childPrefix, i === node.children.length - 1, false, lines);
   }
 }
 
 /**
- * Formats a disposal scope, {@link ScopeSnapshot}, `View`, {@link GraphTreeNode}, or reactive
- * node/collection into a human-readable ASCII tree string.
+ * Formats a disposal scope or {@link LeakSnapshot} into a human-readable ASCII tree string.
+ * Always returns `""` in production builds.
  *
  * @category Debug
  */
-export function formatTree(target: BaseScope | ScopeSnapshot): string;
+export function formatTree(target: BaseScope | LeakSnapshot): string;
 /**
- * Formats a {@link GraphTreeNode} into a human-readable ASCII tree string.
- *
- * @category Debug
- */
-export function formatTree(tree: GraphTreeNode): string;
-/**
- * Formats a scope, `View`, or reactive node/collection into a human-readable ASCII tree string.
+ * Formats a scope, `View`, reactive node/collection, or `watch()` / `subscribe()` handle
+ * into a human-readable ASCII tree string (`direction` defaults to `"deps"` for reactive graphs).
+ * Always returns `""` in production builds.
  *
  * @category Debug
  */
 export function formatTree(target: unknown, direction?: "deps" | "subs"): string;
-export function formatTree(targetOrTree: unknown, direction: "deps" | "subs" = "deps"): string {
-  if (isScopeSnapshot(targetOrTree)) {
-    return formatScopeTree(targetOrTree);
+export function formatTree(target: unknown, direction: "deps" | "subs" = "deps"): string {
+  if (__DEV__) {
+    if (isLeakSnapshot(target)) {
+      return formatScopeTree(target);
+    }
+    const tree = buildTree(target, direction, new Set());
+    if (tree !== null) {
+      const lines: string[] = [];
+      formatTreeNode(tree, "", true, true, lines);
+      return lines.join("\n");
+    }
+    const scopeSnap = inspectScope(target);
+    return scopeSnap !== null ? formatScopeTree(scopeSnap) : "";
   }
-  const isTree =
-    isObject(targetOrTree) &&
-    "children" in targetOrTree &&
-    "node" in targetOrTree &&
-    Array.isArray((targetOrTree as GraphTreeNode).children);
-  const tree = isTree
-    ? (targetOrTree as GraphTreeNode)
-    : direction === "subs"
-      ? getObserverTree(targetOrTree)
-      : getDependencyTree(targetOrTree);
-  if (tree !== null) {
-    const lines: string[] = [];
-    formatTreeNode(tree, "", true, true, lines);
-    return lines.join("\n");
-  }
-  const scopeSnap = inspectScope(targetOrTree);
-  return scopeSnap !== null ? formatScopeTree(scopeSnap) : "";
+  return "";
 }

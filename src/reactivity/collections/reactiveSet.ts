@@ -1,6 +1,6 @@
 import type { ValueNode } from "../node";
 import { batch } from "../reactivity";
-import { registerDevNode, runtime } from "../runtime";
+import { runtime } from "../runtime";
 import type { Cleanup, Owned, Readable, Writable } from "../types";
 import {
   type BatchChannel,
@@ -99,9 +99,6 @@ class ReactiveSetImpl<V> extends Set<V> implements ReactiveSet<V>, ReactiveColle
       for (const value of values) {
         super.add(value);
       }
-    }
-    if (__DEV__) {
-      registerDevNode(this);
     }
   }
 

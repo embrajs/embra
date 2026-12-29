@@ -9,7 +9,7 @@ import {
   withSetter,
   writable,
 } from "embra";
-import { formatTree, inspect, trace, untrace } from "embra/debug";
+import { formatTree, inspect, spy } from "embra/debug";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 describe("withSetter", () => {
@@ -108,7 +108,7 @@ describe("withSetter", () => {
     stop();
   });
 
-  it("supports toJSON, toString, valueOf, and debug inspect/trace", () => {
+  it("supports toJSON, toString, valueOf, and debug inspect/spy", () => {
     const date$ = writable(new Date("2026-01-01T00:00:00.000Z"), { name: "date" });
     const dateView$ = withSetter(date$, (iso: string) => date$.set(new Date(iso)));
     expect(JSON.stringify(dateView$)).toBe('"2026-01-01T00:00:00.000Z"');
@@ -137,13 +137,15 @@ describe("withSetter", () => {
     });
 
     const values: number[] = [];
-    const traced = trace(numView$, {
-      onEvent: (event) => values.push(event.value),
-    });
-    expect(traced).toBe(numView$);
+    const stopSpy = spy(
+      (event) => {
+        if (event.type === "set") values.push(event.nextValue);
+      },
+      { filter: numView$ },
+    );
     numView$.set(43);
     expect(values).toEqual([43]);
-    untrace(numView$);
+    stopSpy();
   });
 
   it("supports distinct read/write types and accepts both Owned and borrowed Readables", () => {

@@ -96,10 +96,10 @@ describe("packaged dist artifacts", () => {
       "Dev diagnostics missing from index.dev.mjs",
     );
     assert.ok(
-      !/getDevRegistry|__dev_scope|__dev_staticDeps|__dev_disposed_at|__dev_collectionBySource|nodeEntries|nodeSpyCleanup|getSpyCause/.test(
+      !/getDevRegistry|__dev_scope|__dev_staticDeps|__dev_disposed_at|__dev_collectionBySource|debugger/.test(
         bundles["debug.mjs"],
       ),
-      "Dev-only fields leaked into debug.mjs",
+      "Dev-only fields or debugger leaked into debug.mjs",
     );
     assert.ok(!/\bdev_/.test(bundles["dom.mjs"]), "Dev identifier leaked into dom.mjs");
     assert.ok(
@@ -183,10 +183,10 @@ describe("packaged dist artifacts", () => {
     );
 
     const debugStubCode = await bundleConsumer(
-      'import { getNodes, createLeakTracker, trackLeaks, spy, record } from "./dist/debug.mjs"; console.log(getNodes(), createLeakTracker().size, trackLeaks(() => 1), spy(), record(() => 1));',
+      'import { inspect, formatTree, trackLeaks, spy, record } from "./dist/debug.mjs"; console.log(inspect({}), formatTree({}), trackLeaks().size, trackLeaks(() => 1), spy(), record(() => 1));',
       { minify: true },
     );
-    assert.ok(!/globalThis|Symbol\.for|formatEventLine|__dev_scope/.test(debugStubCode));
+    assert.ok(!/globalThis|Symbol\.for|formatEventLine|__dev_scope|debugger/.test(debugStubCode));
   });
 
   it("preserves runtime behavior of tree-shaken withSetter and core reactive graphs", async () => {

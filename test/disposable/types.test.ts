@@ -77,9 +77,9 @@ describe("OwnedScope type boundaries", () => {
     borrowedMap.use("a", () => {});
     borrowedMap.flush("a");
 
-    expect(inspect(borrowedScope).kind).toBe("scope");
+    expect(inspect(borrowedScope)?.kind).toBe("scope");
     expect(formatTree(borrowedSet)).toContain("scopeSet");
-    expect(inspect(borrowedMap).kind).toBe("scopeMap");
+    expect(inspect(borrowedMap)?.kind).toBe("scopeMap");
 
     // Compile-time checks: borrowed scopes hide disposal, full flush, and DisposableLike ownership
     if (false as boolean) {

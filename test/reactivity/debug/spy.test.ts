@@ -172,28 +172,80 @@ describe("spy", () => {
     stopSpy();
   });
 
-  it("supports string, RegExp, and predicate filters", () => {
+  it("supports string, RegExp, target object/handle, and predicate filters safely", () => {
     const a$ = writable(0, { name: "cart.count" });
     const b$ = writable(0, { name: "user.age" });
+    const anon$ = writable(0);
+    const list = reactiveList([1]);
+    const stopWatch = watch(
+      () => {
+        a$.get();
+      },
+      { sync: true },
+    );
+    const stopSub = a$.subscribe(() => {}, { sync: true, immediate: false });
+    const ownedScope = scope({ name: "SafeScope" });
 
     const strEvents: SpyEvent[] = [];
     const regEvents: SpyEvent[] = [];
+    const undefRegEvents: SpyEvent[] = [];
     const fnEvents: SpyEvent[] = [];
+    const targetEvents: SpyEvent[] = [];
+    const colEvents: SpyEvent[] = [];
+    const watchEvents: SpyEvent[] = [];
+    const subEvents: SpyEvent[] = [];
+    const scopeDisposerEvents: SpyEvent[] = [];
+    const plainObjEvents: SpyEvent[] = [];
 
     const s1 = spy((e) => strEvents.push(e), { filter: "cart" });
     const s2 = spy((e) => regEvents.push(e), { filter: /^user\./ });
-    const s3 = spy((e) => fnEvents.push(e), { filter: (t) => t === a$ });
+    const s3 = spy((e) => undefRegEvents.push(e), { filter: /undef/ });
+    const s4 = spy((e) => fnEvents.push(e), { filter: (t) => t === a$ });
+    const s5 = spy((e) => targetEvents.push(e), { filter: a$ });
+    const s6 = spy((e) => colEvents.push(e), { filter: list.$ });
+    const s7 = spy((e) => watchEvents.push(e), { filter: stopWatch });
+    const s8 = spy((e) => subEvents.push(e), { filter: stopSub });
+    const s9 = spy((e) => scopeDisposerEvents.push(e), { filter: ownedScope.dispose });
+    const s10 = spy((e) => plainObjEvents.push(e), { filter: {} });
 
     a$.set(1);
     b$.set(2);
+    anon$.set(3);
+    list.push(2);
 
     expect(strEvents.filter((e) => e.type === "set")).toHaveLength(1);
     expect(regEvents.filter((e) => e.type === "set")).toHaveLength(1);
+    // Unnamed nodes must not throw or falsely match /undef/
+    expect(undefRegEvents.filter((e) => e.type === "set")).toHaveLength(0);
     expect(fnEvents.filter((e) => e.type === "set")).toHaveLength(1);
+    expect(targetEvents.filter((e) => e.type === "set")).toHaveLength(1);
+    expect(colEvents.filter((e) => e.type === "set")).toHaveLength(1);
+    // Passing watch / subscribe / scope disposers as filters must NOT invoke & dispose them
+    expect(watchEvents.map((e) => e.type)).toEqual(["effect-start", "effect-end"]);
+    expect(ownedScope.disposed).toBe(false);
+    expect(scopeDisposerEvents.filter((e) => "node" in e)).toHaveLength(0);
+    expect(plainObjEvents.filter((e) => "node" in e)).toHaveLength(0);
+
+    stopSub();
+    expect(subEvents.filter((e) => e.type === "dispose")).toHaveLength(1);
+    stopWatch();
+    expect(watchEvents.filter((e) => e.type === "dispose")).toHaveLength(1);
 
     s1();
     s2();
     s3();
+    s4();
+    s5();
+    s6();
+    s7();
+    s8();
+    s9();
+    s10();
+    ownedScope.dispose();
+    list.dispose();
+    anon$.dispose();
+    b$.dispose();
+    a$.dispose();
   });
 
   it("supports built-in console mode with cascade and flat modes", async () => {

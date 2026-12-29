@@ -1,15 +1,6 @@
 import { batch, computed, derived, reactiveList, reactiveMap, reactiveSet, watch, withSetter, writable } from "embra";
-import {
-  formatTree,
-  getDependencyTree,
-  getNodeId,
-  getNodes,
-  getObserverTree,
-  inspect,
-  type NodeSnapshot,
-} from "embra/debug";
+import { formatTree, inspect, type NodeSnapshot } from "embra/debug";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { registerDevNode, runtime } from "../../../src/reactivity/runtime";
 import { setDevMode } from "../../setup";
 
 afterEach(() => {
@@ -107,13 +98,19 @@ describe("inspect", () => {
     });
   });
 
-  it("inspects reactive collections without triggering tracking or allocating $", () => {
+  it("inspects reactive collections and canonicalizes collection.$ without triggering tracking", () => {
     const list = reactiveList([1, 2]);
     const map = reactiveMap([["a", 1]]);
     const set = reactiveSet(["x"]);
 
-    expect(inspect(list)).toMatchObject({ kind: "list", value: [1, 2], connected: false, disposed: false });
-    expect(inspect(map)).toMatchObject({ kind: "map", connected: false, disposed: false });
+    expect(inspect(list)).toMatchObject({
+      kind: "list",
+      name: undefined,
+      value: [1, 2],
+      connected: false,
+      disposed: false,
+    });
+    expect(inspect(map)).toMatchObject({ kind: "map", name: undefined, connected: false, disposed: false });
     expect(inspect(map)?.value.get("a")).toBe(1);
     expect(inspect(set)?.value.has("x")).toBe(true);
 
@@ -134,59 +131,86 @@ describe("inspect", () => {
     expect(c$.get()).toBe(1);
     expect(runs).toBe(1);
 
+    // Canonicalizes list.$ in inspect, derived staticDeps, and deps
+    const len$ = derived(list.$, (l) => l.length, { name: "len" });
+    expect(inspect(list.$)).toMatchObject({ kind: "list", value: [1, 2, 3] });
+    expect(inspect(len$)?.staticDeps).toEqual([list]);
+    expect(len$.get()).toBe(3);
+    expect(inspect(len$)?.deps).toEqual([list]);
+
     // With subscriber on .$
-    const stop = list.$.subscribe(() => {});
+    const stop = list.$.subscribe(function onList() {});
     expect(inspect(list)).toMatchObject({ connected: true, asyncSubscriberCount: 1, syncSubscriberCount: 0 });
+    expect(inspect(stop)).toMatchObject({ kind: "subscribe", name: "onList", deps: [list], disposed: false });
+    expect(formatTree(stop)).toMatch(/^subscribe\(onList\)\n└── list#\d+ = Array\(3\) \[async:1\]$/);
     stop();
+    len$.dispose();
+    c$.dispose();
+    list.dispose();
+    map.dispose();
+    set.dispose();
   });
 
-  it("reports disposed state and disposedAt in development, and omits disposedAt in production", () => {
+  it("reports disposed state and formatted disposedAt stack string in dev, and returns null in prod", () => {
     const w$ = writable(1);
+    expect(inspect(w$)?.disposedAt).toBeUndefined();
     w$.dispose();
-    expect(inspect(w$)?.disposed).toBe(true);
-    expect(inspect(w$)?.disposedAt).toBeInstanceOf(Error);
+    const wSnap = inspect(w$)!;
+    expect(wSnap.disposed).toBe(true);
+    expect(wSnap.disposedAt).toBeTypeOf("string");
+    expect(wSnap.disposedAt).not.toMatch(/^Error\n/);
+
+    const list = reactiveList([1]);
+    list.dispose();
+    const listSnap = inspect(list)!;
+    expect(listSnap.disposed).toBe(true);
+    expect(listSnap.disposedAt).toBeTypeOf("string");
+    expect(listSnap.disposedAt).not.toMatch(/^Error\n/);
 
     const c$ = computed(() => 1);
     c$.dispose();
     expect(inspect(c$)?.disposed).toBe(true);
-    expect(inspect(c$)?.disposedAt).toBeNull();
+    expect(inspect(c$)?.disposedAt).toBeUndefined();
 
     setDevMode(false);
     const wProd$ = writable(2);
     wProd$.dispose();
-    expect(inspect(wProd$)?.disposed).toBe(true);
-    expect(inspect(wProd$)?.disposedAt).toBeNull();
+    expect(inspect(wProd$)).toBeNull();
+    expect(formatTree(wProd$)).toBe("");
+    expect(inspect()).toBeNull();
   });
 
-  it("builds and formats dependency and observer trees", () => {
-    expect(getDependencyTree(null)).toBeNull();
-    expect(getObserverTree(undefined)).toBeNull();
-
+  it("formats dependency and observer trees with unified 4-char box connectors", () => {
     const a$ = writable(1, { name: "a" });
     const b$ = computed(() => a$.get() * 2, { name: "b" });
     const c$ = derived([a$, b$], (a, b) => a + b, { name: "c" });
-    const stopSub = c$.subscribe(() => {}, { sync: true });
+    const stopSub = c$.subscribe(function syncSub() {}, { sync: true });
     const stopAsyncSub = c$.subscribe(() => {});
 
-    const depTree = getDependencyTree(c$)!;
-    expect(depTree.kind).toBe("derived");
-    expect(depTree.children.map((x) => x.name)).toEqual(["a", "b"]);
+    const formattedDep = formatTree(c$);
+    expect(formattedDep).toBe(
+      [
+        "derived(c) = 3 [sync:1, async:1]",
+        "├── writable(a) = 1",
+        "└── computed(b) = 2",
+        "    └── writable(a) = 1",
+      ].join("\n"),
+    );
 
-    const obsTree = getObserverTree(a$)!;
-    expect(obsTree.kind).toBe("writable");
-    expect(obsTree.children.length).toBe(2);
+    const formattedObs = formatTree(a$, "subs");
+    expect(formattedObs).toBe(
+      [
+        "writable(a) = 1",
+        "├── derived(c) = 3 [sync:1, async:1]",
+        "└── computed(b) = 2",
+        "    └── derived(c) = 3 [sync:1, async:1]",
+      ].join("\n"),
+    );
 
-    const formattedDep = formatTree(depTree);
-    expect(formattedDep).toContain("derived(c) = 3 [sync:1, async:1]");
-    expect(formattedDep).toContain("├─ writable(a) = 1");
-    expect(formattedDep).toContain("└─ computed(b) = 2");
-
-    // Direct target overload and invalid target
-    expect(formatTree(c$)).toBe(formattedDep);
-    expect(formatTree(a$, "subs")).toBe(formatTree(getObserverTree(a$)!));
     expect(formatTree(null)).toBe("");
+    expect(formatTree(undefined)).toBe("");
 
-    // compute_.name fallback and stable 4-hex handles for anonymous nodes
+    // compute_.name fallback and stable numeric handles for anonymous nodes
     const namedFnComputed$ = computed(function calcTotal() {
       return a$.get();
     });
@@ -195,6 +219,7 @@ describe("inspect", () => {
 
     const anon1$ = writable(1);
     const anon2$ = writable(2);
+    expect(inspect(anon1$)?.name).toBeUndefined();
     const tree1 = formatTree(anon1$);
     const tree2 = formatTree(anon1$);
     const tree3 = formatTree(anon2$);
@@ -214,7 +239,7 @@ describe("inspect", () => {
     const nullProto$ = writable(Object.create(null));
     const root$ = derived([fnVal$, anonFn$, arr$, map$, set$, obj$, str$, nullProto$], () => 0);
     root$.get();
-    const formattedValues = formatTree(getDependencyTree(root$)!);
+    const formattedValues = formatTree(root$);
     expect(formattedValues).toContain("[Function: namedFn]");
     expect(formattedValues).toContain("Array(2)");
     expect(formattedValues).toContain("Map(1)");
@@ -222,20 +247,20 @@ describe("inspect", () => {
     expect(formattedValues).toContain("Object");
     expect(formattedValues).toContain('"abc"');
 
-    // Also cover watch node, pending, running, and collection name in observer tree
+    // Watch & subscribe handles in inspect and formatTree, plus pending & running tags
     const stopWatch = watch(() => {
       c$.get();
     });
-    const watchNode = getObserverTree(c$)!.children.find((node) => node.kind === "watch")!.node;
+    expect(formatTree(stopWatch)).toMatch(/^watch#\d+\n└── derived\(c\)/);
     batch(() => {
       a$.set(3);
-      expect(formatTree(getObserverTree(a$)!)).toContain("watch");
-      expect(formatTree(getObserverTree(a$)!)).toContain("[dirty, pending]");
+      expect(formatTree(a$, "subs")).toContain("watch#");
+      expect(formatTree(a$, "subs")).toContain("[dirty, pending]");
     });
 
     let runningFormatted = "";
     const running$ = computed(() => {
-      runningFormatted = formatTree(getDependencyTree(running$)!);
+      runningFormatted = formatTree(running$);
       return 1;
     });
     expect(running$.get()).toBe(1);
@@ -243,19 +268,30 @@ describe("inspect", () => {
 
     const list = reactiveList([1]);
     const stopListSub = list.$.subscribe(() => {});
-    expect(formatTree(getObserverTree(list)!)).toMatch(/list#\d+ = Array\(1\)/);
+    expect(formatTree(list, "subs")).toMatch(/list#\d+ = Array\(1\)/);
+    expect(formatTree(list.$, "subs")).toMatch(/list#\d+ = Array\(1\)/);
     stopListSub();
 
     stopWatch();
-    expect(inspect(watchNode)).toMatchObject({ kind: "watch", name: "", disposed: true });
+    expect(inspect(stopWatch)).toMatchObject({ kind: "watch", name: undefined, disposed: true });
+    expect(inspect(stopSub)).toMatchObject({ kind: "subscribe", name: "syncSub", disposed: false });
     stopSub();
     stopAsyncSub();
-    expect(formatTree(getDependencyTree(c$)!)).toContain("[dirty]");
+    expect(inspect(stopSub)).toMatchObject({ kind: "subscribe", name: undefined, disposed: true });
+    expect(formatTree(c$)).toContain("[dirty]");
     c$.dispose();
-    expect(formatTree(getDependencyTree(c$)!)).toContain("[disposed]");
+    expect(formatTree(c$)).toContain("[disposed]");
+
+    list.dispose();
+    root$.dispose();
+    namedFnComputed$.dispose();
+    anon1$.dispose();
+    anon2$.dispose();
+    b$.dispose();
+    a$.dispose();
   });
 
-  it("exposes staticDeps, preserves derived compute.name, canonicalizes IDs, and guards tree cycles", () => {
+  it("exposes staticDeps, preserves derived compute.name, marks cycles in formatTree, and prunes prod paths", () => {
     const a$ = writable(1, { name: "a" });
     const b$ = writable(2, { name: "b" });
     const c$ = writable(3, { name: "c" });
@@ -281,70 +317,13 @@ describe("inspect", () => {
     expect(inspect(d2b$)?.staticDeps).toEqual([b$]);
     expect(inspect(d3$)?.staticDeps).toEqual([a$, b$, c$]);
     expect(inspect(withSetter(d3$, () => {}))?.staticDeps).toEqual([a$, b$, c$]);
-    expect(inspect(dExplicitEmpty$)?.name).toBe("");
+    expect(inspect(dExplicitEmpty$)?.name).toBeUndefined();
 
     // Cleared on dispose alongside compute_
     d2$.dispose();
     expect(inspect(d2$)?.staticDeps).toBeUndefined();
 
-    // Canonical stable monotonic IDs
-    expect(getNodeId(null)).toBeNull();
-    expect(getNodeId({})).toBeNull();
-    const idA = getNodeId(a$)!;
-    expect(typeof idA).toBe("number");
-    expect(getNodeId(lens$)).toBe(idA);
-
-    const list = reactiveList([1]);
-    const map = reactiveMap([["k", 1]]);
-    const set = reactiveSet(["x"]);
-    expect(getNodeId(list.$)).toBe(getNodeId(list));
-    expect(getNodeId(map)).toBeTypeOf("number");
-    expect(getNodeId(set)).toBeTypeOf("number");
-
-    // Registry lists live user nodes, skips internal collection sources & subscriptions, and prunes dead refs
-    const prevNodes = runtime.__dev_nodes;
-    const prevRefs = runtime.__dev_nodeRefs;
-    const prevPrune = runtime.__dev_pruneAt;
-    runtime.__dev_nodes = undefined;
-    runtime.__dev_nodeRefs = undefined;
-    expect(getNodes()).toEqual([]);
-
-    const colList = reactiveList([1]);
-    const colMap = reactiveMap([["k", 1]]);
-    const stopListDispose = colList.onDisposeValue(() => {});
-    const stopMapChange = colMap.onChanged(() => {});
-    expect(getNodes()).toEqual([colList, colMap]);
-    colList.dispose();
-    expect(getNodes()).toEqual([colMap]);
-    stopListDispose();
-    stopMapChange();
-    colMap.dispose();
-    expect(getNodes()).toEqual([]);
-
-    const live$ = writable(42, { name: "live" });
-    registerDevNode(live$);
-    registerDevNode(live$); // duplicate guard
-    const deadRef = { deref: () => undefined } as unknown as WeakRef<object>;
-    runtime.__dev_nodes!.add(deadRef);
-    runtime.__dev_pruneAt = 0;
-    const next$ = writable(99, { name: "next" }); // triggers lazy prune
-    expect(runtime.__dev_nodes!.has(deadRef)).toBe(false);
-
-    const deadRef2 = { deref: () => undefined } as unknown as WeakRef<object>;
-    runtime.__dev_nodes!.add(deadRef2);
-    const alive = getNodes();
-    expect(alive).toContain(live$);
-    expect(alive).toContain(next$);
-    expect(runtime.__dev_nodes!.has(deadRef2)).toBe(false);
-
-    live$.dispose();
-    next$.dispose();
-    expect(getNodes()).not.toContain(live$);
-    runtime.__dev_nodes = prevNodes;
-    runtime.__dev_nodeRefs = prevRefs;
-    runtime.__dev_pruneAt = prevPrune;
-
-    // Cycle guard in getDependencyTree (synthetic cyclic link)
+    // Cycle guard in formatTree marks back-edge with [cycle]
     const cycA$ = computed(() => 1, { name: "cycA" });
     const cycB$ = computed(() => 2, { name: "cycB" });
     const fakeLink = {
@@ -367,19 +346,26 @@ describe("inspect", () => {
       value_: null,
     };
     (cycA$ as any).depHead_ = fakeBack;
-    const cycTree = getDependencyTree(cycA$)!;
-    expect(cycTree.children[0].children[0].children).toEqual([]);
+    expect(formatTree(cycA$)).toBe(
+      [
+        "computed(cycA) = undefined [dirty]",
+        "└── computed(cycB) = undefined [dirty]",
+        "    └── computed(cycA) = undefined [dirty, cycle]",
+      ].join("\n"),
+    );
     (cycA$ as any).depHead_ = null;
     (cycB$ as any).depHead_ = null;
+    cycA$.dispose();
+    cycB$.dispose();
 
-    // Production mode returns empty array from getNodes() and skips dev hooks in derived/flushEffects
+    // Production mode returns null/"" and skips dev hooks in derived/flushEffects/collections
     setDevMode(false);
-    expect(getNodes()).toEqual([]);
     const pA$ = writable(1);
     const pB$ = writable(2);
     const pList = reactiveList([1]);
-    expect(getNodeId(pA$)).toBeTypeOf("number");
-    expect(inspect(pList)?.disposedAt).toBeNull();
+    expect(inspect(pA$)).toBeNull();
+    expect(inspect(pList)).toBeNull();
+    expect(formatTree(pA$)).toBe("");
     pList.dispose();
     const pD$ = derived([pA$, pB$], (x, y) => x + y);
     expect(pD$.get()).toBe(3);
@@ -395,9 +381,6 @@ describe("inspect", () => {
     pA$.dispose();
     pB$.dispose();
 
-    list.dispose();
-    map.dispose();
-    set.dispose();
     d1$.dispose();
     d2b$.dispose();
     d3$.dispose();

@@ -1,11 +1,5 @@
-export { customFormatter } from "./customFormatter";
 export {
   formatTree,
-  type GraphTreeNode,
-  getDependencyTree,
-  getNodeId,
-  getNodes,
-  getObserverTree,
   inspect,
   type NodeKind,
   type NodeSnapshot,
@@ -17,9 +11,11 @@ export {
   record,
 } from "./record";
 export {
-  createLeakTracker,
+  type EffectLeakSnapshot,
   type LeakReport,
+  type LeakSnapshot,
   type LeakTracker,
+  type LeakTrackerOptions,
   type ScopeSnapshot,
   trackLeaks,
 } from "./scope";
@@ -33,10 +29,3 @@ export {
   type SpyOptions,
   spy,
 } from "./spy";
-export {
-  type TraceConfig,
-  type TraceDepDiff,
-  type TraceEvent,
-  trace,
-  untrace,
-} from "./trace";

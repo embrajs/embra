@@ -134,6 +134,34 @@ describe("record", () => {
     expect(asyncRec.result).toBeUndefined();
     expect(asyncRec.error).toBe("async-fail");
     expect(runtime.__dev_spy).toBeUndefined();
+
+    // Function return value, single-read custom thenable, and throwing .then
+    const fnRec = record(() => () => 42);
+    expect(fnRec.result?.()).toBe(42);
+
+    let thenReads = 0;
+    const customThenable = {
+      // biome-ignore lint/suspicious/noThenProperty: intentional single-read thenable test
+      get then() {
+        thenReads++;
+        return (resolve: (v: string) => void) => resolve("custom");
+      },
+    };
+    const thenRec = await record(() => customThenable);
+    expect(thenReads).toBe(1);
+    expect(thenRec.result).toBe("custom");
+    expect(runtime.__dev_spy).toBeUndefined();
+
+    const throwingThenable: PromiseLike<never> = {
+      // biome-ignore lint/suspicious/noThenProperty: intentional throwing thenable test
+      then() {
+        throw new Error("then-throw");
+      },
+    };
+    const throwThenRec = await record(() => throwingThenable);
+    expect(throwThenRec.result).toBeUndefined();
+    expect(throwThenRec.error).toBeInstanceOf(Error);
+    expect(runtime.__dev_spy).toBeUndefined();
   });
 
   it("supports filter and formats collections/objects/functions safely", () => {
@@ -230,7 +258,7 @@ describe("record", () => {
     }
   });
 
-  it("warns once and still runs fn in production mode", () => {
+  it("warns once and still runs sync/async fn in production mode", async () => {
     setDevMode(false);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const a$ = writable(1);
@@ -243,5 +271,12 @@ describe("record", () => {
     expect(rec.events).toEqual([]);
     expect(rec.text).toBe("");
     expect(rec.stats.sets).toBe(0);
+
+    const asyncRec = await record(async () => {
+      await Promise.resolve();
+      return "prod-async";
+    });
+    expect(asyncRec.result).toBe("prod-async");
+    expect(asyncRec.text).toBe("");
   });
 });
