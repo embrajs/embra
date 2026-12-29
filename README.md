@@ -87,38 +87,46 @@ npm add embra
 
 ### Quick Start
 
+The default `"embra"` entry is runtime-agnostic. State, derivations, typed events, and explicit lifecycle scopes run identically across Node, Workers, Electron, and browsers:
+
 ```ts
-import { derived, writable } from "embra";
-import { cls, mount, view } from "embra/dom";
+import { derived, event, type Readable, type ReadonlyEventChannel, scope, watch, writable } from "embra";
 
-function Counter() {
-  return view((s) => {
-    const count$ = s.use(writable(0));
-    const full$ = derived(count$, (n) => n >= 10);
+function createCounter(limit = 10) {
+  const s = scope();
+  const count$ = s.use(writable(0));
+  const full$ = derived(count$, (n) => n >= limit);
+  const limitReached = s.use(event<number>());
 
-    return s.h(
-      "div",
-      { className: cls("counter", { full: full$ }) },
-      s.h("span", "Count: ", count$),
-      s.h(
-        "button",
-        {
-          disabled: full$,
-          on: { click: () => count$.update((n) => n + 1) },
-        },
-        "+1",
-      ),
-    );
-  });
+  return {
+    count$: count$ as Readable<number>,
+    full$: full$ as Readable<boolean>,
+    limitReached: limitReached as ReadonlyEventChannel<number>,
+    increment() {
+      const next = count$.peek() + 1;
+      if (next > limit) return;
+      count$.set(next);
+      if (next === limit) limitReached.emit(next);
+    },
+    dispose: s.dispose,
+  };
 }
 
-const unmount = mount(document.body, Counter());
-// Call unmount() to remove DOM and dispose every signal and listener.
+const app = scope();
+const counter = app.use(createCounter(2));
+
+app.use(watch(() => console.log("count:", counter.count$.value, "full:", counter.full$.value)));
+app.use(counter.limitReached.on((n) => console.log("limit reached:", n), { once: true }));
+
+counter.increment();
+counter.increment();
+
+// Call app.dispose() when done to tear down the counter, signals, watcher, and listeners in LIFO order.
 ```
 
 ### Scopes & Reactivity (`embra`)
 
-State and business logic import only from `"embra"`—portable across browsers, Node, and Workers with zero DOM coupling:
+Use `derived()` for fixed dependencies, `computed()` for conditional or dynamic reads, and `batch()` with scoped timers for predictable updates and cleanup:
 
 ```ts
 import { batch, computed, derived, scope, timeout, watch, writable } from "embra";
@@ -128,7 +136,6 @@ const first$ = s.use(writable("Ada"));
 const last$ = s.use(writable("Lovelace"));
 const formal$ = s.use(writable(true));
 
-// Prefer derived() for fixed dependencies; computed() for conditional/dynamic reads
 const full$ = derived([first$, last$], (f, l) => `${f} ${l}`);
 const greeting$ = computed(() => `Hello, ${formal$.value ? full$.value : first$.value}!`);
 
@@ -145,8 +152,7 @@ batch(() => {
   last$.set("Hopper");
 });
 
-// Disposes all managed signals, watchers, and pending timers in LIFO order
-s.dispose();
+// Call s.dispose() when done to release all managed signals, watchers, and pending timers in LIFO order.
 ```
 
 Four scope primitives cover every lifecycle pattern:
@@ -234,6 +240,7 @@ function TaskApp() {
 }
 
 const unmount = mount(document.body, TaskApp());
+// Call unmount() to remove DOM and dispose every signal, binding, and listener.
 ```
 
 For existing DOM (SSR, Astro, `<template>`, Web Components), attach `bindText`, `bindProp`, `bindAttr`, `bindStyle`, `bindClassToggle`, `bindValue`, `bindChecked`, `listen`, and `track*` directly, or build static HTML/SVG trees with `el` and `svg`.
