@@ -55,7 +55,7 @@ const cached$ = computed(() => cache.get("item-1"));
 
 - `watch()` and `source.subscribe()` batch in a **microtask by default** (`sync: false`). Pass `{ sync: true }` for synchronous delivery, or call `flush()` to drain pending sync and async queues (essential in tests).
 - `source.subscribe()` delivers immediately by default (`immediate: true`).
-- `watch()` and `source.subscribe()` return `detachable` disposers — calling the returned disposer or `this.dispose()` inside the callback automatically detaches them from containing scopes (`scope`, `scopeOne`, `scopeSet`, `scopeMap`).
+- `watch()` and `source.subscribe()` return `detachable` disposers — calling the returned disposer, calling `this.dispose()` inside the callback, or disposing the subscribed source/collection automatically detaches them from containing scopes (`scope`, `scopeOne`, `scopeSet`, `scopeMap`).
 - All signal methods (`get`, `set`, `peek`, `update`, `subscribe`, `dispose`) are prototype methods — call them on the signal instance, never detached. Pass a `Readable` directly to `until(ready$)` and use `source.peek()` instead of `untrack(() => source.get())`.
 
 ```ts

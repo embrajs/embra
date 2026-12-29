@@ -61,7 +61,7 @@ All three control-flow primitives return `View<DynamicFragment>`. Adopt them inl
 
 ## 3. Escape Hatch: Enhancing Existing DOM (SSR / Astro / `<template>` / Shadow DOM)
 
-Every `bind*`, `listen`, and `track*` primitive operates directly on an existing native DOM node, returns a `Disposer`, pulls zero reactivity/scope runtime code into static bundles, and **never reverts DOM values on disposal**:
+Every `bind*`, `listen`, and `track*` primitive operates directly on an existing native DOM node, returns a `Disposer`, and **never reverts DOM values on disposal**:
 
 - **`bindText(node, value$)`**: `node.textContent` (`Element` or `Text`); skips matching SSR writes; dev throws on mixed/non-text `Element` children.
 - **`bindProp(el, key, value$)`**: writable DOM property (`disabled`, `open`, `hidden`, read-only `<input>` / `<option>`, radio groups).
@@ -69,7 +69,7 @@ Every `bind*`, `listen`, and `track*` primitive operates directly on an existing
 - **`bindStyle(el, prop, value$)`**: one camelCase CSS property or `--custom-property` (CSS strings only; `null`/`undefined`/`""` clears).
 - **`bindClassToggle(el, token, active$)`**: toggles single token or whitespace-separated Tailwind utility group on `el.classList` without clobbering unrelated classes (disjoint token contract).
 - **`bindValue(el, value$)` / `bindChecked(el, checked$)`**: strictly `Writable`-backed synchronous two-way bindings with IME protection and `withSetter` snap-back.
-- **`listen(target, type, fn, opts?)`**: typed `addEventListener` / `removeEventListener` cleanup.
+- **`listen(target, type, fn, opts?)`**: typed `addEventListener` / `removeEventListener` returning an idempotent, scope-detachable `Disposer` (auto-detaches on early cancel, `{ once: true }` fire, or `{ signal }` abort).
 - **`trackFocus(el, onChange)`**: flicker-free subtree focus tracking (including Shadow DOM and slotted descendants).
 - **`trackSize(el, onResize, opts?)`**: shared per-`box` `ResizeObserver` forwarding native `ResizeObserverEntry`.
 - **`trackPointerDrag(el, { onStart?, onMove, onEnd? })`**: element-scoped pointer drag with `setPointerCapture` (`window` fallback).

@@ -73,6 +73,7 @@ if (bus.has("message")) {
 
 - `bus.has()` returns `true` if any named or `onAny` listener is active; `bus.has(key)` returns `true` if `key` has named listeners or any `onAny` listener is active.
 - `bus.clear(key)` removes listeners for `key` only (preserving `onAny`); `bus.clear()` removes all named and `onAny` listeners without disposing the emitter or unregistering `remit` bridges.
+- Reserve `onAny` for logging, debugging, or protocol forwarding—it allocates a `{ event, data }` payload per emission and bypasses the single-listener fast path. For high-frequency single-topic streams, prefer a dedicated `event<T>()` channel or named `bus.on(key, fn)`.
 
 ## Lazy Upstream Bridging (`remit`)
 

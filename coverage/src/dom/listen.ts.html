@@ -37,28 +37,28 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>4/4</span>
+                <span class='fraction'>18/18</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/0</span>
+                <span class='fraction'>8/8</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>2/2</span>
+                <span class='fraction'>3/3</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>3/3</span>
+                <span class='fraction'>18/18</span>
             </div>
         
             
@@ -139,7 +139,36 @@
 <a name='L61'></a><a href='#L61'>61</a>
 <a name='L62'></a><a href='#L62'>62</a>
 <a name='L63'></a><a href='#L63'>63</a>
-<a name='L64'></a><a href='#L64'>64</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -199,10 +228,35 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">82x</span>
-<span class="cline-any cline-yes">82x</span>
+<span class="cline-any cline-yes">90x</span>
+<span class="cline-any cline-yes">90x</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import type { Disposer } from "embra";
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">89x</span>
+<span class="cline-any cline-yes">89x</span>
+<span class="cline-any cline-yes">91x</span>
+<span class="cline-any cline-yes">89x</span>
+<span class="cline-any cline-yes">89x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">89x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">89x</span>
+<span class="cline-any cline-yes">89x</span>
+<span class="cline-any cline-yes">90x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { DETACHED_DISPOSER, type Disposer, detach, detachable } from "embra";
 &nbsp;
 type TypedListener&lt;T extends EventTarget, Events&gt; = &lt;K extends keyof Events&gt;(
   target: T,
@@ -231,14 +285,16 @@ type Listen = TypedListener&lt;Window, WindowEventMap&gt; &amp;
   GenericListener;
 &nbsp;
 /**
- * Registers a DOM event listener on `target` and returns an idempotent cleanup function
- * that removes it. Composes directly into disposal scopes (`scope.use(listen(...))`).
+ * Registers a DOM event listener on `target` and returns an idempotent, scope-detachable cleanup
+ * function that removes it. Automatically detaches from containing scopes when cancelled early,
+ * after firing under `{ once: true }`, or when aborted via `{ signal }`. Composes directly into
+ * disposal scopes (`scope.use(listen(...))`).
  *
  * @param target - The DOM `Window`, `Document`, `Element`, or generic `EventTarget`.
  * @param type - The DOM event name.
  * @param listener - Event listener callback or listener object.
  * @param options - Optional capture boolean or `AddEventListenerOptions` (forwarded to both add and remove).
- * @returns A `Disposer` function that removes the registered listener.
+ * @returns An idempotent, scope-detachable `Disposer` function that removes the registered listener.
  *
  * @example
  * ```ts
@@ -262,8 +318,33 @@ export const listen: Listen = (
   listener: ((event: any) =&gt; void) | EventListenerObject,
   options?: boolean | AddEventListenerOptions,
 ) =&gt; {
-  target.addEventListener(type, listener, options);
-  return () =&gt; target.removeEventListener(type, listener, options);
+  const signal = (options as AddEventListenerOptions | undefined)?.signal;
+  if (signal?.aborted) {
+    return DETACHED_DISPOSER;
+  }
+&nbsp;
+  let handler = listener;
+  const stop = detachable(() =&gt; {
+    if (detach(stop)) {
+      target.removeEventListener(type, handler, options);
+      signal?.removeEventListener("abort", stop);
+    }
+  });
+&nbsp;
+  if ((options as AddEventListenerOptions | undefined)?.once) {
+    handler = function (this: EventTarget, e: Event) {
+      stop();
+      if (typeof listener === "function") {
+        listener.call(this, e);
+      } else {
+        listener.handleEvent(e);
+      }
+    };
+  }
+&nbsp;
+  target.addEventListener(type, handler, options);
+  signal?.addEventListener("abort", stop, { once: true });
+  return stop;
 };
 &nbsp;</pre></td></tr></table></pre>
 
@@ -272,7 +353,7 @@ export const listen: Listen = (
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-28T18:59:01.503Z
+                at 2026-12-29T04:38:23.284Z
             </div>
         <script src="../../prettify.js"></script>
         <script src="../../sorter.js"></script>

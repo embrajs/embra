@@ -65,7 +65,7 @@ const unmount = mount(document.body, Counter());
 ## Core Rules (Always Apply)
 
 1. **Default to `derived()` for fixed inputs; use `computed()` only for conditional/dynamic reads or per-key collection queries (`map.get(k)`, `set.has(v)`).** Both are lazy and auto-disconnect when unobserved; neither needs `s.use()` unless you want manual early disposal.
-2. **Use `s.use(...)` for owned state (`writable`, reactive collections, `event`, `emitter`), watchers, subscriptions, listeners, and timers.** `watch()`, `source.subscribe()`, `event.on()`, `emitter.on()`, `emitter.onAny()`, `remit()`, `timeout()`, `interval()`, and `mount()` auto-detach from containing scopes if disposed or completed early.
+2. **Use `s.use(...)` for owned state (`writable`, reactive collections, `event`, `emitter`), child scopes/`View`s, watchers, subscriptions, listeners, and timers.** Child scopes/`View`s, `watch()`, `source.subscribe()` (including on source/collection `dispose()`), `event.on()`, `emitter.on()`, `emitter.onAny()`, `remit()`, `timeout()`, `interval()`, `listen()` (including `{ once: true }` and `{ signal }`), `mount()`, and dev `spy()` auto-detach from containing scopes if disposed or completed early.
 3. **Always call `s.h` directly on its scope (`s.h("div", ...)`), never destructured.** Adopt every child `View` immediately with `s.h(Child())` or `s.use(widget)` (never pass raw `View`s or uninvoked component functions as children).
 4. **Form `value` and `checked` props in `s.h` are one-way.** For two-way controlled inputs, use `setup: (node, s) => s.use(bindValue(node, text$))` or `bindChecked`.
 5. **Inside `when` / `match` / `each`, always use that callback's own scope (`branch` / `row`), never the outer `s`.** Pass `collection.$` to `each()` and `derived()`.

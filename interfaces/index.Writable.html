@@ -200,8 +200,8 @@
             <li>
               Defined in
               <a
-                href="https://github.com/embrajs/embra/blob/ce3aaacc57ddecfcd84ef04445503b2bad196cd7/src/reactivity/types.ts#L207"
-                >src/reactivity/types.ts:207</a
+                href="https://github.com/embrajs/embra/blob/caf236a19ffb3bcca9fb7ddf5fcbf8b32c13331d/src/reactivity/types.ts#L208"
+                >src/reactivity/types.ts:208</a
               >
             </li>
           </ul>
@@ -338,7 +338,7 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/ce3aaacc57ddecfcd84ef04445503b2bad196cd7/src/reactivity/types.ts#L116"
+                      href="https://github.com/embrajs/embra/blob/caf236a19ffb3bcca9fb7ddf5fcbf8b32c13331d/src/reactivity/types.ts#L116"
                       >src/reactivity/types.ts:116</a
                     >
                   </li>
@@ -398,8 +398,8 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/ce3aaacc57ddecfcd84ef04445503b2bad196cd7/src/reactivity/types.ts#L231"
-                      >src/reactivity/types.ts:231</a
+                      href="https://github.com/embrajs/embra/blob/caf236a19ffb3bcca9fb7ddf5fcbf8b32c13331d/src/reactivity/types.ts#L232"
+                      >src/reactivity/types.ts:232</a
                     >
                   </li>
                 </ul>
@@ -455,8 +455,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/ce3aaacc57ddecfcd84ef04445503b2bad196cd7/src/reactivity/types.ts#L215"
-                            >src/reactivity/types.ts:215</a
+                            href="https://github.com/embrajs/embra/blob/caf236a19ffb3bcca9fb7ddf5fcbf8b32c13331d/src/reactivity/types.ts#L216"
+                            >src/reactivity/types.ts:216</a
                           >
                         </li>
                       </ul>
@@ -505,8 +505,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/ce3aaacc57ddecfcd84ef04445503b2bad196cd7/src/reactivity/types.ts#L216"
-                            >src/reactivity/types.ts:216</a
+                            href="https://github.com/embrajs/embra/blob/caf236a19ffb3bcca9fb7ddf5fcbf8b32c13331d/src/reactivity/types.ts#L217"
+                            >src/reactivity/types.ts:217</a
                           >
                         </li>
                       </ul>
@@ -574,7 +574,7 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/ce3aaacc57ddecfcd84ef04445503b2bad196cd7/src/reactivity/types.ts#L130"
+                            href="https://github.com/embrajs/embra/blob/caf236a19ffb3bcca9fb7ddf5fcbf8b32c13331d/src/reactivity/types.ts#L130"
                             >src/reactivity/types.ts:130</a
                           >
                         </li>
@@ -646,7 +646,7 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/ce3aaacc57ddecfcd84ef04445503b2bad196cd7/src/reactivity/types.ts#L149"
+                            href="https://github.com/embrajs/embra/blob/caf236a19ffb3bcca9fb7ddf5fcbf8b32c13331d/src/reactivity/types.ts#L149"
                             >src/reactivity/types.ts:149</a
                           >
                         </li>
@@ -691,15 +691,16 @@
                   <div class="tsd-description">
                     <div class="tsd-comment tsd-typography">
                       <p>
-                        Subscribes to value changes on this source and returns a
-                        <a href="../types/index.Cleanup.html" class="tsd-kind-type-alias">Cleanup</a>
-                        function to unsubscribe.
+                        Subscribes to value changes on this source and returns an idempotent, scope-detachable
+                        <a href="../types/index.Cleanup.html" class="tsd-kind-type-alias">Cleanup</a> function to
+                        unsubscribe.
                       </p>
                       <p>
                         By default, delivers the current value immediately (<code>immediate: true</code>) and batches
                         subsequent updates into a microtask (<code>sync: false</code>). Each subscription tracks its own
                         consumed-value baseline and reads the latest value when its turn runs. Call
-                        <code>this.dispose()</code> inside <code>fn</code> to unsubscribe from within the callback.
+                        <code>this.dispose()</code> inside <code>fn</code> to unsubscribe from within the callback;
+                        disposing this source also disposes and detaches active subscriptions.
                       </p>
                     </div>
                     <div class="tsd-parameters">
@@ -754,8 +755,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/ce3aaacc57ddecfcd84ef04445503b2bad196cd7/src/reactivity/types.ts#L171"
-                            >src/reactivity/types.ts:171</a
+                            href="https://github.com/embrajs/embra/blob/caf236a19ffb3bcca9fb7ddf5fcbf8b32c13331d/src/reactivity/types.ts#L172"
+                            >src/reactivity/types.ts:172</a
                           >
                         </li>
                       </ul>
@@ -822,8 +823,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/ce3aaacc57ddecfcd84ef04445503b2bad196cd7/src/reactivity/types.ts#L180"
-                            >src/reactivity/types.ts:180</a
+                            href="https://github.com/embrajs/embra/blob/caf236a19ffb3bcca9fb7ddf5fcbf8b32c13331d/src/reactivity/types.ts#L181"
+                            >src/reactivity/types.ts:181</a
                           >
                         </li>
                       </ul>
@@ -876,8 +877,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/ce3aaacc57ddecfcd84ef04445503b2bad196cd7/src/reactivity/types.ts#L188"
-                            >src/reactivity/types.ts:188</a
+                            href="https://github.com/embrajs/embra/blob/caf236a19ffb3bcca9fb7ddf5fcbf8b32c13331d/src/reactivity/types.ts#L189"
+                            >src/reactivity/types.ts:189</a
                           >
                         </li>
                       </ul>
@@ -966,8 +967,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/ce3aaacc57ddecfcd84ef04445503b2bad196cd7/src/reactivity/types.ts#L253"
-                            >src/reactivity/types.ts:253</a
+                            href="https://github.com/embrajs/embra/blob/caf236a19ffb3bcca9fb7ddf5fcbf8b32c13331d/src/reactivity/types.ts#L254"
+                            >src/reactivity/types.ts:254</a
                           >
                         </li>
                       </ul>
@@ -1025,8 +1026,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/ce3aaacc57ddecfcd84ef04445503b2bad196cd7/src/reactivity/types.ts#L196"
-                            >src/reactivity/types.ts:196</a
+                            href="https://github.com/embrajs/embra/blob/caf236a19ffb3bcca9fb7ddf5fcbf8b32c13331d/src/reactivity/types.ts#L197"
+                            >src/reactivity/types.ts:197</a
                           >
                         </li>
                       </ul>

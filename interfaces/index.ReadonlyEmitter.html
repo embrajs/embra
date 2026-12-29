@@ -172,7 +172,7 @@
             <li>
               Defined in
               <a
-                href="https://github.com/embrajs/embra/blob/ce3aaacc57ddecfcd84ef04445503b2bad196cd7/src/event/types.ts#L104"
+                href="https://github.com/embrajs/embra/blob/caf236a19ffb3bcca9fb7ddf5fcbf8b32c13331d/src/event/types.ts#L104"
                 >src/event/types.ts:104</a
               >
             </li>
@@ -287,7 +287,7 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/ce3aaacc57ddecfcd84ef04445503b2bad196cd7/src/event/types.ts#L111"
+                            href="https://github.com/embrajs/embra/blob/caf236a19ffb3bcca9fb7ddf5fcbf8b32c13331d/src/event/types.ts#L111"
                             >src/event/types.ts:111</a
                           >
                         </li>
@@ -413,7 +413,7 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/ce3aaacc57ddecfcd84ef04445503b2bad196cd7/src/event/types.ts#L119"
+                            href="https://github.com/embrajs/embra/blob/caf236a19ffb3bcca9fb7ddf5fcbf8b32c13331d/src/event/types.ts#L119"
                             >src/event/types.ts:119</a
                           >
                         </li>
@@ -462,7 +462,12 @@
                         <code>{ event, data }</code> payloads.
                       </p>
                       <p>
-                        Returns an idempotent, scope-detachable
+                        Intended for logging, debugging, or protocol forwarding (allocates a payload object per emission
+                        and activates named
+                        <a href="../functions/index.remit.html" class="tsd-kind-function">remit</a> bridges); prefer a
+                        dedicated <a href="index.EventChannel.html" class="tsd-kind-interface">EventChannel</a> or named
+                        <a href="#on" class="tsd-kind-method">on</a> listener for high-frequency hot paths. Returns an
+                        idempotent, scope-detachable
                         <a href="../types/index.Disposer.html" class="tsd-kind-type-alias">Disposer</a>. On a disposed
                         emitter, returns
                         <a href="../variables/index.DETACHED_DISPOSER.html" class="tsd-kind-variable"
@@ -503,8 +508,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/ce3aaacc57ddecfcd84ef04445503b2bad196cd7/src/event/types.ts#L127"
-                            >src/event/types.ts:127</a
+                            href="https://github.com/embrajs/embra/blob/caf236a19ffb3bcca9fb7ddf5fcbf8b32c13331d/src/event/types.ts#L130"
+                            >src/event/types.ts:130</a
                           >
                         </li>
                       </ul>
