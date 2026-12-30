@@ -1,9 +1,18 @@
 import { notSameValueZero } from "../../base/utils";
 import { LinkFlags, NodeFlags } from "../constants";
-import { type Link, type Source, subscribeInternal, ValueNode, type WatchNode } from "../node";
+import {
+  flushSync,
+  type Link,
+  propagate,
+  publishWatch,
+  type Source,
+  subscribeInternal,
+  ValueNode,
+  type WatchNode,
+} from "../node";
 import { batch } from "../reactivity";
-import { checkDevMutation, QueueFlags, runtime } from "../runtime";
-import type { Cleanup, EffectContext, Owned, Readable, Writable } from "../types";
+import { checkDevMutation, runtime } from "../runtime";
+import type { Cleanup, EffectContext, Owned, Readable, Subscriber, Writable } from "../types";
 
 export enum CollectionFlags {
   None = 0,
@@ -18,7 +27,16 @@ export enum CollectionSubFlags {
   Batch = 1 << 0,
 }
 
-export type BatchChannel<T = any> = Owned<Writable<T[]>> & ValueNode<T[]>;
+// Only collection subscriptions attach to these internal sources. Each callback
+// owns its pending items. The source value signals the final disposal flush.
+export interface BatchChannel<T = any> extends ValueNode<boolean> {
+  subHead_: BatchLink<T> | null;
+}
+
+interface BatchLink<T> extends Link {
+  subNext_: BatchLink<T> | null;
+  observer_: WatchNode & { callback_: Subscriber<boolean> & { items_: T[] | null; index_: number } };
+}
 
 export interface ReactiveCollection {
   flags_: CollectionFlags;
@@ -27,7 +45,7 @@ export interface ReactiveCollection {
   cleanup_: BatchChannel | null;
   changed_?: BatchChannel | null;
   keys_?: Map<any, ValueNode> | null;
-  __dev_disposed_at?: Error | null;
+  __dev_disposed_at?: Error;
 }
 
 const SYNC_SUB = { sync: true, immediate: false } as const;
@@ -53,30 +71,43 @@ export function subscribeCollection(
   }
   const channel =
     flags & CollectionSubFlags.Batch
-      ? (collection.cleanup_ ??= createInternalValueNode<any[]>([]) as BatchChannel)
-      : (collection.changed_ ??= createInternalValueNode<any[]>([]) as BatchChannel);
-  const items = channel.value_;
-  if (channel.subHead_ === null) {
-    items.length = 0;
-  }
-  return subscribeInternal(
-    channel,
-    function (this: EffectContext) {
-      const watchNode = this as unknown as WatchNode;
+      ? (collection.cleanup_ ??= createInternalValueNode(false) as BatchChannel)
+      : (collection.changed_ ??= createInternalValueNode(false) as BatchChannel);
+
+  function deliver(this: EffectContext, closing: boolean) {
+    const items = deliver.items_!;
+    try {
       if (flags & CollectionSubFlags.Batch) {
-        for (let i = 0; i < items.length && !(watchNode.flags_ & NodeFlags.Disposed); i++) {
-          fn.call(this, items[i]);
+        // Consume before invoking user code. A nested flush can cancel or
+        // drain the unconsumed tail, preserving removal order.
+        let failure: { error: unknown } | undefined;
+        while (deliver.index_ < items.length && !((this as WatchNode).flags_ & NodeFlags.Disposed)) {
+          try {
+            fn.call(this, items[deliver.index_++]);
+          } catch (error) {
+            failure ??= { error };
+          }
         }
+        if (failure) throw failure.error;
       } else {
+        // A borrowed key array stays stable even if the callback flushes.
+        deliver.items_ = null;
         fn.call(this, items);
       }
-      const next = watchNode.depHead_!.subNext_;
-      if (next === null || !(next.flags_ & LinkFlags.Published)) {
-        items.length = 0;
+    } finally {
+      if (closing) {
+        this.dispose();
+      } else {
+        deliver.index_ = 0;
+        // Pop retains the backing store for the next small batch.
+        while (items.length) items.pop();
+        deliver.items_ ??= items;
       }
-    },
-    SYNC_SUB,
-  );
+    }
+  }
+  deliver.index_ = 0;
+  deliver.items_ = [] as any[] | null;
+  return subscribeInternal(channel, deliver, SYNC_SUB);
 }
 
 export function hasChannelListeners(channel: BatchChannel | null | undefined): channel is BatchChannel {
@@ -84,48 +115,43 @@ export function hasChannelListeners(channel: BatchChannel | null | undefined): c
 }
 
 export function queueChannel<T>(channel: BatchChannel<T> | null, value: T): void {
-  if (hasChannelListeners(channel)) {
-    const items = channel.value_;
-    const last = items[items.length - 1];
-
-    if (items.length === 0 || notSameValueZero(last, value)) {
-      items.push(value);
-    }
+  for (let link = channel?.subHead_; link; link = link.subNext_) {
+    const listener = link.observer_.callback_;
+    const items = (listener.items_ ??= []);
+    if (items.length === listener.index_ || notSameValueZero(items[items.length - 1], value)) items.push(value);
   }
 }
 
 export function queueAllChannel<T>(channel: BatchChannel<T> | null, values: Iterable<T>): void {
   if (hasChannelListeners(channel)) {
-    const items = channel.value_;
     for (const value of values) {
-      items.push(value);
+      for (let link = channel.subHead_; link; link = link.subNext_) {
+        (link.observer_.callback_.items_ ??= []).push(value);
+      }
     }
   }
 }
 
-function removeItem<T>(items: T[], value: T): boolean {
-  const index = Number.isNaN(value) ? items.findIndex(Number.isNaN) : items.indexOf(value);
-  if (index >= 0) {
-    items.copyWithin(index, index + 1);
-    items.pop();
-    return true;
+export function cancelDisposal<T>(channel: BatchChannel<T> | null, value: T): boolean {
+  let pending = false;
+  for (let link = channel?.subHead_; link; link = link.subNext_) {
+    const listener = link.observer_.callback_;
+    const items = listener.items_!;
+    let index = listener.index_;
+    while (index < items.length && notSameValueZero(items[index], value)) index++;
+    if (index < items.length) {
+      items.copyWithin(index, index + 1);
+      items.pop();
+    }
+    if (items.length > listener.index_) pending = true;
   }
-  return false;
-}
-
-export function cancelDisposal<T>(channel: BatchChannel<T> | null, value: T): void {
-  if (channel !== null && channel.value_.length > 0) {
-    removeItem(channel.value_, value);
-  }
+  return pending;
 }
 
 export function cancelDisposals<T>(channel: BatchChannel<T> | null, values: Iterable<T>): void {
-  const items = channel !== null ? channel.value_ : null;
-  if (items !== null && items.length > 0) {
+  if (hasChannelListeners(channel)) {
     for (const value of values) {
-      if (removeItem(items, value) && items.length === 0) {
-        break;
-      }
+      if (!cancelDisposal(channel, value)) break;
     }
   }
 }
@@ -201,24 +227,33 @@ export function notifyCollectionKey(collection: ReactiveCollection, key: any, va
   const keys = collection.keys_;
   const target = key === runtime.NOOP_ ? keys : keys?.get(key);
   if (target) {
-    batch(() => {
-      const dirty: Source[] | undefined = __DEV__ && runtime.__dev_spy ? [] : undefined;
-      if (target === keys) {
-        for (const node of keys.values()) {
-          setKeyNode(node, runtime.NOOP_, dirty);
-        }
-      } else {
-        setKeyNode(target as ValueNode, value, dirty);
-      }
-      notifyCollection(collection, dirty);
-    });
+    notifyTrackedKey(collection, target, value);
   } else {
     notifyCollection(collection);
   }
 }
 
-function pendingChannel(channel: BatchChannel | null | undefined): BatchChannel | null {
-  return hasChannelListeners(channel) && channel.value_.length > 0 ? channel : null;
+// Keep the batch closure off writes without a matching key subscriber.
+function notifyTrackedKey(collection: ReactiveCollection, target: ValueNode | Map<any, ValueNode>, value: any): void {
+  batch(() => {
+    const dirty: Source[] | undefined = __DEV__ && runtime.__dev_spy ? [] : undefined;
+    if (target === collection.keys_) {
+      for (const node of target.values()) {
+        setKeyNode(node, runtime.NOOP_, dirty);
+      }
+    } else {
+      setKeyNode(target as ValueNode, value, dirty);
+    }
+    notifyCollection(collection, dirty);
+  });
+}
+
+function publishChannel(channel: BatchChannel | null | undefined): void {
+  for (let link = channel?.subHead_; link; link = link.subNext_) {
+    const sub = link.observer_;
+    const fn = sub.callback_;
+    if (fn.items_ && fn.items_.length > fn.index_) publishWatch(link, sub.flags_);
+  }
 }
 
 export function notifyCollection(collection: ReactiveCollection, dirtyKeys?: Source[]): void {
@@ -237,25 +272,11 @@ export function notifyCollection(collection: ReactiveCollection, dirtyKeys?: Sou
       runtime.__dev_dirtyKeys = prevDirty;
     }
   }
-  const cleanup = pendingChannel(collection.cleanup_);
-  const changed = pendingChannel(collection.changed_);
-  const rawSource = !(collection.flags_ & CollectionFlags.Disposed) ? (collection.source_ as ValueNode | null) : null;
-  const source = rawSource !== null && rawSource.subHead_ !== null ? rawSource : null;
-  if (cleanup === null && changed === null) {
-    source?.set(collection);
-  } else {
-    const last = (source ?? changed ?? cleanup)!;
-    const prev = runtime.syncQueue_.flags_;
-    runtime.syncQueue_.flags_ = prev | QueueFlags.Running;
-    if (cleanup !== null && cleanup !== last) {
-      cleanup.set(cleanup.value_);
-    }
-    if (changed !== null && changed !== last) {
-      changed.set(changed.value_);
-    }
-    runtime.syncQueue_.flags_ = prev;
-    last.set(last === source ? collection : last.value_);
-  }
+  const { cleanup_, changed_, source_ } = collection;
+  publishChannel(cleanup_);
+  publishChannel(changed_);
+  if (source_ !== null) propagate(source_ as ValueNode);
+  flushSync();
 }
 
 export function checkCollectionWrite(collection: ReactiveCollection): void {
@@ -297,12 +318,9 @@ export function disposeCollection<V>(collection: ReactiveCollection, values: Ite
     if (cleanup !== null) {
       collection.cleanup_ = null;
       queueAllChannel(cleanup, values);
-      if (cleanup.value_.length > 0) {
-        subscribeInternal(cleanup, () => disposeCollectionNode(collection, cleanup), SYNC_SUB);
-        cleanup.set(cleanup.value_);
-      } else {
-        disposeCollectionNode(collection, cleanup);
-      }
+      // Leave cleanup undisposed so batched disposal still flushes; deliver(true) detaches listeners.
+      if (__DEV__) cleanup.__dev_disposed_at = collection.__dev_disposed_at;
+      cleanup.set(true);
     }
   }
 }

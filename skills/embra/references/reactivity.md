@@ -118,6 +118,9 @@ s.dispose();
 - Use only the methods declared by `ReactiveMap` and `ReactiveSet`. Other native methods can bypass tracking or change notifications. Use `new Map(map)` or `new Set(set)` for an independent shallow copy.
 - `reactiveList` does **not** extend `Array` — use `.get(i)`, `.set(i, v)`, `.length`; never index `list[i]` or mutate `list.array`.
 - `onDisposeValue` and `onChanged` fire **synchronously** and must not mutate the source collection (`onChanged` keys may contain duplicates).
+- Both start at registration, even within a batch. The `onChanged` array is borrowed for the duration of the callback. Copy it to retain it.
+- Re-adding a removed value cancels its pending cleanup for listeners that have yet to receive it.
+- If a collection callback throws, the flush continues with remaining values and listeners. Failed deliveries are not replayed in later batches.
 
 ```ts
 import { computed, derived, reactiveList, reactiveMap, writable } from "embra";

@@ -1,4 +1,4 @@
-import { batch, computed, derived, reactiveMap, watch, writable } from "embra";
+import { batch, computed, derived, flush, reactiveMap, watch, writable } from "embra";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setDevMode } from "../../setup";
 
@@ -320,6 +320,104 @@ describe("ReactiveMap", () => {
   });
 
   describe("onChanged synchronization and lifecycle", () => {
+    it("starts each listener at registration even when the same key changes again", () => {
+      const map = reactiveMap([["a", 1]]);
+      const early: string[][] = [];
+      const late: string[][] = [];
+      const disposed: number[] = [];
+      map.onChanged((keys) => early.push([...keys]));
+      map.onDisposeValue(() => {});
+
+      batch(() => {
+        map.set("a", 2);
+        map.onChanged((keys) => late.push([...keys]));
+        map.onDisposeValue((value) => disposed.push(value));
+        map.set("a", 3);
+      });
+      expect(early).toEqual([["a"]]);
+      expect(late).toEqual([["a"]]);
+      expect(disposed).toEqual([2]);
+    });
+
+    it("keeps borrowed keys stable during a nested flush", () => {
+      const map = reactiveMap<string, number>();
+      const trigger = writable(false);
+      const seen: string[][] = [];
+      trigger.subscribe(() => map.set("b", 2), { sync: true, immediate: false });
+      map.onChanged((keys) => {
+        if (keys[0] === "a") flush();
+        seen.push([...keys]);
+      });
+      batch(() => {
+        map.set("a", 1);
+        trigger.set(true);
+      });
+      expect(seen).toEqual([["b"], ["a"]]);
+      trigger.dispose();
+    });
+
+    it("reports a second change to the same key after an intervening synchronous effect", () => {
+      const map = reactiveMap<string, number>();
+      const trigger = writable(false);
+      const first: string[][] = [];
+      const late: string[][] = [];
+      map.onChanged((keys) => first.push([...keys]));
+      trigger.subscribe(() => map.set("b", 3), { sync: true, immediate: false });
+
+      batch(() => {
+        map.set("a", 1);
+        trigger.set(true);
+        map.onChanged((keys) => late.push([...keys]));
+        map.set("b", 2);
+      });
+      map.set("d", 4);
+      expect(first).toEqual([["a", "b"], ["b"], ["d"]]);
+      expect(late).toEqual([["b"], ["d"]]);
+      trigger.dispose();
+    });
+
+    it("releases a failed batch when the last pending listener unsubscribes", () => {
+      const map = reactiveMap<string, number>();
+      const trigger = writable(false);
+      const seen: string[][] = [];
+      const late = vi.fn();
+      let stop!: () => void;
+      trigger.subscribe(() => stop(), { sync: true, immediate: false });
+      map.onChanged((keys) => {
+        seen.push([...keys]);
+        if (seen.length === 1) throw new Error("failed");
+      });
+
+      expect(() =>
+        batch(() => {
+          map.set("a", 1);
+          trigger.set(true);
+          stop = map.onChanged(late);
+          map.set("b", 2);
+        }),
+      ).toThrow("failed");
+      map.set("c", 3);
+      expect(late).not.toHaveBeenCalled();
+      expect(seen).toEqual([["a", "b"], ["c"]]);
+      trigger.dispose();
+    });
+
+    it("delivers the current keys to peers and never replays them after listeners throw", () => {
+      const map = reactiveMap<string, number>();
+      const seen: string[][] = [];
+      map.onChanged(() => {
+        if (map.size === 1) throw new Error("first");
+      });
+      map.onChanged((keys) => {
+        seen.push([...keys]);
+        if (map.size === 1) throw new Error("last");
+      });
+
+      expect(() => map.set("a", 1)).toThrow("first");
+      map.set("b", 2);
+      expect(seen).toEqual([["a"], ["b"]]);
+    });
+
     it("Incrementally syncs a target map with a shared dirty-key list", () => {
       const source = reactiveMap<string, number>([
         ["a", 1],
@@ -411,6 +509,193 @@ describe("ReactiveMap", () => {
   });
 
   describe("onDisposeValue", () => {
+    it("only queues a cleanup listener once a value has been removed", () => {
+      const map = reactiveMap<string, number>();
+      const trigger = writable(false);
+      const seen: number[] = [];
+      const stop = map.onDisposeValue((value) => seen.push(value));
+      trigger.subscribe(stop, { sync: true, immediate: false });
+      batch(() => {
+        map.set("a", 1);
+        trigger.set(true);
+        map.delete("a");
+      });
+      expect(seen).toEqual([]);
+      trigger.dispose();
+    });
+
+    it.each([false, true])("cancels an undelivered removal during a nested flush, dispose=%s", (dispose) => {
+      const a = writable(1);
+      const b = writable(2);
+      const map = reactiveMap([
+        ["a", a],
+        ["b", b],
+      ]);
+      const trigger = writable(false);
+      const seen: number[] = [];
+      trigger.subscribe(
+        () => {
+          map.set("b", b);
+          if (dispose) map.dispose();
+        },
+        { sync: true, immediate: false },
+      );
+      map.onDisposeValue((value) => {
+        seen.push(value.peek());
+        if (value === a) flush();
+        value.dispose();
+      });
+      batch(() => {
+        map.delete("a");
+        map.delete("b");
+        trigger.set(true);
+      });
+      expect(seen).toEqual(dispose ? [1, 2] : [1]);
+      if (!dispose) {
+        map.get("b")!.set(3);
+        map.dispose();
+        expect(seen).toEqual([1, 3]);
+      }
+      trigger.dispose();
+    });
+
+    it.each([false, true])("finishes removals when a nested flush disposes the map, empty=%s", (empty) => {
+      const map = reactiveMap([
+        ["a", 1],
+        ["b", 2],
+      ]);
+      if (!empty) map.set("c", 3);
+      const trigger = writable(false);
+      const seen: number[] = [];
+      trigger.subscribe(() => map.dispose(), { sync: true, immediate: false });
+      map.onDisposeValue((value) => {
+        seen.push(value);
+        if (value === 1) flush();
+      });
+      batch(() => {
+        map.delete("a");
+        map.delete("b");
+        trigger.set(true);
+      });
+      expect(seen).toEqual(empty ? [1, 2] : [1, 2, 3]);
+      trigger.dispose();
+    });
+
+    it("retains the outer removals when a nested flush reenters the same listener", () => {
+      const map = reactiveMap([
+        ["a", 1],
+        ["b", 2],
+        ["c", 3],
+      ]);
+      const trigger = writable(false);
+      const seen: number[] = [];
+      trigger.subscribe(() => map.delete("c"), { sync: true, immediate: false });
+      map.onDisposeValue((value) => {
+        seen.push(value);
+        if (value === 1) flush();
+        if (value === 3) throw new Error("nested");
+      });
+      expect(() =>
+        batch(() => {
+          map.delete("a");
+          map.delete("b");
+          trigger.set(true);
+        }),
+      ).toThrow("nested");
+      map.set("d", 4);
+      map.clear();
+      expect(seen).toEqual([1, 2, 3, 4]);
+      trigger.dispose();
+    });
+
+    it.each([false, true])("delivers only new removals when a listener is queued again, throws=%s", (fail) => {
+      const map = reactiveMap([
+        ["a", 1],
+        ["b", 2],
+        ["c", 3],
+      ]);
+      const trigger = writable(false);
+      const first: number[] = [];
+      const late: number[] = [];
+      map.onDisposeValue((value) => {
+        first.push(value);
+        if (fail && value === 1) throw new Error("first");
+      });
+      trigger.subscribe(
+        () => {
+          // Re-adding an already delivered value must not cancel another pending removal.
+          map.set("a", 1);
+          map.delete("c");
+        },
+        { sync: true, immediate: false },
+      );
+      const remove = () =>
+        batch(() => {
+          map.delete("a");
+          trigger.set(true);
+          map.onDisposeValue((value) => late.push(value));
+          map.delete("b");
+        });
+      if (fail) expect(remove).toThrow("first");
+      else remove();
+      expect(first).toEqual([1, 2, 3]);
+      expect(late).toEqual([2, 3]);
+      trigger.dispose();
+    });
+
+    it.each(["clear", "dispose"] as const)("keeps values available across a failing nested flush in %s", (end) => {
+      const map = reactiveMap([
+        ["a", 1],
+        ["b", 2],
+        ["c", 3],
+      ]);
+      const outer: number[] = [];
+      const inner: number[] = [];
+      map.onDisposeValue((value) => {
+        outer.push(value);
+        if (value === 1) expect(flush).toThrow("inner");
+      });
+      map.onDisposeValue((value) => {
+        inner.push(value);
+        if (value === 1) throw new Error("inner");
+      });
+
+      map[end]();
+      expect(outer).toEqual([1, 2, 3]);
+      expect(inner).toEqual([1, 2, 3]);
+      if (end === "clear") {
+        map.set("d", 4);
+        map.clear();
+        expect(outer).toEqual([1, 2, 3, 4]);
+        expect(inner).toEqual([1, 2, 3, 4]);
+      }
+    });
+
+    it("finishes the batch after disposal errors without replaying values on the next write", () => {
+      const map = reactiveMap([
+        ["a", 1],
+        ["b", 2],
+        ["c", 3],
+        ["d", 4],
+      ]);
+      const seen: number[] = [];
+      map.onDisposeValue((value) => {
+        seen.push(value);
+        if (value < 3) throw new Error(`failed ${value}`);
+      });
+
+      expect(() =>
+        batch(() => {
+          map.delete("a");
+          map.delete("b");
+          map.delete("c");
+        }),
+      ).toThrow("failed 1");
+      expect(seen).toEqual([1, 2, 3]);
+      map.delete("d");
+      expect(seen).toEqual([1, 2, 3, 4]);
+    });
+
     it("does not dispose a value deleted and re-added in the same batch", () => {
       const map = reactiveMap<string, number>([["foo", 1]]);
       const spy = vi.fn();
@@ -464,6 +749,7 @@ describe("ReactiveMap", () => {
 
     it("deduplicates and cancels NaN disposals with SameValueZero", () => {
       const map = reactiveMap<string, number>([
+        ["finite", 1],
         ["a", Number.NaN],
         ["b", Number.NaN],
       ]);
@@ -471,17 +757,17 @@ describe("ReactiveMap", () => {
       map.onDisposeValue((v) => disposed.push(v));
 
       batch(() => {
+        map.delete("finite");
         map.delete("a");
         map.set("c", Number.NaN);
       });
-      expect(disposed).toEqual([]);
+      expect(disposed).toEqual([1]);
 
       batch(() => {
         map.delete("b");
         map.delete("c");
       });
-      expect(disposed).toHaveLength(1);
-      expect(Number.isNaN(disposed[0])).toBe(true);
+      expect(disposed).toEqual([1, Number.NaN]);
     });
   });
 

@@ -312,10 +312,7 @@ const ValueNode: ValueNodeConstructor = /* @__PURE__ */ defineNode(
         }
         if (this.subHead_ !== null) {
           propagate(this);
-          const syncQueue = runtime.syncQueue_;
-          if (!(syncQueue.flags_ & QueueFlags.Running) && syncQueue.head_ < syncQueue.tail_) {
-            flushEffects(NodeFlags.None);
-          }
+          flushSync();
         }
       } else {
         if (__DEV__) {
@@ -603,7 +600,7 @@ function queueSource(source: Source, mode: NodeFlags): void {
   }
 }
 
-function publishWatch(link: Link, flags: NodeFlags): void {
+export function publishWatch(link: Link, flags: NodeFlags): void {
   link.flags_ |= link.flags_ & LinkFlags.Published ? LinkFlags.PublishedMulti : LinkFlags.Published;
   if (!(flags & (NodeFlags.Disposed | NodeFlags.QueuedSyncSource))) {
     const observer = link.observer_ as WatchNode;
@@ -613,7 +610,7 @@ function publishWatch(link: Link, flags: NodeFlags): void {
 }
 
 // A write confirms direct inputs. Descendants only need upstream validation.
-function propagate(source: ValueNode): void {
+export function propagate(source: ValueNode): void {
   for (let link = source.subHead_; link !== null; link = link.subNext_) {
     const observer = link.observer_;
     const flags = observer.flags_;
@@ -937,6 +934,11 @@ function hasEffectChange(effect: WatchNode): boolean {
     }
   }
   return false;
+}
+
+export function flushSync(): void {
+  const queue = runtime.syncQueue_;
+  if (!(queue.flags_ & QueueFlags.Running) && queue.head_ < queue.tail_) flushEffects(NodeFlags.None);
 }
 
 function flushEffects(mode: NodeFlags): void {

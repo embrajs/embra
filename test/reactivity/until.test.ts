@@ -1,6 +1,7 @@
 import { batch, computed, derived, type Readable, reactiveList, until, watch, withSetter, writable } from "embra";
 import { trackLeaks } from "embra/debug";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import { setDevMode } from "../setup";
 
 async function tick() {
   await Promise.resolve();
@@ -160,6 +161,47 @@ describe("until", () => {
   });
 
   describe("AbortSignal", () => {
+    it("rejects registration during computation before attaching an abort listener", async () => {
+      const controller = new AbortController();
+      const { signal } = controller;
+      const listen = vi.spyOn(signal, "addEventListener");
+      const pending = computed(() => until(() => false, { signal }));
+      await expect(pending.get()).rejects.toThrow("effect registration during computation");
+      expect(listen).not.toHaveBeenCalled();
+      pending.dispose();
+
+      controller.abort(new Error("already aborted"));
+      const pendingAborted = computed(() => until(() => false, { signal }));
+      await expect(pendingAborted.get()).rejects.toThrow("effect registration during computation");
+      pendingAborted.dispose();
+    });
+
+    it("removes the abort listener when registration fails while flushing", async () => {
+      const { signal } = new AbortController();
+      const add = vi.spyOn(signal, "addEventListener");
+      const remove = vi.spyOn(signal, "removeEventListener");
+      const source = writable(false);
+      const error = new Error("flush");
+      source.subscribe(
+        () => {
+          throw error;
+        },
+        { sync: true, immediate: false },
+      );
+
+      await expect(
+        until(
+          () => {
+            source.set(true);
+            return false;
+          },
+          { signal },
+        ),
+      ).rejects.toBe(error);
+      expect(remove).toHaveBeenCalledWith("abort", add.mock.calls[0][1]);
+      source.dispose();
+    });
+
     it("rejects immediately when given an already-aborted signal without calling predicate", async () => {
       const controller = new AbortController();
       const reason = new Error("already aborted");
@@ -170,7 +212,8 @@ describe("until", () => {
       expect(predicate).not.toHaveBeenCalled();
     });
 
-    it("rejects and cleans up subscriptions when aborted while waiting", async () => {
+    it.each([true, false])("cleans up and rejects on abort with __DEV__=%s", async (dev) => {
+      setDevMode(dev);
       const controller = new AbortController();
       const reason = new Error("cancelled");
       const count$ = writable(0);

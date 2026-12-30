@@ -14,7 +14,7 @@ import {
   ValueNode,
   WatchNode,
 } from "./node";
-import { runtime } from "./runtime";
+import { checkDevMutation, runtime } from "./runtime";
 
 import type {
   Cleanup,
@@ -344,6 +344,9 @@ export function until<T>(
   options?: UntilOptions,
 ): Promise<Exclude<T, false | 0 | 0n | "" | null | undefined>> {
   return new Promise((resolve, reject) => {
+    if (__DEV__) {
+      checkDevMutation("effect registration");
+    }
     const signal = options?.signal;
     if (signal?.aborted) {
       return reject(signal.reason);
@@ -356,23 +359,29 @@ export function until<T>(
     };
     signal?.addEventListener("abort", onAbort, { once: true });
 
-    const isSource = isReadable(source);
-    stop = watch(function () {
-      try {
-        const value = isSource ? source.get() : source();
-        if (!value) {
-          if (isSource && (unwrapDep(source) as Source).flags_ & NodeFlags.Disposed) {
-            this.dispose();
+    try {
+      const isSource = isReadable(source);
+      stop = watch(function () {
+        try {
+          const value = isSource ? source.get() : source();
+          if (!value) {
+            if (isSource && (unwrapDep(source) as Source).flags_ & NodeFlags.Disposed) {
+              this.dispose();
+            }
+            return;
           }
-          return;
+          resolve(value as Exclude<T, false | 0 | 0n | "" | null | undefined>);
+        } catch (error) {
+          reject(error);
         }
-        resolve(value as Exclude<T, false | 0 | 0n | "" | null | undefined>);
-      } catch (error) {
-        reject(error);
-      }
+        signal?.removeEventListener("abort", onAbort);
+        this.dispose();
+      }, options);
+    } catch (error) {
+      // Registration can fail while flushing writes from the initial check.
       signal?.removeEventListener("abort", onAbort);
-      this.dispose();
-    }, options);
+      throw error;
+    }
 
     if (signal?.aborted) {
       stop();

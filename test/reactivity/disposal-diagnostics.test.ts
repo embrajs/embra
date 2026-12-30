@@ -119,6 +119,7 @@ it("guards collections and effect disposers before mutating them", () => {
   expect(() => computed(() => map.dispose()).get()).toThrow("dispose during computation");
   expect(() => computed(() => map.onChanged(() => {})).get()).toThrow("effect registration during computation");
   expect(() => computed(() => map.onDisposeValue(() => {})).get()).toThrow("effect registration during computation");
+  expect(map).toMatchObject({ changed_: null, cleanup_: null });
   expect(() => computed(stop).get()).toThrow("dispose during computation");
   map.set("k", 1);
   stop();

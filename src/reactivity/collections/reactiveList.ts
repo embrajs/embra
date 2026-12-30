@@ -38,6 +38,10 @@ export interface ReadonlyReactiveList<V> extends Iterable<V> {
   toJSON(): readonly V[];
   /**
    * Subscribe synchronously to values removed, overwritten, cleared, or disposed.
+   * Only removals after registration are included, even within a batch.
+   * Re-adding a value cancels its pending removal until this listener receives it.
+   * If a callback throws, delivery continues for remaining values and listeners.
+   * The flush rethrows the first error without retrying failed deliveries.
    * Callbacks must not mutate the source list itself.
    *
    * @group Events

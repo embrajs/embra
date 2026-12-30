@@ -52,6 +52,9 @@ export interface ReadonlyReactiveMap<K, V> extends Iterable<[K, V]> {
   /**
    * Subscribe synchronously to dirty keys modified in the current batch.
    * May contain duplicate keys; deduplicate with a Set if needed.
+   * Only changes after registration are included, even within a batch.
+   * The array is borrowed for the duration of the callback. Copy it to retain it.
+   * Failed notifications are not replayed in later batches.
    * Callbacks must not mutate the source map itself.
    *
    * @group Events
@@ -59,6 +62,10 @@ export interface ReadonlyReactiveMap<K, V> extends Iterable<[K, V]> {
   onChanged(fn: (keys: readonly K[]) => void): Cleanup;
   /**
    * Subscribe synchronously to values removed, overwritten, cleared, or disposed.
+   * Only removals after registration are included, even within a batch.
+   * Re-adding a value cancels its pending removal until this listener receives it.
+   * If a callback throws, delivery continues for remaining values and listeners.
+   * The flush rethrows the first error without retrying failed deliveries.
    * Callbacks must not mutate the source map itself.
    *
    * @group Events
