@@ -117,13 +117,8 @@
                   <p>
                     Returns a lazy
                     <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a> derived from
-                    <code>source</code> with a pure calculation. Uses the latest committed callback on each
-                    recomputation without recreating the signal while
-                    <code>source</code>, <code>name</code>, and <code>equal</code> stay the same.
-                  </p>
-                  <p>
-                    Use <a href="react.useDerivedValue.html" class="tsd-kind-function">useDerivedValue</a> when React
-                    props should update the rendered value directly.
+                    <code>source</code> using the latest committed callback. Changing <code>source</code>,
+                    <code>name</code>, or <code>equal</code> creates a new signal.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -200,8 +195,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/1bd4aaef61f81beab0573459bc7eadcc2a47d5e6/src/react/useDerived.ts#L24"
-                        >src/react/useDerived.ts:24</a
+                        href="https://github.com/embrajs/embra/blob/1cbf935e8101e55c00c44e5629f72ad2cec8ced7/src/react/useDerived.ts#L30"
+                        >src/react/useDerived.ts:30</a
                       >
                     </li>
                   </ul>
@@ -262,10 +257,8 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Returns a lazy
-                    <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a> from an optional
-                    source. Passes <code>null</code> or <code>undefined</code> through to <code>compute</code> without
-                    subscribing.
+                    Derives a signal from an optional source. <code>compute</code> receives <code>null</code> or
+                    <code>undefined</code> as supplied.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -335,8 +328,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/1bd4aaef61f81beab0573459bc7eadcc2a47d5e6/src/react/useDerived.ts#L35"
-                        >src/react/useDerived.ts:35</a
+                        href="https://github.com/embrajs/embra/blob/1cbf935e8101e55c00c44e5629f72ad2cec8ced7/src/react/useDerived.ts#L40"
+                        >src/react/useDerived.ts:40</a
                       >
                     </li>
                   </ul>
@@ -348,15 +341,8 @@
                 <span class="tsd-kind-call-signature">useDerived</span><span class="tsd-signature-symbol">&lt;</span
                 ><span class="tsd-signature-keyword">const</span>
                 <a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedt-2">T</a>
-                <span class="tsd-signature-keyword">extends</span>
-                <span class="tsd-signature-keyword">readonly</span> (<a
-                  href="../interfaces/index.Readable.html"
-                  class="tsd-signature-type tsd-kind-interface"
-                  >Readable</a
-                ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span
-                ><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span>
-                <span class="tsd-signature-type">null</span> <span class="tsd-signature-symbol">|</span>
-                <span class="tsd-signature-type">undefined</span>)<span class="tsd-signature-symbol">[]</span
+                <span class="tsd-signature-keyword">extends</span> <span class="tsd-signature-keyword">readonly</span>
+                <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span
                 ><span class="tsd-signature-symbol">,</span>
                 <a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedr-2">R</a><span
                   class="tsd-signature-symbol"
@@ -367,14 +353,25 @@
                   class="tsd-signature-symbol"
                   >,</span
                 ><br>    <span class="tsd-kind-parameter">compute</span><span class="tsd-signature-symbol">:</span>
-                <span class="tsd-signature-symbol">(</span><span class="tsd-signature-symbol">...</span
+                <span class="tsd-signature-symbol">(</span><br>        <span class="tsd-signature-symbol">...</span
                 ><span class="tsd-kind-parameter">values</span><span class="tsd-signature-symbol">:</span>
-                <a href="../types/index.ReadableValues.html" class="tsd-signature-type tsd-kind-type-alias"
-                  >ReadableValues</a
+                <span class="tsd-signature-symbol">{</span> <span class="tsd-signature-symbol">[</span
+                ><span class="tsd-kind-type-parameter">K</span> <span class="tsd-signature-keyword">in</span>
+                <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span>
+                <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span>
+                <span class="tsd-signature-type">symbol</span><span class="tsd-signature-symbol">]</span
+                ><span class="tsd-signature-symbol">:</span>
+                <a href="../types/react.UnwrapReadable.html" class="tsd-signature-type tsd-kind-type-alias"
+                  >UnwrapReadable</a
                 ><span class="tsd-signature-symbol">&lt;</span
                 ><a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedt-2">T</a
-                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span>
-                <span class="tsd-signature-symbol">=&gt;</span>
+                ><span class="tsd-signature-symbol">[</span
+                ><span class="tsd-signature-type tsd-kind-type-parameter">K</span
+                ><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">&gt;</span>
+                <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">,</span><br>    <span
+                  class="tsd-signature-symbol"
+                  >)</span
+                > <span class="tsd-signature-symbol">=&gt;</span>
                 <a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedr-2">R</a><span
                   class="tsd-signature-symbol"
                   >,</span
@@ -402,10 +399,18 @@
                 <div class="tsd-comment tsd-typography">
                   <p>
                     Returns a lazy
-                    <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a> derived from a
-                    fixed-length list of signals. React compares <code>sources</code> by position, as with
-                    <code>useEffect</code> dependencies. Passes <code>null</code> and <code>undefined</code> entries
-                    through to <code>compute</code> without subscribing.
+                    <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a> from a
+                    fixed-length list of signals and plain values. List changing props alongside signals.
+                    <code>compute</code> receives their values in order.
+                  </p>
+                  <p>
+                    Plain inputs are compared with <code>Object.is</code>. Changes update the same signal together in a
+                    layout effect. Replacing a signal, switching between a signal and a plain input, or changing
+                    <code>name</code> or <code>equal</code> creates a new signal.
+                  </p>
+                  <p>
+                    Use <a href="react.useDerivedValue.html" class="tsd-kind-function">useDerivedValue</a> to render the
+                    result in this component.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -415,14 +420,8 @@
                       <span id="usederivedt-2"
                         ><span class="tsd-signature-keyword">const</span> <span class="tsd-kind-type-parameter">T</span>
                         <span class="tsd-signature-keyword">extends</span>
-                        <span class="tsd-signature-keyword">readonly</span> (<a
-                          href="../interfaces/index.Readable.html"
-                          class="tsd-signature-type tsd-kind-interface"
-                          >Readable</a
-                        ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span
-                        ><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span>
-                        <span class="tsd-signature-type">null</span> <span class="tsd-signature-symbol">|</span>
-                        <span class="tsd-signature-type">undefined</span>)<span class="tsd-signature-symbol"
+                        <span class="tsd-signature-keyword">readonly</span>
+                        <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol"
                           >[]</span
                         ></span
                       >
@@ -445,12 +444,20 @@
                       <span
                         ><span class="tsd-kind-parameter">compute</span>: <span class="tsd-signature-symbol">(</span
                         ><span class="tsd-signature-symbol">...</span><span class="tsd-kind-parameter">values</span
-                        ><span class="tsd-signature-symbol">:</span>
-                        <a href="../types/index.ReadableValues.html" class="tsd-signature-type tsd-kind-type-alias"
-                          >ReadableValues</a
+                        ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span>
+                        <span class="tsd-signature-symbol">[</span><span class="tsd-kind-type-parameter">K</span>
+                        <span class="tsd-signature-keyword">in</span> <span class="tsd-signature-type">string</span>
+                        <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">number</span>
+                        <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">symbol</span
+                        ><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">:</span>
+                        <a href="../types/react.UnwrapReadable.html" class="tsd-signature-type tsd-kind-type-alias"
+                          >UnwrapReadable</a
                         ><span class="tsd-signature-symbol">&lt;</span
                         ><a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedt-2">T</a
-                        ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span>
+                        ><span class="tsd-signature-symbol">[</span
+                        ><span class="tsd-signature-type tsd-kind-type-parameter">K</span
+                        ><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">&gt;</span>
+                        <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">)</span>
                         <span class="tsd-signature-symbol">=&gt;</span>
                         <a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedr-2">R</a></span
                       >
@@ -485,7 +492,7 @@
                       >
                     </h4>
                     <pre
-                    ><code class="ts"><span class="hl-3">import</span><span class="hl-1"> </span><span class="hl-3">type</span><span class="hl-1"> { </span><span class="hl-4">Readable</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra&quot;</span><span class="hl-1">;</span><br/><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">useDerived</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra/react&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">function</span><span class="hl-1"> </span><span class="hl-0">useTotal</span><span class="hl-1">(</span><span class="hl-4">quantity$</span><span class="hl-1">: </span><span class="hl-8">Readable</span><span class="hl-1">&lt;</span><span class="hl-8">number</span><span class="hl-1">&gt;, </span><span class="hl-4">price$</span><span class="hl-1">: </span><span class="hl-8">Readable</span><span class="hl-1">&lt;</span><span class="hl-8">number</span><span class="hl-1">&gt;) {</span><br/><span class="hl-1">  </span><span class="hl-3">return</span><span class="hl-1"> </span><span class="hl-0">useDerived</span><span class="hl-1">([</span><span class="hl-4">quantity$</span><span class="hl-1">, </span><span class="hl-4">price$</span><span class="hl-1">], (</span><span class="hl-4">quantity</span><span class="hl-1">, </span><span class="hl-4">price</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">quantity</span><span class="hl-1"> * </span><span class="hl-4">price</span><span class="hl-1">);</span><br/><span class="hl-1">}</span>
+                    ><code class="ts"><span class="hl-3">import</span><span class="hl-1"> </span><span class="hl-3">type</span><span class="hl-1"> { </span><span class="hl-4">Readable</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra&quot;</span><span class="hl-1">;</span><br/><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">useDerived</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra/react&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">function</span><span class="hl-1"> </span><span class="hl-0">useTotal</span><span class="hl-1">(</span><span class="hl-4">quantity$</span><span class="hl-1">: </span><span class="hl-8">Readable</span><span class="hl-1">&lt;</span><span class="hl-8">number</span><span class="hl-1">&gt;, </span><span class="hl-4">price</span><span class="hl-1">: </span><span class="hl-8">number</span><span class="hl-1">) {</span><br/><span class="hl-1">  </span><span class="hl-3">return</span><span class="hl-1"> </span><span class="hl-0">useDerived</span><span class="hl-1">([</span><span class="hl-4">quantity$</span><span class="hl-1">, </span><span class="hl-4">price</span><span class="hl-1">], (</span><span class="hl-4">quantity</span><span class="hl-1">, </span><span class="hl-4">unitPrice</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">quantity</span><span class="hl-1"> * </span><span class="hl-4">unitPrice</span><span class="hl-1">);</span><br/><span class="hl-1">}</span>
 </code><button type="button">Copy</button></pre>
                   </div>
                 </div>
@@ -494,8 +501,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/1bd4aaef61f81beab0573459bc7eadcc2a47d5e6/src/react/useDerived.ts#L57"
-                        >src/react/useDerived.ts:57</a
+                        href="https://github.com/embrajs/embra/blob/1cbf935e8101e55c00c44e5629f72ad2cec8ced7/src/react/useDerived.ts#L67"
+                        >src/react/useDerived.ts:67</a
                       >
                     </li>
                   </ul>

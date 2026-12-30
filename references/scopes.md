@@ -126,5 +126,6 @@ export function eventScope(options?: ScopeOptions): OwnedScope<EventScope> {
 ## Contracts
 
 - **One-shot `dispose()` vs. `flush()`**: `dispose()` is irreversible and idempotent; calling `use`, `useAll`, or `adopt` on a disposed scope throws `ReferenceError` (with the original disposal stack trace in dev), including when a `scopeOne` / `scopeMap` replacement cleanup disposes the scope mid-call (leaving the incoming resource undisposed). Use `flush()` to clear entries while keeping the scope active.
+- **No re-entrant slot writes on replacement**: A `scopeOne` / `scopeMap` entry's disposer must not re-entrantly call `use()` or `adopt()` on the same slot/key during replacement (otherwise the outer call would overwrite the re-entrantly stored resource).
 - **LIFO order & error propagation**: `scope` disposes in LIFO order. Remaining resources still dispose if one throws; a single error rethrows directly and multiple errors throw `AggregateError`.
 - **`flush()` vs. `flush(key)`**: Only 0-arg `flush()` clears all entries; `scopeMap.flush(undefined)` / `scopeSet.flush(undefined)` target `undefined` specifically.

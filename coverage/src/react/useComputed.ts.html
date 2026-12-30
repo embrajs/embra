@@ -37,7 +37,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>9/9</span>
+                <span class='fraction'>15/15</span>
             </div>
         
             
@@ -51,14 +51,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>3/3</span>
+                <span class='fraction'>4/4</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>7/7</span>
+                <span class='fraction'>15/15</span>
             </div>
         
             
@@ -141,7 +141,20 @@
 <a name='L63'></a><a href='#L63'>63</a>
 <a name='L64'></a><a href='#L64'>64</a>
 <a name='L65'></a><a href='#L65'>65</a>
-<a name='L66'></a><a href='#L66'>66</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">8x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -189,34 +202,38 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">29x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">29x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">22x</span>
+<span class="cline-any cline-yes">22x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">15x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">29x</span>
+<span class="cline-any cline-yes">22x</span>
+<span class="cline-any cline-yes">22x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">29x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">19x</span>
-<span class="cline-any cline-yes">19x</span>
-<span class="cline-any cline-yes">19x</span>
-<span class="cline-any cline-yes">19x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">19x</span>
-<span class="cline-any cline-yes">19x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">19x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { computed, type Readable, type ReadableOptions } from "embra";
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { arrayShallowEqual, computed, type Readable, type ReadableOptions, writable } from "embra";
 import { type DependencyList, useMemo } from "react";
-import { useCallbackRef } from "./utils";
+import { useIsomorphicLayoutEffect } from "./utils";
+&nbsp;
+const EMPTY_DEPS: DependencyList = [];
 &nbsp;
 /**
  * Returns a lazy {@link Readable} that tracks the signals and collection keys read by `compute`.
- * Uses the latest committed callback on each recomputation without recreating the signal while
- * `name` and `equal` stay the same.
- *
- * Use {@link useDerived} for fixed sources, pass `deps` when React inputs should recreate the node,
- * or use {@link useComputedValue} to render a value directly in this component.
+ * Each recomputation uses the latest committed callback. Pass `deps` to trigger updates from
+ * React inputs, or use {@link useComputedValue} to render the result in this component.
  *
  * @example
  * ```ts
@@ -234,14 +251,12 @@ import { useCallbackRef } from "./utils";
  */
 export function useComputed&lt;T&gt;(compute: () =&gt; T, options?: ReadableOptions&lt;T&gt;): Readable&lt;T&gt;;
 /**
- * Returns a lazy {@link Readable} that tracks the signals and collection keys read by `compute`.
- * Uses the latest committed callback on each recomputation.
+ * Returns a lazy {@link Readable} that tracks signal reads and React inputs.
+ * List changing props and state in a fixed-length `deps` array, including any signal
+ * or collection instances supplied by the parent.
  *
- * List React dependencies in a fixed-length `deps` array as you would with `useEffect`, including
- * signals and collections passed as props. Embra automatically tracks their value changes.
- * Omit stable locals such as {@link useWritable} and module stores.
- *
- * A change to any dependency, `name`, or `equal` creates a new signal.
+ * Entries are compared with `Object.is`. Changes update the same signal in a layout effect
+ * using the latest committed callback. Changing `name` or `equal` creates a new signal.
  *
  * @example
  * ```ts
@@ -258,18 +273,30 @@ export function useComputed&lt;T&gt;(compute: () =&gt; T, options?: ReadableOpti
 export function useComputed&lt;T&gt;(compute: () =&gt; T, deps: DependencyList, options?: ReadableOptions&lt;T&gt;): Readable&lt;T&gt;;
 export function useComputed&lt;T&gt;(
   compute: () =&gt; T,
-  depsOrOptions?: DependencyList | ReadableOptions&lt;T&gt;,
+  deps?: DependencyList | ReadableOptions&lt;T&gt;,
   options?: ReadableOptions&lt;T&gt;,
 ): Readable&lt;T&gt; {
-  const hasDeps = Array.isArray(depsOrOptions);
-  const opts = hasDeps ? options : (depsOrOptions as ReadableOptions&lt;T&gt; | undefined);
-  const name = opts?.name;
-  const equal = opts?.equal;
+  if (!Array.isArray(deps)) {
+    options = deps as ReadableOptions&lt;T&gt; | undefined;
+    deps = EMPTY_DEPS;
+  }
 &nbsp;
-  const deps = hasDeps ? [name, equal, ...depsOrOptions] : [name, equal];
-  const computeRef = useCallbackRef(compute, deps);
+  const binding = useMemo(() =&gt; {
+    const inputs$ = deps.length ? writable(deps, { equal: arrayShallowEqual }) : null;
+    const state = { compute_: compute, source_: inputs$, value_: null as any };
+    state.value_ = computed((): T =&gt; {
+      inputs$?.get();
+      return state.compute_();
+    }, options);
+    return state;
+  }, [options?.name, options?.equal, !!deps.length]);
 &nbsp;
-  return useMemo(() =&gt; computed(() =&gt; computeRef.current(), { name, equal }), deps);
+  useIsomorphicLayoutEffect(() =&gt; {
+    binding.compute_ = compute;
+    binding.source_?.set(deps);
+  });
+&nbsp;
+  return binding.value_;
 }
 &nbsp;</pre></td></tr></table></pre>
 
@@ -278,7 +305,7 @@ export function useComputed&lt;T&gt;(
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-30T14:49:04.828Z
+                at 2026-12-30T17:57:32.668Z
             </div>
         <script src="../../prettify.js"></script>
         <script src="../../sorter.js"></script>

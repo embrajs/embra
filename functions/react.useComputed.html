@@ -99,15 +99,10 @@
                   <p>
                     Returns a lazy
                     <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a> that tracks the
-                    signals and collection keys read by <code>compute</code>. Uses the latest committed callback on each
-                    recomputation without recreating the signal while
-                    <code>name</code> and <code>equal</code> stay the same.
-                  </p>
-                  <p>
-                    Use <a href="react.useDerived.html" class="tsd-kind-function">useDerived</a> for fixed sources, pass
-                    <code>deps</code> when React inputs should recreate the node, or use
-                    <a href="react.useComputedValue.html" class="tsd-kind-function">useComputedValue</a> to render a
-                    value directly in this component.
+                    signals and collection keys read by <code>compute</code>. Each recomputation uses the latest
+                    committed callback. Pass <code>deps</code> to trigger updates from React inputs, or use
+                    <a href="react.useComputedValue.html" class="tsd-kind-function">useComputedValue</a> to render the
+                    result in this component.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -167,8 +162,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/1bd4aaef61f81beab0573459bc7eadcc2a47d5e6/src/react/useComputed.ts#L27"
-                        >src/react/useComputed.ts:27</a
+                        href="https://github.com/embrajs/embra/blob/1cbf935e8101e55c00c44e5629f72ad2cec8ced7/src/react/useComputed.ts#L26"
+                        >src/react/useComputed.ts:26</a
                       >
                     </li>
                   </ul>
@@ -214,17 +209,15 @@
                 <div class="tsd-comment tsd-typography">
                   <p>
                     Returns a lazy
-                    <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a> that tracks the
-                    signals and collection keys read by <code>compute</code>. Uses the latest committed callback on each
-                    recomputation.
+                    <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a> that tracks
+                    signal reads and React inputs. List changing props and state in a fixed-length
+                    <code>deps</code> array, including any signal or collection instances supplied by the parent.
                   </p>
                   <p>
-                    List React dependencies in a fixed-length <code>deps</code> array as you would with
-                    <code>useEffect</code>, including signals and collections passed as props. Embra automatically
-                    tracks their value changes. Omit stable locals such as
-                    <a href="react.useWritable.html" class="tsd-kind-function">useWritable</a> and module stores.
+                    Entries are compared with <code>Object.is</code>. Changes update the same signal in a layout effect
+                    using the latest committed callback. Changing <code>name</code> or <code>equal</code> creates a new
+                    signal.
                   </p>
-                  <p>A change to any dependency, <code>name</code>, or <code>equal</code> creates a new signal.</p>
                 </div>
                 <section class="tsd-panel">
                   <h4>Type Parameters</h4>
@@ -289,8 +282,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/1bd4aaef61f81beab0573459bc7eadcc2a47d5e6/src/react/useComputed.ts#L50"
-                        >src/react/useComputed.ts:50</a
+                        href="https://github.com/embrajs/embra/blob/1cbf935e8101e55c00c44e5629f72ad2cec8ced7/src/react/useComputed.ts#L47"
+                        >src/react/useComputed.ts:47</a
                       >
                     </li>
                   </ul>

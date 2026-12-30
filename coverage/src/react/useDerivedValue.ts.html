@@ -37,28 +37,28 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>6/6</span>
+                <span class='fraction'>16/16</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>4/4</span>
+                <span class='fraction'>10/10</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>2/2</span>
+                <span class='fraction'>4/4</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>6/6</span>
+                <span class='fraction'>12/12</span>
             </div>
         
             
@@ -141,7 +141,21 @@
 <a name='L63'></a><a href='#L63'>63</a>
 <a name='L64'></a><a href='#L64'>64</a>
 <a name='L65'></a><a href='#L65'>65</a>
-<a name='L66'></a><a href='#L66'>66</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -196,35 +210,38 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">22x</span>
-<span class="cline-any cline-yes">22x</span>
-<span class="cline-any cline-yes">22x</span>
+<span class="cline-any cline-yes">31x</span>
+<span class="cline-any cline-yes">31x</span>
+<span class="cline-any cline-yes">7x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">22x</span>
-<span class="cline-any cline-yes">21x</span>
+<span class="cline-any cline-yes">31x</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-yes">8x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">22x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { derived, type Readable, type ReadableValue, type ReadableValues } from "embra";
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">13x</span>
+<span class="cline-any cline-yes">35x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">13x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">31x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { derived, isReadable, type Readable, type ReadableValue } from "embra";
 import { useMemo } from "react";
-import type { UseDerivedValueOptions } from "./types";
+import type { UnwrapReadable, UseDerivedValueOptions } from "./types";
 import { useValue } from "./useValue";
 &nbsp;
 /**
- * Derives a value from `source` and subscribes the component to updates (`sync: true` by default).
- * Inline callbacks always see the current render's props.
- *
- * @example
- * ```tsx
- * import type { Readable } from "embra";
- * import { useDerivedValue } from "embra/react";
- *
- * function Total({ quantity$, price }: { quantity$: Readable&lt;number&gt;; price: number }) {
- *   const total = useDerivedValue(quantity$, (quantity) =&gt; quantity * price);
- *   return &lt;output&gt;{total}&lt;/output&gt;;
- * }
- * ```
+ * Returns a value derived from `source` and subscribes the component to updates
+ * (`sync: true` by default). To include changing props, pass them in the source list.
  *
  * @category React
  */
@@ -234,8 +251,7 @@ export function useDerivedValue&lt;T, R&gt;(
   options?: UseDerivedValueOptions&lt;R&gt;,
 ): R;
 /**
- * Derives a value from an optional source (`sync: true` by default).
- * Passes `null` or `undefined` through to `compute` without subscribing.
+ * Derives a value from an optional source. `compute` receives `null` or `undefined` as supplied.
  *
  * @category React
  */
@@ -245,31 +261,57 @@ export function useDerivedValue&lt;T extends Readable | null | undefined, R&gt;(
   options?: UseDerivedValueOptions&lt;R&gt;,
 ): R;
 /**
- * Derives a value from a fixed-length list of signals and subscribes the component to updates
- * (`sync: true` by default). React compares `sources` by position, as with `useEffect` dependencies.
- * Passes `null` and `undefined` entries through to `compute` without subscribing.
+ * Returns a value derived from a fixed-length list of signals and plain values.
+ * The component subscribes to the listed signals (`sync: true` by default).
+ * List changing props alongside signals. React compares entries with `Object.is`
+ * and applies changes during render. `compute` receives all values in order.
+ *
+ * @example
+ * ```tsx
+ * import type { Readable } from "embra";
+ * import { useDerivedValue } from "embra/react";
+ *
+ * function Total({ quantity$, price }: { quantity$: Readable&lt;number&gt;; price: number }) {
+ *   const total = useDerivedValue([quantity$, price], (quantity, unitPrice) =&gt; quantity * unitPrice);
+ *   return &lt;output&gt;{total}&lt;/output&gt;;
+ * }
+ * ```
  *
  * @category React
  */
-export function useDerivedValue&lt;const T extends readonly (Readable | null | undefined)[], R&gt;(
+export function useDerivedValue&lt;const T extends readonly unknown[], R&gt;(
   sources: T,
-  compute: (...values: ReadableValues&lt;T&gt;) =&gt; R,
+  compute: (...values: { [K in keyof T]: UnwrapReadable&lt;T[K]&gt; }) =&gt; R,
   options?: UseDerivedValueOptions&lt;R&gt;,
 ): R;
 export function useDerivedValue&lt;R&gt;(
-  sources: Readable | null | undefined | readonly (Readable | null | undefined)[],
+  sources: Readable | null | undefined | readonly unknown[],
   compute: (...values: any[]) =&gt; R,
   options?: UseDerivedValueOptions&lt;R&gt;,
 ): R {
-  const name = options?.name;
-  const equal = options?.equal;
-  const sync = options?.sync ?? true;
+  const deps: unknown[] = [options?.name, options?.equal];
+  if (Array.isArray(sources)) deps.push(...sources);
+  else deps.push(sources);
 &nbsp;
-  const node = useMemo(
-    () =&gt; derived(sources as any, compute, { name, equal }),
-    Array.isArray(sources) ? [compute, name, equal, ...sources] : [compute, name, equal, sources],
-  );
-  return useValue(node, { sync });
+  const node = useMemo(() =&gt; {
+    if (!Array.isArray(sources) || sources.every(isReadable)) {
+      return derived(sources as any, compute, options);
+    }
+&nbsp;
+    // Null placeholders preserve the argument order for plain inputs.
+    const signals = sources.map((input) =&gt; (isReadable(input) ? input : null));
+    return derived(
+      signals,
+      (...values) =&gt; {
+        for (let i = 0; i &lt; values.length; i++) {
+          if (signals[i] === null) values[i] = sources[i];
+        }
+        return compute(...values);
+      },
+      options,
+    );
+  }, deps);
+  return useValue(node, options);
 }
 &nbsp;</pre></td></tr></table></pre>
 
@@ -278,7 +320,7 @@ export function useDerivedValue&lt;R&gt;(
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-30T14:49:04.828Z
+                at 2026-12-30T17:57:32.668Z
             </div>
         <script src="../../prettify.js"></script>
         <script src="../../sorter.js"></script>

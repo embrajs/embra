@@ -114,10 +114,10 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Derives a value from <code>source</code> and subscribes the component to updates (<code
+                    Returns a value derived from <code>source</code> and subscribes the component to updates (<code
                       >sync: true</code
                     >
-                    by default). Inline callbacks always see the current render's props.
+                    by default). To include changing props, pass them in the source list.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -172,27 +172,13 @@
                 <h4 class="tsd-returns-title">
                   Returns <a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedvaluer">R</a>
                 </h4>
-                <div class="tsd-comment tsd-typography">
-                  <div class="tsd-tag-example">
-                    <h4 class="tsd-anchor-link" id="example">
-                      Example<a href="#example" aria-label="Permalink" class="tsd-anchor-icon"
-                        ><svg viewBox="0 0 24 24" aria-hidden="true">
-                          <use href="../assets/icons.svg#icon-anchor"></use>
-                        </svg></a
-                      >
-                    </h4>
-                    <pre
-                    ><code class="tsx"><span class="hl-3">import</span><span class="hl-1"> </span><span class="hl-3">type</span><span class="hl-1"> { </span><span class="hl-4">Readable</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra&quot;</span><span class="hl-1">;</span><br/><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">useDerivedValue</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra/react&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">function</span><span class="hl-1"> </span><span class="hl-0">Total</span><span class="hl-1">({ </span><span class="hl-4">quantity$</span><span class="hl-1">, </span><span class="hl-4">price</span><span class="hl-1"> }: { </span><span class="hl-4">quantity$</span><span class="hl-1">: </span><span class="hl-8">Readable</span><span class="hl-1">&lt;</span><span class="hl-8">number</span><span class="hl-1">&gt;; </span><span class="hl-4">price</span><span class="hl-1">: </span><span class="hl-8">number</span><span class="hl-1"> }) {</span><br/><span class="hl-1">  </span><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-7">total</span><span class="hl-1"> = </span><span class="hl-0">useDerivedValue</span><span class="hl-1">(</span><span class="hl-4">quantity$</span><span class="hl-1">, (</span><span class="hl-4">quantity</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">quantity</span><span class="hl-1"> * </span><span class="hl-4">price</span><span class="hl-1">);</span><br/><span class="hl-1">  </span><span class="hl-3">return</span><span class="hl-1"> </span><span class="hl-11">&lt;</span><span class="hl-12">output</span><span class="hl-11">&gt;</span><span class="hl-5">{</span><span class="hl-4">total</span><span class="hl-5">}</span><span class="hl-11">&lt;/</span><span class="hl-12">output</span><span class="hl-11">&gt;</span><span class="hl-1">;</span><br/><span class="hl-1">}</span>
-</code><button type="button">Copy</button></pre>
-                  </div>
-                </div>
                 <aside class="tsd-sources">
                   <ul>
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/1bd4aaef61f81beab0573459bc7eadcc2a47d5e6/src/react/useDerivedValue.ts#L23"
-                        >src/react/useDerivedValue.ts:23</a
+                        href="https://github.com/embrajs/embra/blob/1cbf935e8101e55c00c44e5629f72ad2cec8ced7/src/react/useDerivedValue.ts#L12"
+                        >src/react/useDerivedValue.ts:12</a
                       >
                     </li>
                   </ul>
@@ -252,8 +238,8 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Derives a value from an optional source (<code>sync: true</code> by default). Passes
-                    <code>null</code> or <code>undefined</code> through to <code>compute</code> without subscribing.
+                    Derives a value from an optional source. <code>compute</code> receives <code>null</code> or
+                    <code>undefined</code> as supplied.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -320,8 +306,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/1bd4aaef61f81beab0573459bc7eadcc2a47d5e6/src/react/useDerivedValue.ts#L34"
-                        >src/react/useDerivedValue.ts:34</a
+                        href="https://github.com/embrajs/embra/blob/1cbf935e8101e55c00c44e5629f72ad2cec8ced7/src/react/useDerivedValue.ts#L22"
+                        >src/react/useDerivedValue.ts:22</a
                       >
                     </li>
                   </ul>
@@ -331,36 +317,39 @@
             <li class="">
               <div class="tsd-signature tsd-anchor-link" id="usederivedvalue-2">
                 <span class="tsd-kind-call-signature">useDerivedValue</span
-                ><span class="tsd-signature-symbol">&lt;</span><br>    <span class="tsd-signature-keyword">const</span>
+                ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-keyword">const</span>
                 <a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedvaluet-2">T</a>
-                <span class="tsd-signature-keyword">extends</span>
-                <span class="tsd-signature-keyword">readonly</span> (<a
-                  href="../interfaces/index.Readable.html"
-                  class="tsd-signature-type tsd-kind-interface"
-                  >Readable</a
-                ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span
-                ><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span>
-                <span class="tsd-signature-type">null</span> <span class="tsd-signature-symbol">|</span>
-                <span class="tsd-signature-type">undefined</span>)<span class="tsd-signature-symbol">[]</span
-                ><span class="tsd-signature-symbol">,</span><br>    <a
-                  class="tsd-signature-type tsd-kind-type-parameter"
-                  href="#usederivedvaluer-2"
-                  >R</a
-                ><span class="tsd-signature-symbol">,</span><br><span class="tsd-signature-symbol">&gt;</span
+                <span class="tsd-signature-keyword">extends</span> <span class="tsd-signature-keyword">readonly</span>
+                <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span
+                ><span class="tsd-signature-symbol">,</span>
+                <a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedvaluer-2">R</a><span
+                  class="tsd-signature-symbol"
+                  >&gt;</span
                 ><span class="tsd-signature-symbol">(</span><br>    <span class="tsd-kind-parameter">sources</span
                 ><span class="tsd-signature-symbol">:</span>
                 <a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedvaluet-2">T</a><span
                   class="tsd-signature-symbol"
                   >,</span
                 ><br>    <span class="tsd-kind-parameter">compute</span><span class="tsd-signature-symbol">:</span>
-                <span class="tsd-signature-symbol">(</span><span class="tsd-signature-symbol">...</span
+                <span class="tsd-signature-symbol">(</span><br>        <span class="tsd-signature-symbol">...</span
                 ><span class="tsd-kind-parameter">values</span><span class="tsd-signature-symbol">:</span>
-                <a href="../types/index.ReadableValues.html" class="tsd-signature-type tsd-kind-type-alias"
-                  >ReadableValues</a
+                <span class="tsd-signature-symbol">{</span> <span class="tsd-signature-symbol">[</span
+                ><span class="tsd-kind-type-parameter">K</span> <span class="tsd-signature-keyword">in</span>
+                <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span>
+                <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span>
+                <span class="tsd-signature-type">symbol</span><span class="tsd-signature-symbol">]</span
+                ><span class="tsd-signature-symbol">:</span>
+                <a href="../types/react.UnwrapReadable.html" class="tsd-signature-type tsd-kind-type-alias"
+                  >UnwrapReadable</a
                 ><span class="tsd-signature-symbol">&lt;</span
                 ><a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedvaluet-2">T</a
-                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span>
-                <span class="tsd-signature-symbol">=&gt;</span>
+                ><span class="tsd-signature-symbol">[</span
+                ><span class="tsd-signature-type tsd-kind-type-parameter">K</span
+                ><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">&gt;</span>
+                <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">,</span><br>    <span
+                  class="tsd-signature-symbol"
+                  >)</span
+                > <span class="tsd-signature-symbol">=&gt;</span>
                 <a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedvaluer-2">R</a><span
                   class="tsd-signature-symbol"
                   >,</span
@@ -385,12 +374,10 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Derives a value from a fixed-length list of signals and subscribes the component to updates (<code
-                      >sync: true</code
-                    >
-                    by default). React compares <code>sources</code> by position, as with
-                    <code>useEffect</code> dependencies. Passes <code>null</code> and <code>undefined</code> entries
-                    through to <code>compute</code> without subscribing.
+                    Returns a value derived from a fixed-length list of signals and plain values. The component
+                    subscribes to the listed signals (<code>sync: true</code> by default). List changing props alongside
+                    signals. React compares entries with <code>Object.is</code>
+                    and applies changes during render. <code>compute</code> receives all values in order.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -400,14 +387,8 @@
                       <span id="usederivedvaluet-2"
                         ><span class="tsd-signature-keyword">const</span> <span class="tsd-kind-type-parameter">T</span>
                         <span class="tsd-signature-keyword">extends</span>
-                        <span class="tsd-signature-keyword">readonly</span> (<a
-                          href="../interfaces/index.Readable.html"
-                          class="tsd-signature-type tsd-kind-interface"
-                          >Readable</a
-                        ><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span
-                        ><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span>
-                        <span class="tsd-signature-type">null</span> <span class="tsd-signature-symbol">|</span>
-                        <span class="tsd-signature-type">undefined</span>)<span class="tsd-signature-symbol"
+                        <span class="tsd-signature-keyword">readonly</span>
+                        <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol"
                           >[]</span
                         ></span
                       >
@@ -430,12 +411,20 @@
                       <span
                         ><span class="tsd-kind-parameter">compute</span>: <span class="tsd-signature-symbol">(</span
                         ><span class="tsd-signature-symbol">...</span><span class="tsd-kind-parameter">values</span
-                        ><span class="tsd-signature-symbol">:</span>
-                        <a href="../types/index.ReadableValues.html" class="tsd-signature-type tsd-kind-type-alias"
-                          >ReadableValues</a
+                        ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span>
+                        <span class="tsd-signature-symbol">[</span><span class="tsd-kind-type-parameter">K</span>
+                        <span class="tsd-signature-keyword">in</span> <span class="tsd-signature-type">string</span>
+                        <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">number</span>
+                        <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">symbol</span
+                        ><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">:</span>
+                        <a href="../types/react.UnwrapReadable.html" class="tsd-signature-type tsd-kind-type-alias"
+                          >UnwrapReadable</a
                         ><span class="tsd-signature-symbol">&lt;</span
                         ><a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedvaluet-2">T</a
-                        ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span>
+                        ><span class="tsd-signature-symbol">[</span
+                        ><span class="tsd-signature-type tsd-kind-type-parameter">K</span
+                        ><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">&gt;</span>
+                        <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">)</span>
                         <span class="tsd-signature-symbol">=&gt;</span>
                         <a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedvaluer-2">R</a></span
                       >
@@ -457,12 +446,26 @@
                 <h4 class="tsd-returns-title">
                   Returns <a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedvaluer-2">R</a>
                 </h4>
+                <div class="tsd-comment tsd-typography">
+                  <div class="tsd-tag-example">
+                    <h4 class="tsd-anchor-link" id="example">
+                      Example<a href="#example" aria-label="Permalink" class="tsd-anchor-icon"
+                        ><svg viewBox="0 0 24 24" aria-hidden="true">
+                          <use href="../assets/icons.svg#icon-anchor"></use>
+                        </svg></a
+                      >
+                    </h4>
+                    <pre
+                    ><code class="tsx"><span class="hl-3">import</span><span class="hl-1"> </span><span class="hl-3">type</span><span class="hl-1"> { </span><span class="hl-4">Readable</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra&quot;</span><span class="hl-1">;</span><br/><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">useDerivedValue</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra/react&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">function</span><span class="hl-1"> </span><span class="hl-0">Total</span><span class="hl-1">({ </span><span class="hl-4">quantity$</span><span class="hl-1">, </span><span class="hl-4">price</span><span class="hl-1"> }: { </span><span class="hl-4">quantity$</span><span class="hl-1">: </span><span class="hl-8">Readable</span><span class="hl-1">&lt;</span><span class="hl-8">number</span><span class="hl-1">&gt;; </span><span class="hl-4">price</span><span class="hl-1">: </span><span class="hl-8">number</span><span class="hl-1"> }) {</span><br/><span class="hl-1">  </span><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-7">total</span><span class="hl-1"> = </span><span class="hl-0">useDerivedValue</span><span class="hl-1">([</span><span class="hl-4">quantity$</span><span class="hl-1">, </span><span class="hl-4">price</span><span class="hl-1">], (</span><span class="hl-4">quantity</span><span class="hl-1">, </span><span class="hl-4">unitPrice</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">quantity</span><span class="hl-1"> * </span><span class="hl-4">unitPrice</span><span class="hl-1">);</span><br/><span class="hl-1">  </span><span class="hl-3">return</span><span class="hl-1"> </span><span class="hl-11">&lt;</span><span class="hl-12">output</span><span class="hl-11">&gt;</span><span class="hl-5">{</span><span class="hl-4">total</span><span class="hl-5">}</span><span class="hl-11">&lt;/</span><span class="hl-12">output</span><span class="hl-11">&gt;</span><span class="hl-1">;</span><br/><span class="hl-1">}</span>
+</code><button type="button">Copy</button></pre>
+                  </div>
+                </div>
                 <aside class="tsd-sources">
                   <ul>
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/1bd4aaef61f81beab0573459bc7eadcc2a47d5e6/src/react/useDerivedValue.ts#L46"
+                        href="https://github.com/embrajs/embra/blob/1cbf935e8101e55c00c44e5629f72ad2cec8ced7/src/react/useDerivedValue.ts#L46"
                         >src/react/useDerivedValue.ts:46</a
                       >
                     </li>

@@ -71,18 +71,25 @@
                 <span class="tsd-kind-call-signature">useComputedValue</span
                 ><span class="tsd-signature-symbol">&lt;</span
                 ><a class="tsd-signature-type tsd-kind-type-parameter" href="#usecomputedvaluet">T</a
-                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span
-                ><span class="tsd-kind-parameter">compute</span><span class="tsd-signature-symbol">:</span>
-                <span class="tsd-signature-symbol">()</span> <span class="tsd-signature-symbol">=&gt;</span>
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span><br>    <span
+                  class="tsd-kind-parameter"
+                  >compute</span
+                ><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">()</span>
+                <span class="tsd-signature-symbol">=&gt;</span>
                 <a class="tsd-signature-type tsd-kind-type-parameter" href="#usecomputedvaluet">T</a><span
                   class="tsd-signature-symbol"
                   >,</span
-                > <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span>
+                ><br>    <span class="tsd-kind-parameter">deps</span><span class="tsd-signature-symbol">:</span>
+                <span class="tsd-signature-type">DependencyList</span><span class="tsd-signature-symbol"
+                  >,</span
+                ><br>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span>
                 <a href="../interfaces/react.UseComputedValueOptions.html" class="tsd-signature-type tsd-kind-interface"
                   >UseComputedValueOptions</a
                 ><span class="tsd-signature-symbol">&lt;</span
                 ><a class="tsd-signature-type tsd-kind-type-parameter" href="#usecomputedvaluet">T</a
-                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span
+                ><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br><span
+                  class="tsd-signature-symbol"
+                  >)</span
                 ><span class="tsd-signature-symbol">:</span>
                 <a class="tsd-signature-type tsd-kind-type-parameter" href="#usecomputedvaluet">T</a><a
                   href="#usecomputedvalue"
@@ -96,12 +103,13 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Evaluates <code>compute</code> in a dynamic
-                    <a href="index.computed.html" class="tsd-kind-function">computed</a> node and subscribes the
-                    component to updates (<code>sync: true</code> by default). Tracks any signals or collection keys
-                    read by <code>compute</code>; inline callbacks always see the current render's props. Use
-                    <a href="react.useDerivedValue.html" class="tsd-kind-function">useDerivedValue</a> for fixed
-                    sources.
+                    Returns <code>compute()</code> and subscribes the component to the signals and collection keys it
+                    reads (<code>sync: true</code> by default).
+                  </p>
+                  <p>
+                    List changing React inputs in a fixed-length <code>deps</code> array, including signals and
+                    collections passed as props. Pass <code>[]</code> for stable local signals and module stores. React
+                    compares entries with <code>Object.is</code> and applies changes during render.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -120,6 +128,12 @@
                         ><span class="tsd-kind-parameter">compute</span>: <span class="tsd-signature-symbol">()</span>
                         <span class="tsd-signature-symbol">=&gt;</span>
                         <a class="tsd-signature-type tsd-kind-type-parameter" href="#usecomputedvaluet">T</a></span
+                      >
+                    </li>
+                    <li>
+                      <span
+                        ><span class="tsd-kind-parameter">deps</span>:
+                        <span class="tsd-signature-type">DependencyList</span></span
                       >
                     </li>
                     <li>
@@ -149,7 +163,7 @@
                       >
                     </h4>
                     <pre
-                    ><code class="ts"><span class="hl-3">import</span><span class="hl-1"> </span><span class="hl-3">type</span><span class="hl-1"> { </span><span class="hl-4">ReadonlyReactiveMap</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra&quot;</span><span class="hl-1">;</span><br/><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">useComputedValue</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra/react&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">function</span><span class="hl-1"> </span><span class="hl-0">useStock</span><span class="hl-1">(</span><span class="hl-4">stock</span><span class="hl-1">: </span><span class="hl-8">ReadonlyReactiveMap</span><span class="hl-1">&lt;</span><span class="hl-8">string</span><span class="hl-1">, </span><span class="hl-8">number</span><span class="hl-1">&gt;, </span><span class="hl-4">sku</span><span class="hl-1">: </span><span class="hl-8">string</span><span class="hl-1">) {</span><br/><span class="hl-1">  </span><span class="hl-3">return</span><span class="hl-1"> </span><span class="hl-0">useComputedValue</span><span class="hl-1">(() </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">stock</span><span class="hl-1">.</span><span class="hl-0">get</span><span class="hl-1">(</span><span class="hl-4">sku</span><span class="hl-1">) ?? </span><span class="hl-6">0</span><span class="hl-1">);</span><br/><span class="hl-1">}</span>
+                    ><code class="ts"><span class="hl-3">import</span><span class="hl-1"> </span><span class="hl-3">type</span><span class="hl-1"> { </span><span class="hl-4">ReadonlyReactiveMap</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra&quot;</span><span class="hl-1">;</span><br/><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">useComputedValue</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra/react&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">function</span><span class="hl-1"> </span><span class="hl-0">useStock</span><span class="hl-1">(</span><span class="hl-4">stock</span><span class="hl-1">: </span><span class="hl-8">ReadonlyReactiveMap</span><span class="hl-1">&lt;</span><span class="hl-8">string</span><span class="hl-1">, </span><span class="hl-8">number</span><span class="hl-1">&gt;, </span><span class="hl-4">sku</span><span class="hl-1">: </span><span class="hl-8">string</span><span class="hl-1">) {</span><br/><span class="hl-1">  </span><span class="hl-3">return</span><span class="hl-1"> </span><span class="hl-0">useComputedValue</span><span class="hl-1">(() </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">stock</span><span class="hl-1">.</span><span class="hl-0">get</span><span class="hl-1">(</span><span class="hl-4">sku</span><span class="hl-1">) ?? </span><span class="hl-6">0</span><span class="hl-1">, [</span><span class="hl-4">stock</span><span class="hl-1">, </span><span class="hl-4">sku</span><span class="hl-1">]);</span><br/><span class="hl-1">}</span>
 </code><button type="button">Copy</button></pre>
                   </div>
                 </div>
@@ -158,8 +172,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/1bd4aaef61f81beab0573459bc7eadcc2a47d5e6/src/react/useComputedValue.ts#L23"
-                        >src/react/useComputedValue.ts:23</a
+                        href="https://github.com/embrajs/embra/blob/1cbf935e8101e55c00c44e5629f72ad2cec8ced7/src/react/useComputedValue.ts#L26"
+                        >src/react/useComputedValue.ts:26</a
                       >
                     </li>
                   </ul>
