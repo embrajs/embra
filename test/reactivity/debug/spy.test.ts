@@ -810,7 +810,7 @@ describe("spy", () => {
     waveTrigger$.dispose();
     waveMap.dispose();
 
-    // Production branch for internal collection creation, trackKey, subscribeInternal, and dispose
+    // Production branch for internal collection creation, key tracking, subscriptions, and disposal
     setDevMode(false);
     const pList = reactiveList([1]);
     const pMap = reactiveMap([["k", 1]]);

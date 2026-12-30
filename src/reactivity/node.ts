@@ -786,11 +786,7 @@ function finalizeEffectDisposal(effect: WatchNode): void {
   runEffectCleanup(effect);
 }
 
-export function subscribeInternal(source: Source, callback: Subscriber, options?: SubscribeOptions): Cleanup {
-  return subscribeSource(source, callback, options, false);
-}
-
-function subscribeSource(
+export function subscribeSource(
   source: Source,
   callback: Subscriber,
   options: SubscribeOptions | undefined,

@@ -6,7 +6,7 @@ import {
   propagate,
   publishWatch,
   type Source,
-  subscribeInternal,
+  subscribeSource,
   ValueNode,
   type WatchNode,
 } from "../node";
@@ -111,7 +111,7 @@ export function subscribeCollection(
   }
   deliver.index_ = 0;
   deliver.items_ = [] as any[] | null;
-  return subscribeInternal(channel, deliver, SYNC_SUB);
+  return subscribeSource(channel, deliver, SYNC_SUB, false);
 }
 
 export function hasChannelListeners(channel: BatchChannel | null | undefined): channel is BatchChannel {

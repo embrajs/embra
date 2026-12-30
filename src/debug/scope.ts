@@ -353,30 +353,21 @@ function createLeakTrackerInternal(options?: LeakTrackerOptions): LeakTracker {
     const active = new Set<object>();
     const { leakTrackers } = getDevRegistry();
     leakTrackers.add(active);
-    let unsub: (() => void) | undefined = () => {
-      leakTrackers.delete(active);
-    };
-
-    const stop = (): void => {
-      if (unsub) {
-        const fn = unsub;
-        unsub = undefined;
-        fn();
-      }
-    };
 
     const leaks = (): LeakSnapshot[] => collectLeaks(active, excluded);
 
     return {
       get active(): boolean {
-        return unsub !== undefined;
+        return leakTrackers.has(active);
       },
       leaks,
       get size(): number {
         return countActiveLeaks(active, excluded);
       },
       format: () => formatLeaks(leaks(), countActiveLeaks(active, excluded)),
-      stop,
+      stop() {
+        leakTrackers.delete(active);
+      },
     };
   }
   return PROD_LEAK_TRACKER;
@@ -448,13 +439,10 @@ export function trackLeaks<T>(
       if (isFn(then)) {
         return new Promise<Awaited<T>>((resolve, reject) => {
           then.call(value, resolve, reject);
-        }).then(
-          (resolved) => buildReport(resolved),
-          (err) => {
-            tracker.stop();
-            throw err;
-          },
-        );
+        }).then(buildReport, (err) => {
+          tracker.stop();
+          throw err;
+        });
       }
       return buildReport(value);
     } catch (err) {
