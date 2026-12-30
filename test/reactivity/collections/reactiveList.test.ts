@@ -48,9 +48,10 @@ describe("ReactiveList", () => {
     stop();
   });
 
-  it("set overwrites existing indices only", () => {
-    const { list, notify, disposed } = setup([1, 2]);
+  it("set overwrites existing indices only and compares values with SameValueZero", () => {
+    const { list, notify, disposed } = setup([1, Number.NaN]);
     list.set(0, 1);
+    list.set(1, Number.NaN);
     list.set(-1, 9);
     list.set(2, 9);
     expect(notify).not.toHaveBeenCalled();
@@ -58,7 +59,7 @@ describe("ReactiveList", () => {
     list.set(1, 3);
     expect(list.array).toEqual([1, 3]);
     expect(notify).toHaveBeenCalledTimes(1);
-    expect(disposed).toEqual([2]);
+    expect(disposed).toEqual([Number.NaN]);
   });
 
   it("push, pop, shift, unshift", () => {
@@ -113,18 +114,24 @@ describe("ReactiveList", () => {
     expect(single.notify).not.toHaveBeenCalled();
   });
 
-  it("replace only notifies on change and keeps retained values", () => {
-    const { list, notify, disposed } = setup([1, 2, 3]);
-    list.replace([1, 2, 3]);
+  it("replace only notifies on change (SameValueZero) and keeps retained values", () => {
+    const { list, notify, disposed } = setup([1, Number.NaN, 3]);
+    list.replace([1, Number.NaN, 3]);
     expect(notify).not.toHaveBeenCalled();
 
     list.replace([3, 1]);
     expect(list.array).toEqual([3, 1]);
     expect(notify).toHaveBeenCalledTimes(1);
-    expect(disposed).toEqual([2]);
+    expect(disposed).toEqual([Number.NaN]);
+
+    list.replace([3, 1, 0]);
+    list.replace([3, 1, -0]);
+    expect(notify).toHaveBeenCalledTimes(2);
+    expect(disposed).toEqual([Number.NaN]);
 
     list.replace([3, 1, 4]);
-    expect(disposed).toEqual([2]);
+    expect(notify).toHaveBeenCalledTimes(3);
+    expect(disposed).toEqual([Number.NaN, 0]);
   });
 
   it("cancels disposal when a value is re-inserted in the same batch", () => {

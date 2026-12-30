@@ -1,23 +1,20 @@
 import { type EffectContext, type WatchEffect, type WatchOptions, watch } from "embra";
-import { type DependencyList, useEffect } from "react";
-import { useCallbackRef } from "./utils";
+import { type DependencyList, useEffect, useMemo } from "react";
+import { useIsomorphicLayoutEffect } from "./utils";
 
 /**
- * Runs a {@link watch} in `useEffect` and disposes it on unmount (`sync: false` by default).
- * Signal reads drive reruns using the latest committed callback. Only a change to `sync` restarts the watch.
+ * Starts a {@link watch} after mount and disposes it on unmount. Signal changes rerun
+ * the latest committed callback in a microtask by default. Changing `sync` restarts the watch.
  *
  * @category React
  */
 export function useWatch(effect: WatchEffect, options?: WatchOptions): void;
 /**
- * Runs a {@link watch} in `useEffect` and disposes it on unmount (`sync: false` by default).
- * Signal value changes rerun the watch with the latest committed callback.
+ * Starts a {@link watch} after mount and disposes it on unmount. Signal changes rerun
+ * the latest committed callback in a microtask by default.
  *
- * List React dependencies in a fixed-length `deps` array as you would with `useEffect`, including
- * signals and collections passed as props. Embra automatically tracks their value changes.
- * Omit stable locals such as {@link useWritable} and module stores.
- *
- * A change to any dependency or `sync` restarts the watch.
+ * List React inputs that should restart the watch in a fixed-length `deps` array.
+ * Changing an entry or `sync` restarts the watch with the current values.
  *
  * @example
  * ```ts
@@ -43,7 +40,10 @@ export function useWatch(
   const sync = (hasDeps ? options : (depsOrOptions as WatchOptions | undefined))?.sync;
 
   const inputs = hasDeps ? [sync, ...depsOrOptions] : [sync];
-  const effectRef = useCallbackRef(effect, inputs);
+  const effectRef = useMemo(() => ({ current: effect }), inputs);
+  useIsomorphicLayoutEffect(() => {
+    effectRef.current = effect;
+  });
 
   useEffect(() => {
     return watch(

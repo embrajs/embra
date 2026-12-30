@@ -1,3 +1,4 @@
+import { notSameValueZero } from "../../base/utils";
 import type { ValueNode } from "../node";
 import { batch } from "../reactivity";
 import { runtime } from "../runtime";
@@ -185,7 +186,7 @@ class ReactiveMapImpl<K, V> extends Map<K, V> implements ReactiveMap<K, V>, Reac
     }
     const oldValue = super.get(key);
     if (oldValue !== undefined || super.has(key)) {
-      if (oldValue === value) {
+      if (!notSameValueZero(oldValue, value)) {
         return this;
       }
       queueChannel(this.cleanup_, oldValue!);
@@ -227,7 +228,7 @@ class ReactiveMapImpl<K, V> extends Map<K, V> implements ReactiveMap<K, V>, Reac
     if (__DEV__) {
       checkCollectionWrite(this);
     }
-    if (key !== newKey && super.has(key)) {
+    if (notSameValueZero(key, newKey) && super.has(key)) {
       batch(() => {
         const value = super.get(key)!;
         this.delete(key);

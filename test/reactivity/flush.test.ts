@@ -125,6 +125,48 @@ describe("flush", () => {
     stopB();
   });
 
+  it("drains newly queued sync writes before the next async wave after a re-entrant flush", async () => {
+    const a$ = writable(0);
+    const b$ = writable(0);
+    const x$ = writable(0);
+    const log: string[] = [];
+    let flushed = false;
+
+    const stopA = watch(() => {
+      const a = a$.get();
+      if (a > 0 && !flushed) {
+        flushed = true;
+        flush();
+        x$.set(1);
+      }
+    });
+    const stopB = watch(() => {
+      b$.get();
+    });
+    const stopSync = watch(
+      () => {
+        if (x$.get() > 0) log.push("sync");
+      },
+      { sync: true },
+    );
+    const stopAsync = watch(() => {
+      if (x$.get() > 0) log.push("async");
+    });
+
+    batch(() => {
+      a$.set(1);
+      b$.set(1);
+    });
+    await Promise.resolve();
+
+    expect(log).toEqual(["sync", "async"]);
+
+    stopA();
+    stopB();
+    stopSync();
+    stopAsync();
+  });
+
   it("drains pending queues and rethrows when an effect throws during flush", () => {
     const a$ = writable(0);
     const b$ = writable(0);

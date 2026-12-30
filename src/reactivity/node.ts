@@ -418,12 +418,16 @@ declare class WatchNode implements IDepList, EffectContext {
   cleanup_: Cleanup | null;
   callback_: (this: EffectContext, value?: any) => void | Cleanup;
   dispose: Cleanup;
+  __dev_name?: string;
   constructor(callback: WatchEffect, flags: NodeFlags);
 }
 
 function WatchNode(this: WatchNode, callback: WatchEffect, flags: NodeFlags) {
   if (__DEV__) {
     checkDevMutation("effect registration");
+    if (callback.name) {
+      this.__dev_name = callback.name;
+    }
   }
   this.flags_ = NodeFlags.KindSubscriberNode | NodeFlags.Connected | flags;
   this.depHead_ = null;
@@ -957,10 +961,10 @@ function flushEffects(mode: NodeFlags): void {
       const isAsync = queue === runtime.asyncQueue_;
       // Finish the current async wave, then drain sync writes before the next wave.
       const limit = isAsync ? queue.tail_ : 0;
-      while (queue.head_ < (isAsync ? limit : queue.tail_) && queue.head_ < queue.tail_) {
-        const i = queue.head_++;
+      for (let i = queue.head_; queue.head_ === i && i < (isAsync ? limit : queue.tail_); ) {
         const item = queue.items_[i]!;
         queue.items_[i] = undefined;
+        queue.head_ = ++i;
         try {
           if (item.flags_ & NodeFlags.KindSubscriberNode) {
             item.flags_ &= ~NodeFlags.QueuedSyncSource;

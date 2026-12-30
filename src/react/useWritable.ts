@@ -2,8 +2,8 @@ import { type Writable, type WritableOptions, writable } from "embra";
 import { useState } from "react";
 
 /**
- * Creates a component-local {@link Writable} reactive value initialized to `initialValue`.
- * The returned reference is stable across re-renders.
+ * Creates a component-local {@link Writable}. The first render sets its initial value
+ * and options. Later renders return the same signal.
  *
  * @category React
  */

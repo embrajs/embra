@@ -202,6 +202,7 @@ export function trackKey<K>(collection: ReactiveCollection, key: K, value: any):
       node.flags_ = NodeFlags.KindEphemeral;
       if (__DEV__) {
         node.flags_ |= NodeFlags.Internal;
+        (runtime.__dev_collectionBySource ??= new WeakMap()).set(node, collection);
       }
       (node as unknown as WatchNode).callback_ = () => {
         map.delete(key);

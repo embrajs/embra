@@ -2,77 +2,66 @@
 
 `react` and `@types/react` (18+) are optional peer dependencies.
 
-| Goal                            | Fixed sources     | Conditional reads or collection keys |
-| ------------------------------- | ----------------- | ------------------------------------ |
-| Pass a `Readable<T>` to a child | `useDerived`      | `useComputed`                        |
-| Render `T` in this component    | `useDerivedValue` | `useComputedValue`                   |
+Read a signal with `useValue(source)`. Plain values pass through unchanged. `useWritable(initial)` creates a local signal that persists across renders.
 
-`useValue(source)` subscribes to an existing signal and passes plain values through. `<Reactive>` limits signal-driven renders to its children. Render subscriptions default to `sync: true`.
+| Goal                     | Fixed inputs                        | Conditional reads or collection keys |
+| ------------------------ | ----------------------------------- | ------------------------------------ |
+| Render a value here      | `useDerivedValue(sources, compute)` | `useComputedValue(compute, deps)`    |
+| Pass a signal to a child | `useDerived(sources, compute)`      | `useComputed(compute, deps?)`        |
 
-## Deriving Signals & Values
+## Declaring inputs
 
-Pass callbacks inline. Embra automatically uses the latest callback on each run.
+- **`sources`** accepts one signal or a list of signals and plain values. The callback receives each signal's value and each plain input in order. Use `null` or `undefined` for an optional source and `collection.$` for whole-collection updates.
+- **`deps`** lists changing React inputs, including signals and collections passed as props. Embra tracks the signal values and collection keys read by the callback. For stable local signals and module stores, pass `[]` to `useComputedValue`. You can omit `deps` from `useComputed` and `useWatch` in this case.
 
-Keep `sources` and `deps` the same length across renders. React compares each entry with `Object.is`.
+Keep each list the same length across renders. Entries are compared by position with `Object.is`.
 
-For `useComputed` and `useWatch`, list React dependencies in `deps` as you would with `useEffect`, including signals and collections passed as props. Embra automatically tracks their value changes. Omit stable locals such as `useWritable()` and module stores.
+## Rendering a value
 
-- **`useDerived`** takes signals as explicit sources. Use `null` or `undefined` for an optional source. Pass `collection.$` to track a whole collection.
-- **`useComputed`** tracks the signals and collection keys it reads. Changing a dependency creates a new signal.
-- **`useDerivedValue` / `useComputedValue`** subscribe the component directly and use the current render's props.
+Value hooks apply new inputs during render and subscribe to signal updates with `sync: true` by default.
 
-```tsx
-import type { Readable } from "embra";
-import { useDerivedValue } from "embra/react";
+```ts
+import { arrayShallowEqual, type Readable, type ReadonlyReactiveMap } from "embra";
+import { useComputedValue, useDerivedValue } from "embra/react";
 
-export function Total({ quantity$, price }: { quantity$: Readable<number>; price: number }) {
-  const total = useDerivedValue(quantity$, (quantity) => quantity * price);
-  return <output>{total}</output>;
+export function useMatches(products$: Readable<string[]>, query: string) {
+  return useDerivedValue([products$, query], (items, text) => items.filter((item) => item.includes(text)), {
+    equal: arrayShallowEqual,
+  });
+}
+
+export function useStock(stock: ReadonlyReactiveMap<string, number>, sku: string) {
+  return useComputedValue(() => stock.get(sku) ?? 0, [stock, sku]);
 }
 ```
 
-With signal inputs, pass the derived `Readable` to `<Reactive>` or a memoized child so only the consumer re-renders:
+When `products$` updates, `arrayShallowEqual` preserves the previous array if the matches are unchanged. When `sku` changes, `useStock` starts tracking the new key during render.
+
+## Passing a signal to a child
+
+Use `useDerived` or `useComputed` to pass a lazy `Readable` to a child or `<Reactive>`. Here, changing the quantity re-renders only the total.
 
 ```tsx
-import type { Readable, ReadonlyReactiveMap } from "embra";
-import { Reactive, useComputed, useDerived, useWritable } from "embra/react";
+import { Reactive, useDerived, useWritable } from "embra/react";
 
-export function CartLine({
-  price$,
-  stock,
-  sku,
-  maxQuantity,
-}: {
-  price$: Readable<number>;
-  stock: ReadonlyReactiveMap<string, number>;
-  sku: string;
-  maxQuantity: number;
-}) {
+export function CartLine({ price }: { price: number }) {
   const quantity$ = useWritable(1);
-  const total$ = useDerived([quantity$, price$], (quantity, price) => quantity * price);
-  // Both `stock` and `sku` come from props; include `stock` in case the caller swaps instances.
-  const available$ = useComputed(() => stock.get(sku) ?? 0, [stock, sku]);
-  // `quantity$` is a stable local signal; only the `maxQuantity` prop belongs in `deps`.
-  const atLimit$ = useComputed(() => quantity$.get() >= maxQuantity, [maxQuantity]);
+  const total$ = useDerived([quantity$, price], (qty, unitPrice) => qty * unitPrice);
 
   return (
     <div>
-      <Reactive>
-        {() => (
-          <button disabled={atLimit$.get()} onClick={() => quantity$.update((n) => n + 1)}>
-            Add one
-          </button>
-        )}
-      </Reactive>
+      <button onClick={() => quantity$.update((n) => n + 1)}>Add one</button>
       <output>
-        <Reactive>{total$}</Reactive> (<Reactive>{available$}</Reactive> in stock)
+        <Reactive>{total$}</Reactive>
       </output>
     </div>
   );
 }
 ```
 
-When items enter or leave the cart, pass the new array as one React dependency. `useComputed` tracks each price it reads.
+Changes to plain inputs reach the same signal in a layout effect. Use `useDerivedValue` or `useComputedValue` when rendering the value in the same component.
+
+For a variable number of signals, pass the array as one React dependency. `useComputed` tracks each price it reads.
 
 ```ts
 import type { Readable } from "embra";
@@ -83,32 +72,24 @@ export function useCartTotal(prices: readonly Readable<number>[]) {
 }
 ```
 
-## Reactive Effects (`useWatch`)
+## Running an effect
 
-`useWatch` starts a `watch` in React's `useEffect` and disposes it on unmount (`sync: false` by default). Signal reads drive reruns using the latest committed callback. List React inputs in a fixed-length `deps` array to restart the watch when they change. With `deps` omitted, only `sync` restarts it.
+`useWatch` starts a watch in `useEffect` and disposes it on unmount. Signal updates rerun the latest committed callback in a microtask by default. Changing a listed dependency or `sync` restarts the watch.
 
 ```ts
 import type { Readable } from "embra";
 import { useWatch } from "embra/react";
 
-export function usePlaybackReport(
-  trackId: string,
-  position$: Readable<number>,
-  report: (trackId: string, seconds: number) => void,
-) {
+export function usePageTitle(title: string, unread$: Readable<number>) {
   useWatch(() => {
-    report(trackId, position$.get());
-  }, [trackId, position$]);
+    document.title = `${title} (${unread$.get()})`;
+  }, [title, unread$]);
 }
 ```
 
-- Switching `trackId` or replacing `position$` restarts the watch and reports the current position.
-- Updating `position$`'s value reruns the watch in a microtask by default (`sync: false`) without restarting it.
-- Changing only `report` supplies the new callback for the next run without restarting.
+## Hosting an `embra/dom` view
 
-## Hosting `embra/dom` Views
-
-Return the disposer from `mount()` as the `useEffect` cleanup:
+Return the disposer from `mount()` as the `useEffect` cleanup.
 
 ```tsx
 import { useEffect, useRef } from "react";

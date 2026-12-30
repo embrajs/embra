@@ -15,7 +15,7 @@ describe("useComputedValue", () => {
     const b$ = writable(10);
     const computeSpy = vi.fn(() => (flag$.value ? a$.value : b$.value));
 
-    const { result } = renderHook(() => useComputedValue(computeSpy));
+    const { result } = renderHook(() => useComputedValue(computeSpy, []));
     expect(result.current).toBe(1);
     expect(computeSpy).toHaveBeenCalledTimes(1);
 
@@ -37,7 +37,7 @@ describe("useComputedValue", () => {
     expect(result.current).toBe(30);
   });
 
-  it("supports fine-grained reactiveMap.get(id) tracking and fresh props closures", () => {
+  it("supports fine-grained reactiveMap.get(id) tracking and explicit React dependencies", () => {
     const map = reactiveMap([
       ["a", 1],
       ["b", 2],
@@ -47,7 +47,7 @@ describe("useComputedValue", () => {
     const { result, rerender } = renderHook(
       ({ id, multiplier }) => {
         renderSpy();
-        return useComputedValue(() => (map.get(id) ?? 0) * multiplier);
+        return useComputedValue(() => (map.get(id) ?? 0) * multiplier, [id, multiplier]);
       },
       { initialProps: { id: "a", multiplier: 1 } },
     );
@@ -67,9 +67,14 @@ describe("useComputedValue", () => {
     // Props change immediately updates computed value and dependency
     rerender({ id: "b", multiplier: 10 });
     expect(result.current).toBe(200);
+    expect(renderSpy).toHaveBeenCalledTimes(3);
+
+    act(() => map.set("a", 99));
+    expect(renderSpy).toHaveBeenCalledTimes(3);
 
     act(() => map.set("b", 3));
     expect(result.current).toBe(30);
+    map.dispose();
   });
 
   it("supports equal, sync: false, and name options", async () => {
@@ -77,7 +82,7 @@ describe("useComputedValue", () => {
     const equalSpy = vi.fn((a: { odd: boolean }, b: { odd: boolean }) => a.odd === b.odd);
 
     const { result } = renderHook(() =>
-      useComputedValue(() => ({ odd: count$.value % 2 === 1 }), {
+      useComputedValue(() => ({ odd: count$.value % 2 === 1 }), [], {
         name: "parity",
         equal: equalSpy,
         sync: false,
@@ -106,7 +111,7 @@ describe("useComputedValue", () => {
     const { result } = renderHook(
       () => {
         const [factor, setFactor] = useState(1);
-        const value = useComputedValue(() => base$.value * factor);
+        const value = useComputedValue(() => base$.value * factor, [factor]);
         return { value, setFactor };
       },
       { wrapper: StrictMode },

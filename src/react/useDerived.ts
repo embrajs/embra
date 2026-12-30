@@ -1,13 +1,19 @@
-import { derived, type Readable, type ReadableOptions, type ReadableValue, type ReadableValues } from "embra";
+import {
+  arrayShallowEqual,
+  derived,
+  isReadable,
+  type Readable,
+  type ReadableOptions,
+  type ReadableValue,
+  writable,
+} from "embra";
 import { useMemo } from "react";
-import { useCallbackRef } from "./utils";
+import type { UnwrapReadable } from "./types";
+import { useIsomorphicLayoutEffect } from "./utils";
 
 /**
- * Returns a lazy {@link Readable} derived from `source` with a pure calculation.
- * Uses the latest committed callback on each recomputation without recreating the signal while
- * `source`, `name`, and `equal` stay the same.
- *
- * Use {@link useDerivedValue} when React props should update the rendered value directly.
+ * Returns a lazy {@link Readable} derived from `source` using the latest committed callback.
+ * Changing `source`, `name`, or `equal` creates a new signal.
  *
  * @example
  * ```ts
@@ -27,8 +33,7 @@ export function useDerived<T, R>(
   options?: ReadableOptions<R>,
 ): Readable<R>;
 /**
- * Returns a lazy {@link Readable} from an optional source.
- * Passes `null` or `undefined` through to `compute` without subscribing.
+ * Derives a signal from an optional source. `compute` receives `null` or `undefined` as supplied.
  *
  * @category React
  */
@@ -38,40 +43,72 @@ export function useDerived<T extends Readable | null | undefined, R>(
   options?: ReadableOptions<R>,
 ): Readable<R>;
 /**
- * Returns a lazy {@link Readable} derived from a fixed-length list of signals.
- * React compares `sources` by position, as with `useEffect` dependencies.
- * Passes `null` and `undefined` entries through to `compute` without subscribing.
+ * Returns a lazy {@link Readable} from a fixed-length list of signals and plain values.
+ * List changing props alongside signals. `compute` receives their values in order.
+ *
+ * Plain inputs are compared with `Object.is`. Changes update the same signal together
+ * in a layout effect. Replacing a signal, switching between a signal and a plain input,
+ * or changing `name` or `equal` creates a new signal.
+ *
+ * Use {@link useDerivedValue} to render the result in this component.
  *
  * @example
  * ```ts
  * import type { Readable } from "embra";
  * import { useDerived } from "embra/react";
  *
- * function useTotal(quantity$: Readable<number>, price$: Readable<number>) {
- *   return useDerived([quantity$, price$], (quantity, price) => quantity * price);
+ * function useTotal(quantity$: Readable<number>, price: number) {
+ *   return useDerived([quantity$, price], (quantity, unitPrice) => quantity * unitPrice);
  * }
  * ```
  *
  * @category React
  */
-export function useDerived<const T extends readonly (Readable | null | undefined)[], R>(
+export function useDerived<const T extends readonly unknown[], R>(
   sources: T,
-  compute: (...values: ReadableValues<T>) => R,
+  compute: (...values: { [K in keyof T]: UnwrapReadable<T[K]> }) => R,
   options?: ReadableOptions<R>,
 ): Readable<R>;
 export function useDerived<R>(
-  sources: Readable | null | undefined | readonly (Readable | null | undefined)[],
+  sources: Readable | null | undefined | readonly unknown[],
   compute: (...values: any[]) => R,
   options?: ReadableOptions<R>,
 ): Readable<R> {
-  const name = options?.name;
-  const equal = options?.equal;
+  const tuple = Array.isArray(sources);
+  const keys: unknown[] = tuple ? sources.map(signalKey) : [sources];
+  keys.push(options?.name, options?.equal);
 
-  const deps = Array.isArray(sources) ? [name, equal, ...sources] : [name, equal, sources];
-  const computeRef = useCallbackRef(compute, deps);
+  const binding = useMemo(() => {
+    const signals = tuple ? sources.filter(isReadable) : [sources as Readable | null | undefined];
+    const inputs$ = tuple && signals.length < sources.length ? writable(sources, { equal: arrayShallowEqual }) : null;
+    if (inputs$) signals.push(inputs$);
 
-  return useMemo(
-    () => derived(sources as any, (...values: any[]) => computeRef.current(...values), { name, equal }),
-    deps,
-  );
+    const state = { compute_: compute, source_: inputs$, value_: null as any };
+    state.value_ = derived(
+      signals,
+      (...values: any[]): R => {
+        if (inputs$) {
+          const inputs = values.pop();
+          // Work backwards to preserve signal values until they reach their argument positions.
+          for (let i = inputs.length - 1, j = values.length; i >= 0; i--) {
+            values[i] = keys[i] ? values[--j] : inputs[i];
+          }
+        }
+        return state.compute_(...values);
+      },
+      options,
+    );
+    return state;
+  }, keys);
+
+  useIsomorphicLayoutEffect(() => {
+    binding.compute_ = compute;
+    if (tuple) binding.source_?.set(sources);
+  });
+
+  return binding.value_;
+}
+
+function signalKey(input: unknown) {
+  return isReadable(input) ? input : false;
 }

@@ -140,7 +140,11 @@ export function writable<T = any>(value: T, config?: WritableOptions<T>): Owned<
  * @category Primitives
  */
 export function computed<T>(compute: () => T, options?: ReadableOptions<T>): Owned<Readable<T>> {
-  return new ComputedNode(compute, options);
+  const node = new ComputedNode(compute, options);
+  if (__DEV__ && options?.name === undefined && compute.name) {
+    node.name = compute.name;
+  }
+  return node;
 }
 
 function unwrapDep(dep: Readable | null | undefined): Source | null | undefined {

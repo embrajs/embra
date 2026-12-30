@@ -247,25 +247,36 @@ For existing DOM (SSR, Astro, `<template>`, Web Components), attach `bindText`, 
 
 ### React Integration (`embra/react`)
 
-Share `"embra"` stores with React components using `useValue`, `useDerived`, `useComputed`, `useWatch`, or isolated `<Reactive>` boundaries:
+Read an existing signal with `useValue` or create a local one with `useWritable`. For a calculation with fixed inputs, pass signals and props together to `useDerivedValue`. For conditional reads or collection keys, use `useComputedValue` with a list of React dependencies.
 
 ```tsx
-import { writable } from "embra";
-import { Reactive, useValue } from "embra/react";
+import { reactiveMap } from "embra";
+import { useComputedValue, useDerivedValue, useWritable } from "embra/react";
 
-const count$ = writable(0);
+const stock = reactiveMap([
+  ["tea", 12],
+  ["coffee", 6],
+]);
 
-function Counter() {
-  const count = useValue(count$);
-  return <button onClick={() => count$.set(count + 1)}>{count}</button>;
-}
+function CartLine({ sku, price }: { sku: string; price: number }) {
+  const quantity$ = useWritable(1);
+  const total = useDerivedValue([quantity$, price], (qty, unitPrice) => qty * unitPrice);
+  const canAdd = useComputedValue(() => quantity$.get() < (stock.get(sku) ?? 0), [sku]);
 
-function IsolatedCounter() {
-  return <Reactive>{() => <span>Count: {count$.value}</span>}</Reactive>;
+  return (
+    <div>
+      <button disabled={!canAdd} onClick={() => quantity$.update((n) => n + 1)}>
+        Add one
+      </button>
+      <output>{total}</output>
+    </div>
+  );
 }
 ```
 
-You can also mount `embra/dom` views directly inside React with `useEffect(() => mount(ref.current!, App()), [])`.
+`[sku]` tells React when to recalculate `canAdd` for a different product. Embra tracks `quantity$` and the selected stock entry. Pass `[]` to `useComputedValue` when all React inputs are stable.
+
+To limit updates to part of the UI, pass a signal from `useDerived` or `useComputed` to a child or `<Reactive>`. The [React guide](./skills/embra/references/react.md) also covers `useWatch` and mounting `embra/dom` views.
 
 ### Unified Debugging (`embra/debug`)
 

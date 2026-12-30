@@ -20,10 +20,11 @@ describe("SSR (node environment)", () => {
       const localW$ = useWritable(10);
       const val = useValue(count$);
       const plain = useValue("ok");
-      const compVal = useComputedValue(() => count$.value + localW$.value);
-      const derVal = useDerivedValue([count$, localW$], (c, w) => c + w);
-      const compNode$ = useComputed(() => count$.value * 2);
-      const derNode$ = useDerived(count$, (c) => c * 3);
+      const compVal = useComputedValue(() => count$.value + localW$.value, []);
+      const derVal = useDerivedValue([count$, 10], (c, w) => c + w);
+      const factor = 2;
+      const compNode$ = useComputed(() => count$.value * factor, [factor]);
+      const derNode$ = useDerived([count$, 3], (c, factor) => c * factor);
       useWatch(() => undefined);
 
       return (

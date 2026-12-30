@@ -320,6 +320,11 @@ export function view<T extends Node>(fn: (s: ViewScope) => T | View<T>, options?
       dev_assertFragmentOwner(root, s);
     }
     if (!isV && root.nodeType === 11 /* DOCUMENT_FRAGMENT_NODE */ && root !== (s as OwnedViewScope).frag_) {
+      if (__DEV__ && dev_hasDynamicAnchor(root)) {
+        throw new Error(
+          "view() cannot return a DocumentFragment containing a control-flow anchor mixed with other nodes. Wrap them in a static root Element or return the control-flow View directly.",
+        );
+      }
       const nodes = toNodes(root);
       if (nodes.length) {
         s.adopt(nodes, removeNodes);

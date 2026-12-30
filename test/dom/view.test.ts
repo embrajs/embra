@@ -375,6 +375,15 @@ describe("mount", () => {
       expect(() => mount(host, mixedFrag)).toThrow(/containing a control-flow anchor mixed/);
       innerWhen.dispose();
 
+      // view() also rejects returning a mixed DocumentFragment containing a control-flow anchor and rolls back cleanly
+      expect(() =>
+        view((s) => {
+          const frag = document.createDocumentFragment();
+          frag.append(el("h1", "header"), s.h(when(show$, () => el("span", "z"))));
+          return frag;
+        }),
+      ).toThrow(/view\(\) cannot return a DocumentFragment containing a control-flow anchor mixed/);
+
       // Wrapping control flow inside an Element in a DocumentFragment is valid
       const safeFrag = document.createDocumentFragment();
       const safeWhen = when(show$, () => el("span", "ok"));

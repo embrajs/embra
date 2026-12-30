@@ -24,7 +24,10 @@ describe("timers", () => {
       expect(fn).toHaveBeenCalledTimes(1);
       expect(s.size).toBe(0);
 
-      stop(); // idempotent after firing
+      const clearSpy = vi.spyOn(globalThis, "clearTimeout");
+      stop(); // idempotent after firing; must not clear a potentially reused timer ID
+      expect(clearSpy).not.toHaveBeenCalled();
+      clearSpy.mockRestore();
       s.dispose();
     });
 
@@ -35,8 +38,11 @@ describe("timers", () => {
       const stop1 = s.use(timeout(fn1, 100));
       s.use(timeout(fn2));
 
+      const clearSpy = vi.spyOn(globalThis, "clearTimeout");
       stop1();
-      stop1(); // idempotent
+      stop1(); // idempotent; only clears once
+      expect(clearSpy).toHaveBeenCalledTimes(1);
+      clearSpy.mockRestore();
       expect(s.size).toBe(1);
 
       s.dispose();
@@ -59,8 +65,11 @@ describe("timers", () => {
       expect(fn1).toHaveBeenCalledTimes(2);
       expect(fn2).toHaveBeenCalledTimes(2);
 
+      const clearSpy = vi.spyOn(globalThis, "clearInterval");
       stop1();
-      stop1(); // idempotent
+      stop1(); // idempotent; only clears once
+      expect(clearSpy).toHaveBeenCalledTimes(1);
+      clearSpy.mockRestore();
       expect(s.size).toBe(1);
       vi.advanceTimersByTime(200);
       expect(fn1).toHaveBeenCalledTimes(2);

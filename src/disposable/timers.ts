@@ -9,8 +9,9 @@ import type { Disposer } from "./types";
  */
 export function timeout(fn: () => void, ms?: number): Disposer {
   const stop = detachable(function stop() {
-    detach(stop);
-    clearTimeout(id);
+    if (detach(stop)) {
+      clearTimeout(id);
+    }
   });
   const id = setTimeout(() => {
     detach(stop);
@@ -28,7 +29,8 @@ export function timeout(fn: () => void, ms?: number): Disposer {
 export function interval(fn: () => void, ms?: number): Disposer {
   const id = setInterval(fn, ms);
   return detachable(function stop() {
-    detach(stop);
-    clearInterval(id);
+    if (detach(stop)) {
+      clearInterval(id);
+    }
   });
 }

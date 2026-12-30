@@ -187,6 +187,24 @@ describe("inspect", () => {
     expect(len$.get()).toBe(3);
     expect(inspect(len$)?.deps).toEqual([list]);
 
+    // With per-key tracking on ReactiveMap and ReactiveSet (deduplicated across multiple keys & .$)
+    const mapKey$ = computed(() => (map.get("a") ?? 0) + (map.get("b") ?? 0) + map.size, { name: "mapKey" });
+    expect(mapKey$.get()).toBe(5);
+    expect(inspect(map)).toMatchObject({ connected: true, subs: [mapKey$] });
+    expect(inspect(mapKey$)?.deps).toEqual([map]);
+    expect(formatTree(mapKey$)).toMatch(/^computed\(mapKey\) = 5\n└── map#\d+ = Map\(2\)$/);
+    expect(formatTree(map, "subs")).toMatch(/^map#\d+ = Map\(2\)\n└── computed\(mapKey\) = 5$/);
+
+    const setKey$ = computed(() => set.has("x"), { name: "setKey" });
+    expect(setKey$.get()).toBe(true);
+    expect(inspect(set)).toMatchObject({ connected: true, subs: [setKey$] });
+    expect(inspect(setKey$)?.deps).toEqual([set]);
+    expect(formatTree(setKey$)).toMatch(/^computed\(setKey\) = true\n└── set#\d+ = Set\(2\)$/);
+    mapKey$.dispose();
+    setKey$.dispose();
+    expect(inspect(map)).toMatchObject({ connected: false, subs: [] });
+    expect(inspect(set)).toMatchObject({ connected: false, subs: [] });
+
     // With subscriber on .$
     const stop = list.$.subscribe(function onList() {});
     expect(inspect(list)).toMatchObject({ connected: true, asyncSubscriberCount: 1, syncSubscriberCount: 0 });
@@ -259,12 +277,20 @@ describe("inspect", () => {
     expect(formatTree(null)).toBe("");
     expect(formatTree(undefined)).toBe("");
 
-    // compute_.name fallback and stable numeric handles for anonymous nodes
+    // compute_.name fallback (preserved after dispose, respects explicit empty name) and stable numeric handles
     const namedFnComputed$ = computed(function calcTotal() {
       return a$.get();
     });
+    const explicitEmptyComputed$ = computed(
+      function ignoredComputed() {
+        return 1;
+      },
+      { name: "" },
+    );
     expect(inspect(namedFnComputed$)?.name).toBe("calcTotal");
+    expect(inspect(explicitEmptyComputed$)?.name).toBeUndefined();
     expect(formatTree(namedFnComputed$)).toContain("computed(calcTotal)");
+    explicitEmptyComputed$.dispose();
 
     const anon1$ = writable(1);
     const anon2$ = writable(2);
@@ -323,10 +349,16 @@ describe("inspect", () => {
 
     stopWatch();
     expect(inspect(stopWatch)).toMatchObject({ kind: "watch", name: undefined, disposed: true });
+    const stopNamedWatch = watch(function namedWatch() {
+      c$.get();
+    });
+    expect(inspect(stopNamedWatch)).toMatchObject({ kind: "watch", name: "namedWatch", disposed: false });
+    stopNamedWatch();
+    expect(inspect(stopNamedWatch)).toMatchObject({ kind: "watch", name: "namedWatch", disposed: true });
     expect(inspect(stopSub)).toMatchObject({ kind: "subscribe", name: "syncSub", disposed: false });
     stopSub();
     stopAsyncSub();
-    expect(inspect(stopSub)).toMatchObject({ kind: "subscribe", name: undefined, disposed: true });
+    expect(inspect(stopSub)).toMatchObject({ kind: "subscribe", name: "syncSub", disposed: true });
     expect(formatTree(c$)).toContain("[dirty]");
     c$.dispose();
     expect(formatTree(c$)).toContain("[disposed]");
@@ -334,6 +366,7 @@ describe("inspect", () => {
     list.dispose();
     root$.dispose();
     namedFnComputed$.dispose();
+    expect(inspect(namedFnComputed$)).toMatchObject({ kind: "computed", name: "calcTotal", disposed: true });
     anon1$.dispose();
     anon2$.dispose();
     b$.dispose();

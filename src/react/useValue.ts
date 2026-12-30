@@ -34,8 +34,8 @@ export function useValue<T>(source: T, options?: UseValueOptions): UnwrapReadabl
     return {
       subscribe(onStoreChange: () => void) {
         return readable.subscribe(
-          () => {
-            snapshot = { value: readable.get() };
+          (value) => {
+            snapshot = { value };
             onStoreChange();
           },
           { sync, immediate: false },

@@ -1,14 +1,13 @@
-import { computed, type Readable, type ReadableOptions } from "embra";
+import { arrayShallowEqual, computed, type Readable, type ReadableOptions, writable } from "embra";
 import { type DependencyList, useMemo } from "react";
-import { useCallbackRef } from "./utils";
+import { useIsomorphicLayoutEffect } from "./utils";
+
+const EMPTY_DEPS: DependencyList = [];
 
 /**
  * Returns a lazy {@link Readable} that tracks the signals and collection keys read by `compute`.
- * Uses the latest committed callback on each recomputation without recreating the signal while
- * `name` and `equal` stay the same.
- *
- * Use {@link useDerived} for fixed sources, pass `deps` when React inputs should recreate the node,
- * or use {@link useComputedValue} to render a value directly in this component.
+ * Each recomputation uses the latest committed callback. Pass `deps` to trigger updates from
+ * React inputs, or use {@link useComputedValue} to render the result in this component.
  *
  * @example
  * ```ts
@@ -26,14 +25,12 @@ import { useCallbackRef } from "./utils";
  */
 export function useComputed<T>(compute: () => T, options?: ReadableOptions<T>): Readable<T>;
 /**
- * Returns a lazy {@link Readable} that tracks the signals and collection keys read by `compute`.
- * Uses the latest committed callback on each recomputation.
+ * Returns a lazy {@link Readable} that tracks signal reads and React inputs.
+ * List changing props and state in a fixed-length `deps` array, including any signal
+ * or collection instances supplied by the parent.
  *
- * List React dependencies in a fixed-length `deps` array as you would with `useEffect`, including
- * signals and collections passed as props. Embra automatically tracks their value changes.
- * Omit stable locals such as {@link useWritable} and module stores.
- *
- * A change to any dependency, `name`, or `equal` creates a new signal.
+ * Entries are compared with `Object.is`. Changes update the same signal in a layout effect
+ * using the latest committed callback. Changing `name` or `equal` creates a new signal.
  *
  * @example
  * ```ts
@@ -50,16 +47,28 @@ export function useComputed<T>(compute: () => T, options?: ReadableOptions<T>): 
 export function useComputed<T>(compute: () => T, deps: DependencyList, options?: ReadableOptions<T>): Readable<T>;
 export function useComputed<T>(
   compute: () => T,
-  depsOrOptions?: DependencyList | ReadableOptions<T>,
+  deps?: DependencyList | ReadableOptions<T>,
   options?: ReadableOptions<T>,
 ): Readable<T> {
-  const hasDeps = Array.isArray(depsOrOptions);
-  const opts = hasDeps ? options : (depsOrOptions as ReadableOptions<T> | undefined);
-  const name = opts?.name;
-  const equal = opts?.equal;
+  if (!Array.isArray(deps)) {
+    options = deps as ReadableOptions<T> | undefined;
+    deps = EMPTY_DEPS;
+  }
 
-  const deps = hasDeps ? [name, equal, ...depsOrOptions] : [name, equal];
-  const computeRef = useCallbackRef(compute, deps);
+  const binding = useMemo(() => {
+    const inputs$ = deps.length ? writable(deps, { equal: arrayShallowEqual }) : null;
+    const state = { compute_: compute, source_: inputs$, value_: null as any };
+    state.value_ = computed((): T => {
+      inputs$?.get();
+      return state.compute_();
+    }, options);
+    return state;
+  }, [options?.name, options?.equal, !!deps.length]);
 
-  return useMemo(() => computed(() => computeRef.current(), { name, equal }), deps);
+  useIsomorphicLayoutEffect(() => {
+    binding.compute_ = compute;
+    binding.source_?.set(deps);
+  });
+
+  return binding.value_;
 }

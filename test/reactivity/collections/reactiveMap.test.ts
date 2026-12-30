@@ -107,17 +107,28 @@ describe("ReactiveMap", () => {
       expect(changedKeys).toEqual([["foo"]]);
       expect(disposedValues).toEqual([]);
 
-      // Setting the same value does not notify
+      // Setting the same value (including NaN via SameValueZero) does not notify
       map.set("foo", 1);
       expect(notifySpy).toHaveBeenCalledTimes(1);
       expect(changedKeys).toEqual([["foo"]]);
       expect(disposedValues).toEqual([]);
 
+      map.set("nan", Number.NaN);
+      expect(notifySpy).toHaveBeenCalledTimes(2);
+      map.set("nan", Number.NaN);
+      expect(notifySpy).toHaveBeenCalledTimes(2);
+      expect(changedKeys).toEqual([["foo"], ["nan"]]);
+      expect(disposedValues).toEqual([]);
+      map.delete("nan");
+      notifySpy.mockClear();
+      changedKeys.length = 0;
+      disposedValues.length = 0;
+
       // Updating an existing value disposes the old value
       map.set("foo", 2);
       expect(map.get("foo")).toBe(2);
-      expect(notifySpy).toHaveBeenCalledTimes(2);
-      expect(changedKeys).toEqual([["foo"], ["foo"]]);
+      expect(notifySpy).toHaveBeenCalledTimes(1);
+      expect(changedKeys).toEqual([["foo"]]);
       expect(disposedValues).toEqual([1]);
     });
 
@@ -226,10 +237,17 @@ describe("ReactiveMap", () => {
       const disposedValues: number[] = [];
       map.onDisposeValue((v) => disposedValues.push(v));
 
-      // Missing key or same key does nothing
+      // Missing key or same key (including NaN via SameValueZero) does nothing
       map.rename("missing", "baz");
       map.rename("foo", "foo");
       expect(notifySpy).not.toHaveBeenCalled();
+
+      const nanKeyMap = reactiveMap<number, string>([[Number.NaN, "v"]]);
+      const nanChanged = vi.fn();
+      nanKeyMap.onChanged(nanChanged);
+      nanKeyMap.rename(Number.NaN, Number.NaN);
+      expect(nanChanged).not.toHaveBeenCalled();
+      nanKeyMap.dispose();
 
       // Rename to new key
       map.rename("foo", "baz");

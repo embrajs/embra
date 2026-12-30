@@ -19,6 +19,38 @@ describe("useDerivedValue", () => {
     expect(result.current).toBe(15);
   });
 
+  it("uses current interleaved inputs in one render and tracks only declared signals", () => {
+    const a$ = writable(2);
+    const b$ = writable(3);
+    const other$ = writable(1);
+    const format = (n: number) => String(n + other$.get());
+    const render = vi.fn(({ label, scale }: { label: string; scale: number }) =>
+      useDerivedValue([label, a$, scale, b$, format], (prefix, a, k, b, show) => prefix + show(a * k + b)),
+    );
+    const hook = renderHook(render, { initialProps: { label: "A", scale: 2 } });
+    expect(hook.result.current).toBe("A8");
+    hook.rerender({ label: "B", scale: 3 });
+    expect(hook.result.current).toBe("B10");
+    expect(render).toHaveBeenCalledTimes(2);
+    act(() => other$.set(10));
+    expect(render).toHaveBeenCalledTimes(2);
+    act(() => b$.set(5));
+    expect(hook.result.current).toBe("B21");
+  });
+
+  it("passes plain inputs through, including functions and nullish values", () => {
+    const format = (v: number | null | undefined) => String(v);
+    const hook = renderHook<string, number | null | undefined>(
+      (input) => useDerivedValue([input, format], (value, show) => show(value)),
+      { initialProps: 0 },
+    );
+    expect(hook.result.current).toBe("0");
+    hook.rerender(null);
+    expect(hook.result.current).toBe("null");
+    hook.rerender(undefined);
+    expect(hook.result.current).toBe("undefined");
+  });
+
   it("derives from an inline array of Readables without recreating node on unrelated re-renders", () => {
     const a$ = writable(1);
     const b$ = writable(2);
@@ -64,11 +96,11 @@ describe("useDerivedValue", () => {
     expect(result.current).toBe(11);
   });
 
-  it("uses fresh props closure and supports equal, sync: false, and StrictMode", async () => {
+  it("uses plain inputs and supports equal, sync: false, and StrictMode", async () => {
     const num$ = writable(3);
     const { result, rerender } = renderHook(
       ({ offset }) =>
-        useDerivedValue(num$, (n) => n + offset, {
+        useDerivedValue([num$, offset], (n, delta) => n + delta, {
           name: "withOffset",
           equal: Object.is,
           sync: false,

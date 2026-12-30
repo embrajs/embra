@@ -150,12 +150,14 @@ export interface ScopeMap<K = unknown> extends BaseScope {
   /**
    * Register a disposable resource under `key` (disposing any previous entry at `key`) and return it.
    * Passing `null` or `undefined` flushes `key` without storing a new entry.
+   * The replaced entry's disposer must not re-entrantly write to the same `key`.
    */
   use<T extends DisposableLike | null | undefined>(key: K, value: T): T;
 
   /**
    * Register a non-disposable value under `key` with an explicit cleanup callback
    * (disposing any previous entry at `key`) and return the value.
+   * The replaced entry's disposer must not re-entrantly write to the same `key`.
    */
   adopt<T>(key: K, value: T, onDispose: (value: T) => void): T;
 
@@ -207,12 +209,14 @@ export interface ScopeOne<T = unknown> extends OwnedScope<BaseScope> {
   /**
    * Replace the current slot with a disposable resource (disposing the previous one first) and return it.
    * Passing `null` or `undefined` flushes the slot.
+   * The replaced entry's disposer must not re-entrantly write to this slot.
    */
   use<V extends (T & DisposableLike) | null | undefined>(value: V): V;
 
   /**
    * Replace the current slot with a non-disposable value and explicit cleanup callback
    * (disposing the previous one first) and return the value.
+   * The replaced entry's disposer must not re-entrantly write to this slot.
    */
   adopt<V extends T>(value: V, onDispose: (value: V) => void): V;
 

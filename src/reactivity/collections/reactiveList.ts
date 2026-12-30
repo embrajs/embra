@@ -1,3 +1,4 @@
+import { notSameValueZero } from "../../base/utils";
 import type { Cleanup, Owned, Readable, Writable } from "../types";
 import {
   type BatchChannel,
@@ -82,6 +83,15 @@ export interface ReactiveList<V> extends ReadonlyReactiveList<V> {
   reverse(): void;
 }
 
+function sameItems(prev: unknown[], next: unknown[]): boolean {
+  const length = prev.length;
+  if (length !== next.length) return false;
+  for (let i = 0; i < length; i++) {
+    if (notSameValueZero(prev[i], next[i])) return false;
+  }
+  return true;
+}
+
 class ReactiveListImpl<V> implements ReactiveList<V>, ReactiveCollection {
   public flags_: CollectionFlags;
   public source_: Owned<Writable<any>> | null;
@@ -139,7 +149,7 @@ class ReactiveListImpl<V> implements ReactiveList<V>, ReactiveCollection {
     }
     if (index >= 0 && index < this.items_.length) {
       const oldValue = this.items_[index];
-      if (oldValue !== value) {
+      if (notSameValueZero(oldValue, value)) {
         this.items_[index] = value;
         queueChannel(this.cleanup_, oldValue);
         cancelDisposal(this.cleanup_, value);
@@ -219,7 +229,7 @@ class ReactiveListImpl<V> implements ReactiveList<V>, ReactiveCollection {
     }
     const prev = this.items_;
     const next = [...items];
-    if (prev.length !== next.length || prev.some((item, i) => item !== next[i])) {
+    if (!sameItems(prev, next)) {
       this.items_ = next;
       queueAllChannel(this.cleanup_, prev);
       cancelDisposals(this.cleanup_, next);

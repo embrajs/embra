@@ -39,7 +39,7 @@ import {
   trackLeaks,
 } from "embra/debug";
 import { bindAttr, bindValue, cls, type DynamicFragment, each, match, type View, viewScope, when } from "embra/dom";
-import { Reactive, useDerived, useValue, useWatch, useWritable } from "embra/react";
+import { Reactive, useComputedValue, useDerived, useDerivedValue, useValue, useWatch, useWritable } from "embra/react";
 
 // Core lifecycle & reactivity packaged types
 const ownedS: OwnedScope = scope();
@@ -308,6 +308,14 @@ function _ReactSmoke() {
   const w$ = useWritable(0);
   const d$ = useDerived(w$, (n) => n + 1);
   const v: number = useValue(d$);
+  const text$: Readable<string> = useDerived([w$, 2, "px"], (n, scale, unit) => (n * scale).toString() + unit);
+  const text: string = useDerivedValue([w$, 2, "px"], (n, scale, unit) => (n * scale).toString() + unit);
+  const length: number = useComputedValue(() => text$.get().length, [text$], { sync: false });
+  // @ts-expect-error Even signal-only computations declare their React dependencies with [].
+  useComputedValue(() => w$.get());
+  // @ts-expect-error Options follow the required dependency list.
+  useComputedValue(() => w$.get(), { sync: true });
+  void [text, length];
   useWatch(() => {
     void w$.get();
   });

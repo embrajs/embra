@@ -92,6 +92,7 @@ export interface ReactiveCollectionInternal {
   source_: ValueNode | null;
   cleanup_: unknown;
   items_?: unknown[];
+  keys_?: Map<any, ValueNode> | null;
   __dev_disposed_at?: Error | null;
 }
 
@@ -166,17 +167,10 @@ export function getNodeKind(target: unknown): NodeKind | null {
 export function getNodeName(target: unknown): string | undefined {
   if (isReadable(target)) {
     const source = ((target as Lens).lens_ ?? target) as Source;
-    if (source.name) {
-      return source.name;
-    }
-    if ((source.flags_ & (NodeFlags.KindComputedNode | NodeFlags.DepsStatic)) === NodeFlags.KindComputedNode) {
-      return (source as ComputedNode).compute_?.name || undefined;
-    }
-    return undefined;
+    return source.name || undefined;
   }
   if (isWatchNode(target)) {
-    const cb = (target as WatchNode).callback_;
-    return cb !== runtime.NOOP_ ? cb.name || undefined : undefined;
+    return (target as WatchNode).__dev_name;
   }
   return undefined;
 }
@@ -209,20 +203,36 @@ function collectObserverDeps(observer: Observer): unknown[] {
   const deps: unknown[] = [];
   for (let link = observer.depHead_; link !== null; link = link.depNext_) {
     const source = link.source_;
-    deps.push(runtime.__dev_collectionBySource?.get(source) ?? source);
+    const dep = runtime.__dev_collectionBySource?.get(source) ?? source;
+    if (!deps.includes(dep)) {
+      deps.push(dep);
+    }
   }
   return deps;
 }
 
-function collectSourceSubs(source: Source): Observer[] {
-  const subs: Observer[] = [];
+function collectSourceSubs(source: Source, subs: Observer[] = []): Observer[] {
   for (let link = source.subHead_; link !== null; link = link.subNext_) {
     const observer = link.observer_;
     if (
       (observer.flags_ & (NodeFlags.KindSubscriberNode | NodeFlags.DepsStatic)) !==
-      (NodeFlags.KindSubscriberNode | NodeFlags.DepsStatic)
+        (NodeFlags.KindSubscriberNode | NodeFlags.DepsStatic) &&
+      !subs.includes(observer)
     ) {
       subs.push(observer);
+    }
+  }
+  return subs;
+}
+
+function collectCollectionSubs(collection: ReactiveCollectionInternal): Observer[] {
+  const subs: Observer[] = [];
+  if (collection.source_ !== null) {
+    collectSourceSubs(collection.source_, subs);
+  }
+  if (collection.keys_) {
+    for (const keyNode of collection.keys_.values()) {
+      collectSourceSubs(keyNode, subs);
     }
   }
   return subs;
@@ -253,6 +263,9 @@ function inspectReactive(node: unknown): NodeSnapshot | null {
     const collection = node as ReactiveCollectionInternal;
     const source = collection.source_;
     const disposedAt = collection.__dev_disposed_at ? formatErrorStack(collection.__dev_disposed_at, 3) : undefined;
+    const subs = collectCollectionSubs(collection);
+    const syncSubscriberCount = source !== null ? countSubscribers(source, false) : 0;
+    const asyncSubscriberCount = source !== null ? countSubscribers(source, true) : 0;
     return {
       kind,
       name: undefined,
@@ -261,13 +274,13 @@ function inspectReactive(node: unknown): NodeSnapshot | null {
       dirty: false,
       pending: false,
       running: false,
-      connected: source !== null && source.subHead_ !== null,
+      connected: subs.length > 0 || syncSubscriberCount > 0 || asyncSubscriberCount > 0,
       disposed: !!(collection.flags_ & CollectionFlags.Disposed),
       ...(disposedAt !== undefined ? { disposedAt } : {}),
       deps: [],
-      subs: source !== null ? collectSourceSubs(source) : [],
-      syncSubscriberCount: source !== null ? countSubscribers(source, false) : 0,
-      asyncSubscriberCount: source !== null ? countSubscribers(source, true) : 0,
+      subs,
+      syncSubscriberCount,
+      asyncSubscriberCount,
     };
   }
 

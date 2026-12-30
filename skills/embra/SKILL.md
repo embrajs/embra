@@ -16,7 +16,7 @@ Use one clear separation across application code:
 
 - **State & business logic (`*.store.ts`, backend services, shared modules)** import **only from `"embra"`** (zero DOM types or browser globals).
 - **UI views (`*.view.ts`)** import from `"embra"` + `"embra/dom"`, building native DOM via `view((s) => s.h(...))` and adopting child `View`s inline via `s.h(Child())`.
-- **React components (`*.tsx`)** use [`embra/react`](references/react.md). Use `useDerived` / `useComputed` to pass a signal to a child, `useDerivedValue` / `useComputedValue` to render a value from signals and props, and `useWatch` for side effects.
+- **React components (`*.tsx`)** use [`embra/react`](references/react.md). Render fixed inputs with `useDerivedValue([quantity$, price], compute)` or dynamic reads with `useComputedValue(compute, deps)` (`[]` for stable inputs). Use `useDerived` / `useComputed` to pass signals to children and `useWatch` for effects.
 - **Tests (`*.test.ts`)** import from `"embra"`, `"embra/dom"`, and `"embra/debug"`, calling `flush()` after writes and asserting `trackLeaks(...).total === 0`.
 
 ### Minimal Golden-Path Example
