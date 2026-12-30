@@ -204,7 +204,7 @@
             <li>
               Defined in
               <a
-                href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveSet.ts#L27"
+                href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/reactivity/collections/reactiveSet.ts#L27"
                 >src/reactivity/collections/reactiveSet.ts:27</a
               >
             </li>
@@ -349,7 +349,7 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveSet.ts#L35"
+                      href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/reactivity/collections/reactiveSet.ts#L35"
                       >src/reactivity/collections/reactiveSet.ts:35</a
                     >
                   </li>
@@ -409,7 +409,7 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveSet.ts#L45"
+                            href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/reactivity/collections/reactiveSet.ts#L45"
                             >src/reactivity/collections/reactiveSet.ts:45</a
                           >
                         </li>
@@ -465,7 +465,7 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveSet.ts#L43"
+                            href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/reactivity/collections/reactiveSet.ts#L43"
                             >src/reactivity/collections/reactiveSet.ts:43</a
                           >
                         </li>
@@ -551,7 +551,7 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveSet.ts#L47"
+                            href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/reactivity/collections/reactiveSet.ts#L47"
                             >src/reactivity/collections/reactiveSet.ts:47</a
                           >
                         </li>
@@ -606,7 +606,7 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveSet.ts#L37"
+                            href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/reactivity/collections/reactiveSet.ts#L37"
                             >src/reactivity/collections/reactiveSet.ts:37</a
                           >
                         </li>
@@ -654,7 +654,7 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveSet.ts#L39"
+                            href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/reactivity/collections/reactiveSet.ts#L39"
                             >src/reactivity/collections/reactiveSet.ts:39</a
                           >
                         </li>
@@ -700,7 +700,7 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveSet.ts#L41"
+                            href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/reactivity/collections/reactiveSet.ts#L41"
                             >src/reactivity/collections/reactiveSet.ts:41</a
                           >
                         </li>
@@ -759,7 +759,10 @@
                     <div class="tsd-comment tsd-typography">
                       <p>
                         Subscribe synchronously to values added or deleted in the current batch. May contain duplicate
-                        values; deduplicate with a Set if needed. Callbacks must not mutate the source set itself.
+                        values; deduplicate with a Set if needed. Only changes after registration are included, even
+                        within a batch. The array is borrowed for the duration of the callback. Copy it to retain it.
+                        Failed notifications are not replayed in later batches. Callbacks must not mutate the source set
+                        itself.
                       </p>
                     </div>
                     <div class="tsd-parameters">
@@ -788,8 +791,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveSet.ts#L55"
-                            >src/reactivity/collections/reactiveSet.ts:55</a
+                            href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/reactivity/collections/reactiveSet.ts#L58"
+                            >src/reactivity/collections/reactiveSet.ts:58</a
                           >
                         </li>
                       </ul>
@@ -831,8 +834,11 @@
                   <div class="tsd-description">
                     <div class="tsd-comment tsd-typography">
                       <p>
-                        Subscribe synchronously to values deleted, cleared, or disposed. Callbacks must not mutate the
-                        source set itself.
+                        Subscribe synchronously to values deleted, cleared, or disposed. Only removals after
+                        registration are included, even within a batch. Re-adding a value cancels its pending removal
+                        until this listener receives it. If a callback throws, delivery continues for remaining values
+                        and listeners. The flush rethrows the first error without retrying failed deliveries. Callbacks
+                        must not mutate the source set itself.
                       </p>
                     </div>
                     <div class="tsd-parameters">
@@ -860,8 +866,8 @@
                         <li>
                           Defined in
                           <a
-                            href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveSet.ts#L62"
-                            >src/reactivity/collections/reactiveSet.ts:62</a
+                            href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/reactivity/collections/reactiveSet.ts#L69"
+                            >src/reactivity/collections/reactiveSet.ts:69</a
                           >
                         </li>
                       </ul>
@@ -914,7 +920,7 @@
                   <li>
                     Defined in
                     <a
-                      href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/collections/reactiveSet.ts#L33"
+                      href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/reactivity/collections/reactiveSet.ts#L33"
                       >src/reactivity/collections/reactiveSet.ts:33</a
                     >
                   </li>

@@ -111,13 +111,19 @@
                     reactive collection queries).
                   </p>
                   <p>
-                    Unobserved nodes automatically disconnect in a microtask, allowing unused nodes to be
-                    garbage-collected without calling
-                    <a href="../types/index.Owned.html" class="tsd-kind-type-alias">dispose()</a>. Computations and
-                    equality callbacks are read-only. A detached node recomputes on its next read. A failed computation
-                    or equality check leaves the last published value intact. The next read retries the computation.
-                    Dynamic tracking includes a dependency whose <code>get()</code> threw and drops inputs the failed
-                    run never reached.
+                    Unobserved nodes disconnect in a microtask and recompute on the next read. Keep
+                    <code>compute</code> and <code>equal</code> pure. Perform writes, effect registration, disposal and
+                    explicit flushing outside these callbacks.
+                  </p>
+                  <p>
+                    Only successful values are published. A failed computation or equality check leaves the previous
+                    value intact and retries on the next read. A throwing
+                    <code>get()</code> still counts as a dependency. Inputs the run never reached are dropped.
+                  </p>
+                  <p>
+                    Dependencies may be checked before <code>compute</code> runs. Catching a dependency's exception
+                    inside <code>compute</code> cannot reliably drive a fallback. Represent expected failures as values
+                    where they arise so downstream observers can react to them.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -163,8 +169,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/reactivity.ts#L136"
-                        >src/reactivity/reactivity.ts:136</a
+                        href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/reactivity/reactivity.ts#L141"
+                        >src/reactivity/reactivity.ts:141</a
                       >
                     </li>
                   </ul>

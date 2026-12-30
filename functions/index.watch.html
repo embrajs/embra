@@ -89,12 +89,13 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Runs immediately, then in synchronous batches or asynchronous microtasks. Effects check their latest
-                    inputs at their turn; reads remain live. A single publication reruns the effect without comparing
-                    its input again. When multiple publications occur, the effect compares the latest value with its
-                    observed value and skips the callback and cleanup if its inputs are equal. If a callback throws, the
-                    flush continues and rethrows the first error at the end. An effect that fails during registration is
-                    disposed.
+                    Runs immediately, then in synchronous batches or asynchronous microtasks. Register effects outside
+                    computation and equality callbacks. Effects check their latest inputs at their turn; reads remain
+                    live. A single publication reruns the effect without comparing its input again. When multiple
+                    publications occur, the effect compares the latest value with its observed value and skips the
+                    callback and cleanup if its inputs are equal. If cleanup or a callback throws, the flush continues
+                    and rethrows the first error at the end. Each registered cleanup runs at most once. An effect that
+                    fails during registration is disposed.
                   </p>
                   <p>
                     The returned cleanup function participates in reverse scope detachment and automatically detaches
@@ -131,8 +132,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/1461509112b5e33d55f5fe3efcf90172b9da14a4/src/reactivity/reactivity.ts#L271"
-                        >src/reactivity/reactivity.ts:271</a
+                        href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/reactivity/reactivity.ts#L281"
+                        >src/reactivity/reactivity.ts:281</a
                       >
                     </li>
                   </ul>
