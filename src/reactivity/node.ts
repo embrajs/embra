@@ -3,7 +3,7 @@ import { detach, detachable } from "../disposable/detach";
 import { markDevDisposed, registerDevScope } from "../disposable/dev";
 import { appendSub, type IDepItem, type IDepList, type ISubItem, type ISubList, removeSub } from "./broadcast";
 import { CONTRACT_SYMBOL, CONTRACT_VERSION, LinkFlags, NodeFlags } from "./constants";
-import { clearDevCauses, QueueFlags, runtime } from "./runtime";
+import { checkDevMutation, clearDevCauses, QueueFlags, runtime } from "./runtime";
 import type {
   Cleanup,
   EffectContext,
@@ -178,7 +178,7 @@ const sourceProto = /* @__PURE__ */ (() =>
       const observer = runtime.currentObserver_;
       if (this.flags_ & (NodeFlags.Dirty | NodeFlags.Pending | NodeFlags.Running)) {
         updateComputed(this as ComputedNode, trackDependency);
-        if (observer === null && this.subHead_ === null && !(this.flags_ & NodeFlags.Disposed)) {
+        if (observer === null && this.subHead_ === null) {
           scheduleDisconnect(this as ComputedNode);
         }
       }
@@ -194,7 +194,7 @@ const sourceProto = /* @__PURE__ */ (() =>
         this.flags_ & (NodeFlags.Dirty | NodeFlags.Pending | NodeFlags.Running)
       ) {
         updateComputed(this as ComputedNode);
-        if (this.subHead_ === null && !(this.flags_ & NodeFlags.Disposed)) {
+        if (this.subHead_ === null) {
           scheduleDisconnect(this as ComputedNode);
         }
       }
@@ -221,6 +221,9 @@ const sourceProto = /* @__PURE__ */ (() =>
     dispose(): void {
       const prevFlags = this.flags_;
       if (!(prevFlags & NodeFlags.Disposed)) {
+        if (__DEV__ && !(prevFlags & NodeFlags.Internal)) {
+          checkDevMutation("dispose");
+        }
         const isComputed = prevFlags & NodeFlags.KindComputedNode;
         this.flags_ = isComputed | NodeFlags.Disposed;
 
@@ -280,7 +283,6 @@ const ValueNode: ValueNodeConstructor = /* @__PURE__ */ defineNode(
     get(): any {
       const observer = runtime.currentObserver_;
       if (observer !== null && !(this.flags_ & NodeFlags.Disposed)) {
-        this.flags_ &= ~(NodeFlags.Dirty | NodeFlags.WatchSingleWrite);
         trackDependency(this, observer);
       }
       return this.value_;
@@ -294,9 +296,7 @@ const ValueNode: ValueNodeConstructor = /* @__PURE__ */ defineNode(
           }
           throw new Error("disposed");
         }
-        if (runtime.__dev_currentComputation) {
-          throw new Error("write during computation");
-        }
+        checkDevMutation("write");
       }
       const equal = this.equal_;
       const prev = this.value_;
@@ -311,12 +311,7 @@ const ValueNode: ValueNodeConstructor = /* @__PURE__ */ defineNode(
           this.value_ = value;
         }
         if (this.subHead_ !== null) {
-          if (!(this.flags_ & NodeFlags.Dirty)) {
-            this.flags_ |= NodeFlags.Dirty;
-            propagate(this);
-          } else if (this.flags_ & NodeFlags.WatchSingleWrite) {
-            markRepeatedWatchWrites(this);
-          }
+          propagate(this);
           const syncQueue = runtime.syncQueue_;
           if (!(syncQueue.flags_ & QueueFlags.Running) && syncQueue.head_ < syncQueue.tail_) {
             flushEffects(NodeFlags.None);
@@ -428,6 +423,9 @@ declare class WatchNode implements IDepList, EffectContext {
 }
 
 function WatchNode(this: WatchNode, callback: WatchEffect, flags: NodeFlags) {
+  if (__DEV__) {
+    checkDevMutation("effect registration");
+  }
   this.flags_ = NodeFlags.KindSubscriberNode | NodeFlags.Connected | flags;
   this.depHead_ = null;
   this.depTail_ = null;
@@ -435,6 +433,9 @@ function WatchNode(this: WatchNode, callback: WatchEffect, flags: NodeFlags) {
   this.callback_ = callback;
 
   this.dispose = detachable((): void => {
+    if (__DEV__ && !(this.flags_ & NodeFlags.Disposed)) {
+      checkDevMutation("dispose");
+    }
     if (detach(this.dispose)) {
       this.flags_ |= NodeFlags.Disposed;
       if (__DEV__) {
@@ -602,8 +603,10 @@ function queueSource(source: Source, mode: NodeFlags): void {
   }
 }
 
-function enqueueWatch(observer: WatchNode, flags: NodeFlags): void {
+function publishWatch(link: Link, flags: NodeFlags): void {
+  link.flags_ |= link.flags_ & LinkFlags.Published ? LinkFlags.PublishedMulti : LinkFlags.Published;
   if (!(flags & (NodeFlags.Disposed | NodeFlags.QueuedSyncSource))) {
+    const observer = link.observer_ as WatchNode;
     observer.flags_ = flags | NodeFlags.QueuedSyncSource;
     pushQueue(observer, flags);
   }
@@ -611,7 +614,6 @@ function enqueueWatch(observer: WatchNode, flags: NodeFlags): void {
 
 // A write confirms direct inputs. Descendants only need upstream validation.
 function propagate(source: ValueNode): void {
-  let hasSingleWrite = false;
   for (let link = source.subHead_; link !== null; link = link.subNext_) {
     const observer = link.observer_;
     const flags = observer.flags_;
@@ -621,27 +623,7 @@ function propagate(source: ValueNode): void {
         propagatePending(observer as ComputedNode);
       }
     } else {
-      if (link.flags_ & LinkFlags.Published) {
-        link.flags_ |= LinkFlags.PublishedMulti;
-      } else {
-        link.flags_ |= LinkFlags.Published;
-        hasSingleWrite = true;
-      }
-      enqueueWatch(observer as WatchNode, flags);
-    }
-  }
-  if (hasSingleWrite) {
-    source.flags_ |= NodeFlags.WatchSingleWrite;
-  }
-}
-
-function markRepeatedWatchWrites(source: ValueNode): void {
-  // The first write already queued these Watches. A tracked read clears the
-  // Value latch before adding or resetting a Watch link.
-  source.flags_ &= ~NodeFlags.WatchSingleWrite;
-  for (let link = source.subHead_; link !== null; link = link.subNext_) {
-    if (link.flags_ & LinkFlags.Published) {
-      link.flags_ |= LinkFlags.PublishedMulti;
+      publishWatch(link, flags);
     }
   }
 }
@@ -686,7 +668,8 @@ export function readSource(source: Source): any {
     if (source.flags_ & NodeFlags.KindComputedNode) {
       updateComputed(source as ComputedNode);
     } else {
-      source.flags_ &= ~(NodeFlags.Dirty | NodeFlags.WatchSingleWrite);
+      // A writable from an older v1 copy waits for a read before propagating again.
+      source.flags_ &= ~(NodeFlags.Dirty | NodeFlags.LegacyWatchSingleWrite);
     }
   }
   return source.value_;
@@ -711,20 +694,14 @@ function updateComputed(node: ComputedNode, trackOnError?: typeof trackDependenc
     }
     recomputeComputed(node);
   } catch (error) {
-    if (node.flags_ & NodeFlags.Disposed) {
-      // Reads after dispose() can attach new dependencies before the computation throws.
-      node.depTail_ = null;
-      trimDependencies(node);
+    // Retry on read and let the next write propagate through failed ancestors.
+    node.flags_ = (node.flags_ | NodeFlags.Dirty) & ~(NodeFlags.Pending | NodeFlags.Running);
+    // Only get() tracks a failed read. Keeping the hook at the call site also
+    // lets batch-only consumers drop the dependency collection code.
+    if (trackOnError && runtime.currentObserver_) {
+      trackOnError(node, runtime.currentObserver_);
     } else {
-      // Retry on read and let the next write propagate through failed ancestors.
-      node.flags_ = (node.flags_ | NodeFlags.Dirty) & ~(NodeFlags.Pending | NodeFlags.Running);
-      // Only get() tracks a failed read. Keeping the hook at the call site also
-      // lets batch-only consumers drop the dependency collection code.
-      if (trackOnError && runtime.currentObserver_) {
-        trackOnError(node, runtime.currentObserver_);
-      } else {
-        unlinkDependencies(releaseUnusedSource(node));
-      }
+      unlinkDependencies(releaseUnusedSource(node));
     }
     throw error;
   }
@@ -765,8 +742,7 @@ function recomputeComputed(node: ComputedNode): void {
         if (link.observer_.flags_ & NodeFlags.KindComputedNode) {
           link.observer_.flags_ |= NodeFlags.Dirty;
         } else {
-          link.flags_ |= link.flags_ & LinkFlags.Published ? LinkFlags.PublishedMulti : LinkFlags.Published;
-          enqueueWatch(link.observer_ as WatchNode, link.observer_.flags_);
+          publishWatch(link, link.observer_.flags_);
         }
       }
     } else {
@@ -1061,9 +1037,7 @@ function flushAsyncQueue(isAsync?: boolean): void {
  */
 export function flush(): void {
   if (__DEV__) {
-    if (runtime.__dev_currentComputation) {
-      throw new Error("flush during computation");
-    }
+    checkDevMutation("flush");
   }
   flushAsyncQueue(false);
 }

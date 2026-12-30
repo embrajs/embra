@@ -8,7 +8,7 @@ export enum NodeFlags {
   KindComputedNode = 1 << 1,
   KindSubscriberNode = 1 << 2,
   Running = 1 << 3,
-  Dirty = 1 << 4, // An unconsumed source write or a confirmed computed input.
+  Dirty = 1 << 4, // A computed input changed. Older v1 copies also set this on writable nodes.
   QueueModeAsync = 1 << 5,
   Pending = 1 << 6, // A Computed needs validation.
   QueuedSyncSource = 1 << 7,
@@ -20,7 +20,7 @@ export enum NodeFlags {
   QueuedAsyncSource = 1 << 11,
   Connected = 1 << 12, // An observer's upstream links are attached.
   Initialized = 1 << 13,
-  WatchSingleWrite = 1 << 14, // A Value has Watch links to mark on its next coalesced write.
+  LegacyWatchSingleWrite = 1 << 14, // Reserved for writable nodes from earlier v1 copies.
   KindEphemeral = 1 << 15,
   /** Development-only marker suppressing registry entry and spy events for internal backing nodes. */
   Internal = 1 << 16,

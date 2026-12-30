@@ -69,6 +69,71 @@ it("rejects a development write even when disposal history was not captured", ()
   expect(log).not.toHaveBeenCalled();
 });
 
+it("prevents nested computations and equality callbacks from disposing reactive state", () => {
+  const source = writable(1);
+  const child = computed(() => {
+    parent.dispose();
+    return 0;
+  });
+  const parent = computed((): number => source.get() || child.get());
+  expect(parent.get()).toBe(1);
+  source.set(0);
+  expect(() => parent.get()).toThrow("dispose during computation");
+  source.set(2);
+  expect(parent.get()).toBe(2);
+
+  const other = writable(0, {
+    equal: () => {
+      source.dispose();
+      return false;
+    },
+  });
+  expect(() => other.set(1)).toThrow("dispose during computation");
+  source.set(3);
+  expect(parent.get()).toBe(3);
+});
+
+it("rejects effect registration before it can leave an unreachable listener", () => {
+  const source = writable(0);
+  const callback = vi.fn(() => {
+    source.get();
+    throw new Error("failed registration");
+  });
+  const invalidWatch = computed(() => watch(callback, { sync: true }));
+  const invalidSubscription = derived(source, () => source.subscribe(callback, { sync: true }));
+  expect(() => invalidWatch.get()).toThrow("effect registration during computation");
+  expect(() => invalidSubscription.get()).toThrow("effect registration during computation");
+  source.set(1);
+  expect(callback).not.toHaveBeenCalled();
+});
+
+it("guards collections and effect disposers before mutating them", () => {
+  const map = reactiveMap<string, number>();
+  const seen = vi.fn();
+  const stop = watch(
+    () => {
+      seen(map.get("k"));
+    },
+    { sync: true },
+  );
+  expect(() => computed(() => map.dispose()).get()).toThrow("dispose during computation");
+  expect(() => computed(() => map.onChanged(() => {})).get()).toThrow("effect registration during computation");
+  expect(() => computed(() => map.onDisposeValue(() => {})).get()).toThrow("effect registration during computation");
+  expect(() => computed(stop).get()).toThrow("dispose during computation");
+  map.set("k", 1);
+  stop();
+  map.set("k", 2);
+  expect(seen.mock.calls).toEqual([[undefined], [1]]);
+  map.dispose();
+  expect(() => computed(() => map.onChanged(() => {})).get()).toThrow("effect registration during computation");
+});
+
+it("allows a first read of a disposed collection's whole-value source during computation", () => {
+  const map = reactiveMap<string, number>();
+  map.dispose();
+  expect(computed(() => map.$.get()).get()).toBe(map);
+});
+
 it("reports the original disposal location when a computation writes a disposed source", () => {
   setDevMode(true);
   const source = writable(0);

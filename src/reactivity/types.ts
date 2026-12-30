@@ -10,7 +10,7 @@ import type { CONTRACT_SYMBOL, CONTRACT_VERSION } from "./constants";
 export type Cleanup = Disposer;
 
 /**
- * A pure equivalence relation. It must not mutate reactive state.
+ * A pure equivalence relation. The same restrictions on side effects as {@link computed} apply.
  *
  * @category Utilities
  */
@@ -47,6 +47,7 @@ export type Setter<T = any> = (value: T) => void;
 export type Owned<T> = T & {
   /**
    * Releases resources owned by this instance and permanently closes it.
+   * Dispose reactive state outside {@link computed}, {@link derived}, and {@link Equality} callbacks.
    */
   dispose(): void;
 };
@@ -150,6 +151,7 @@ export interface Readable<T = any> {
   /**
    * Subscribes to value changes on this source and returns an idempotent,
    * scope-detachable {@link Cleanup} function to unsubscribe.
+   * Register subscriptions outside computation and equality callbacks.
    *
    * By default, delivers the current value immediately (`immediate: true`) and
    * batches subsequent updates into a microtask (`sync: false`). Each
@@ -221,7 +223,7 @@ export interface Writable<T = any, S = T> extends Readable<T> {
    *
    * Defined on the prototype for {@link writable}; call as a method
    * (`source.set(value)`). Must not be called after {@link Owned | dispose()}
-   * or during {@link computed} / {@link derived} evaluation.
+   * or during {@link computed}, {@link derived}, or {@link Equality} evaluation.
    *
    * @example
    * ```ts

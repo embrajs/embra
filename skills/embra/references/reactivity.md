@@ -32,7 +32,7 @@ items$.update((prev) => [...prev, "a"]);
 
 - **Default to `derived()`** whenever dependencies are fixed (single `Readable`, tuple of `Readable`s, or nullable sources). It declares dependencies statically, avoids dynamic tracking overhead, isolates `compute` from accidental reads, and passes `null`/`undefined` sources through without subscribing.
 - **Use `computed()`** for conditional/dynamic dependencies (short-circuit branches, nested `Readable`s) or per-key reactive collection queries (`map.get(k)`, `map.has(k)`, `set.has(v)`).
-- Both are lazy and auto-disconnect in a microtask when unobserved. `derived`, `computed`, and `equal` callbacks must be **read-only**.
+- Both are lazy and auto-disconnect in a microtask when unobserved. Keep `derived`, `computed`, and `equal` callbacks **pure**. Development builds reject writes, effect registration, disposal of reactive state, and `flush()` inside these callbacks.
 
 ```ts
 import { computed, derived, reactiveMap, writable } from "embra";
@@ -49,6 +49,19 @@ const subtotal$ = derived([price$, qty$], (p, q) => p * q);
 // ✅ Dynamic / conditional inputs or per-key collection reads -> computed()
 const total$ = computed(() => (subtotal$.value > 0 ? subtotal$.value * (1 - discount$.value) : 0));
 const cached$ = computed(() => cache.get("item-1"));
+```
+
+Only successful values are published. A dependency can fail during validation before a downstream callback runs. Recovery to an equal value can also skip that callback. For a reactive fallback, return a value at the point of failure.
+
+```ts
+const rawText$ = writable("");
+const parsed$ = derived(rawText$, (text): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+});
 ```
 
 ## 3. Effects, Scheduling & Untracking
@@ -125,5 +138,6 @@ map.onChanged((keys) => {
 
 - **Acyclic graph**: dependency cycles throw immediately.
 - **Writes survive errors** in a `batch()` body. Sync notifications finish before the first error is rethrown. Async notifications keep their usual timing. Each flush continues after individual failures and rethrows its first error when done.
-- **Failed computations retry on the next read.** A failed computation or output equality check preserves the last published value. Dynamic tracking includes the `get()` that threw and drops inputs the run never reached. Failed initial `watch()` and `subscribe()` registrations detach automatically.
+- **Failed computations retry on the next read.** A failed computation or output equality check preserves the last published value. Dynamic tracking includes the `get()` that threw and drops inputs the run never reached.
+- **Each cleanup registration runs at most once.** Failed initial `watch()` and `subscribe()` registrations detach automatically. Effects and subscription callbacks can still call `this.dispose()`.
 - **No writes after `dispose()`**: disposed sources retain their last value as frozen readable inputs; writing after disposal throws with the original `dispose()` stack trace in dev.

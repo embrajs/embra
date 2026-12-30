@@ -88,7 +88,9 @@ describe("packaged dist artifacts", () => {
     }
 
     assert.ok(
-      !/__dev_|registerDevScope|getDevRegistry|checkCollectionWrite|_detach/.test(bundles["index.mjs"]),
+      !/__dev_|registerDevScope|getDevRegistry|checkCollectionWrite|checkDevMutation|during computation|_detach/.test(
+        bundles["index.mjs"],
+      ),
       "Dev diagnostics or unmangled internals leaked into index.mjs",
     );
     assert.ok(

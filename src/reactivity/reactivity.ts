@@ -124,12 +124,17 @@ export function writable<T = any>(value: T, config?: WritableOptions<T>): Owned<
  * or dynamic dependencies (such as short-circuit branches, nested {@link Readable}s,
  * or per-key reactive collection queries).
  *
- * Unobserved nodes automatically disconnect in a microtask, allowing unused nodes to
- * be garbage-collected without calling {@link Owned | dispose()}. Computations and
- * equality callbacks are read-only. A detached node recomputes on its next read.
- * A failed computation or equality check leaves the last published value intact.
- * The next read retries the computation. Dynamic tracking includes a dependency
- * whose `get()` threw and drops inputs the failed run never reached.
+ * Unobserved nodes disconnect in a microtask and recompute on the next read.
+ * Keep `compute` and `equal` pure. Perform writes, effect registration, disposal
+ * and explicit flushing outside these callbacks.
+ *
+ * Only successful values are published. A failed computation or equality check
+ * leaves the previous value intact and retries on the next read. A throwing
+ * `get()` still counts as a dependency. Inputs the run never reached are dropped.
+ *
+ * Dependencies may be checked before `compute` runs. Catching a dependency's
+ * exception inside `compute` cannot reliably drive a fallback. Represent expected
+ * failures as values where they arise so downstream observers can react to them.
  *
  * @category Primitives
  */
@@ -185,7 +190,8 @@ function derivedN<R>(deps: (Source | null | undefined)[], compute: (...values: a
  * Pass a reactive collection's `$` readable when depending on whole-collection updates.
  * `null` and `undefined` sources pass through as `null` / `undefined` without subscribing.
  * Caches within the current synchronous turn. Unobserved nodes disconnect in a microtask.
- * Failed computations retry on the next read.
+ * Like {@link computed}, this publishes only successful values and retries failures
+ * on the next read. The same purity rules apply to `compute` and `equal`.
  *
  * @category Primitives
  */
@@ -197,6 +203,7 @@ export function derived<T, R>(
 /**
  * Creates a lazy derived {@link Readable} from an explicitly declared {@link Readable}, `null`, or `undefined` dependency.
  * `null` and `undefined` sources pass through as `null` / `undefined` without subscribing.
+ * The same purity and error rules as {@link computed} apply.
  *
  * @category Primitives
  */
@@ -210,6 +217,7 @@ export function derived<T extends Readable | null | undefined, R>(
  * Prefer `derived` over {@link computed} when dependencies are fixed.
  * Pass a reactive collection's `$` readable when depending on whole-collection updates.
  * `null` and `undefined` entries pass through as `null` / `undefined` without subscribing.
+ * The same purity and error rules as {@link computed} apply.
  *
  * @category Primitives
  */
@@ -256,11 +264,13 @@ export interface WatchOptions {
 
 /**
  * Runs immediately, then in synchronous batches or asynchronous microtasks.
+ * Register effects outside computation and equality callbacks.
  * Effects check their latest inputs at their turn; reads remain live.
  * A single publication reruns the effect without comparing its input again.
  * When multiple publications occur, the effect compares the latest value with
  * its observed value and skips the callback and cleanup if its inputs are equal.
- * If a callback throws, the flush continues and rethrows the first error at the end.
+ * If cleanup or a callback throws, the flush continues and rethrows the first
+ * error at the end. Each registered cleanup runs at most once.
  * An effect that fails during registration is disposed.
  *
  * The returned cleanup function participates in reverse scope detachment and automatically

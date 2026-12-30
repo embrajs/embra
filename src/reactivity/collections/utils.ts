@@ -2,7 +2,7 @@ import { notSameValueZero } from "../../base/utils";
 import { LinkFlags, NodeFlags } from "../constants";
 import { type Link, type Source, subscribeInternal, ValueNode, type WatchNode } from "../node";
 import { batch } from "../reactivity";
-import { QueueFlags, runtime } from "../runtime";
+import { checkDevMutation, QueueFlags, runtime } from "../runtime";
 import type { Cleanup, EffectContext, Owned, Readable, Writable } from "../types";
 
 export enum CollectionFlags {
@@ -45,6 +45,9 @@ export function subscribeCollection(
   flags: CollectionSubFlags,
   fn: (value: any) => void,
 ): Cleanup {
+  if (__DEV__) {
+    checkDevMutation("effect registration");
+  }
   if (collection.flags_ & CollectionFlags.Disposed) {
     return runtime.NOOP_;
   }
@@ -215,9 +218,7 @@ export function notifyCollectionKey(collection: ReactiveCollection, key: any, va
 }
 
 function pendingChannel(channel: BatchChannel | null | undefined): BatchChannel | null {
-  return hasChannelListeners(channel) && channel.value_.length > 0 && !(channel.flags_ & NodeFlags.Dirty)
-    ? channel
-    : null;
+  return hasChannelListeners(channel) && channel.value_.length > 0 ? channel : null;
 }
 
 export function notifyCollection(collection: ReactiveCollection, dirtyKeys?: Source[]): void {
@@ -239,12 +240,7 @@ export function notifyCollection(collection: ReactiveCollection, dirtyKeys?: Sou
   const cleanup = pendingChannel(collection.cleanup_);
   const changed = pendingChannel(collection.changed_);
   const rawSource = !(collection.flags_ & CollectionFlags.Disposed) ? (collection.source_ as ValueNode | null) : null;
-  const source =
-    rawSource !== null &&
-    rawSource.subHead_ !== null &&
-    (!(runtime.syncQueue_.flags_ & QueueFlags.Running) || !(rawSource.flags_ & NodeFlags.Dirty))
-      ? rawSource
-      : null;
+  const source = rawSource !== null && rawSource.subHead_ !== null ? rawSource : null;
   if (cleanup === null && changed === null) {
     source?.set(collection);
   } else {
@@ -269,13 +265,14 @@ export function checkCollectionWrite(collection: ReactiveCollection): void {
     }
     throw new Error("disposed");
   }
-  if (runtime.__dev_currentComputation) {
-    throw new Error("write during computation");
-  }
+  checkDevMutation("write");
 }
 
 export function disposeCollection<V>(collection: ReactiveCollection, values: Iterable<V>): void {
   if (!(collection.flags_ & CollectionFlags.Disposed)) {
+    if (__DEV__) {
+      checkDevMutation("dispose");
+    }
     collection.flags_ |= CollectionFlags.Disposed;
     if (__DEV__) {
       collection.__dev_disposed_at = new Error();

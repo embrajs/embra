@@ -1,6 +1,7 @@
 import * as first from "embra";
 import * as firstDebug from "embra/debug";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ValueNode } from "../../src/reactivity/node";
 import { runtime } from "../../src/reactivity/runtime";
 
 vi.resetModules();
@@ -12,6 +13,21 @@ afterEach(() => {
 });
 
 describe("shared runtime", () => {
+  it("consumes pending writable flags from earlier v1 copies in a shared batch", () => {
+    const source = first.writable(0) as ValueNode<number>;
+    const seen = vi.fn();
+    const stop = source.subscribe(seen, { sync: true });
+    // Earlier v1 setters left Dirty and WatchSingleWrite set until a tracked read.
+    const pendingWrite = (1 << 4) | (1 << 14);
+    second.batch(() => {
+      source.set(1);
+      source.flags_ |= pendingWrite;
+    });
+    expect(source.flags_ & pendingWrite).toBe(0);
+    expect(seen.mock.calls).toEqual([[0], [1]]);
+    stop();
+  });
+
   it("invalidates computed observers across module copies", () => {
     const source = first.writable(0);
     const compute = vi.fn((input: number) => input + 1);

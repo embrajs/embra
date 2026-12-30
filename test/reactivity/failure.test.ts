@@ -244,31 +244,104 @@ describe("failure boundaries", () => {
 });
 
 describe.each([true, false])("recovery with __DEV__=%s", (dev) => {
-  it.each(["direct", "nested"])("drops dependencies collected after disposal during a failed %s read", (kind) => {
+  it.each([true, false])("keeps all inputs live after cleanup throws, sync=%s", (sync) => {
     setDevMode(dev);
-    const trigger = writable(false);
-    const extra = writable(0);
-    const error = new Error("disposed-throw");
-    const read = (): number => {
-      input.dispose();
-      if (!extra.get()) throw error;
-      return 20;
-    };
-    const child = computed(read);
-    const input = computed(() => {
-      if (!trigger.get()) return 10;
-      return kind === "nested" ? child.get() : read();
+    const a = writable(0);
+    const b = writable(0);
+    const seen = vi.fn();
+    const cleanup = vi.fn().mockImplementationOnce(() => {
+      throw new Error("cleanup");
     });
+    const stop = watch(
+      () => {
+        seen(a.get(), b.get());
+        return cleanup;
+      },
+      { sync },
+    );
+    expect(() => {
+      batch(() => {
+        a.set(1);
+        b.set(1);
+        b.set(2);
+      });
+      flush();
+    }).toThrow("cleanup");
+    // The first input already justified the run. Cleanup failed before b was read.
+    b.set(3);
+    flush();
+    b.set(4);
+    flush();
+    expect(seen.mock.calls).toEqual([
+      [0, 0],
+      [1, 3],
+      [1, 4],
+    ]);
+    expect(cleanup).toHaveBeenCalledTimes(2);
+    stop();
+  });
 
-    expect(input.get()).toBe(10);
-    trigger.set(true);
-    expect(() => input.get()).toThrow(error);
-    if (dev) {
-      expect(inspect(input)?.deps).toHaveLength(0);
-      expect(inspect(extra)?.subs).toHaveLength(0);
-    }
-    extra.set(1);
-    expect(input.get()).toBe(10);
+  it("keeps later inputs live after an earlier input comparison throws", () => {
+    setDevMode(dev);
+    let fail = true;
+    const a = writable(0, {
+      equal: (prev, next) => {
+        if (fail && prev === 0 && next === 2) throw new Error("compare");
+        return prev === next;
+      },
+    });
+    const b = writable(0);
+    const seen = vi.fn();
+    const stop = watch(
+      () => {
+        seen(a.get(), b.get());
+      },
+      { sync: true },
+    );
+    expect(() =>
+      batch(() => {
+        a.set(1);
+        a.set(2);
+        b.set(1);
+      }),
+    ).toThrow("compare");
+    fail = false;
+    b.set(2);
+    expect(seen.mock.calls).toEqual([
+      [0, 0],
+      [2, 2],
+    ]);
+    stop();
+  });
+
+  it("keeps later inputs live after an earlier computed throws and recovers to its previous value", () => {
+    setDevMode(dev);
+    const x = writable(1);
+    const c = computed(() => {
+      if (!x.get()) throw new Error("zero");
+      return x.get();
+    });
+    const b = writable(0);
+    const seen = vi.fn();
+    const stop = watch(
+      () => {
+        seen(c.get(), b.get());
+      },
+      { sync: true },
+    );
+    expect(() =>
+      batch(() => {
+        x.set(0);
+        b.set(1);
+      }),
+    ).toThrow("zero");
+    x.set(1);
+    b.set(2);
+    expect(seen.mock.calls).toEqual([
+      [1, 0],
+      [1, 2],
+    ]);
+    stop();
   });
 
   it("recovers a nested computation after failed validation without publishing the previous result", () => {
@@ -460,36 +533,35 @@ describe.each(factories)("$name failures", ({ create }) => {
     stop();
   });
 
-  it("stays frozen and untracked when disposed before throwing", () => {
+  it("publishes only successful changes across a failure", () => {
     const source = writable(1);
     const input = create(source, (value) => {
-      if (value === 0) {
-        input.dispose();
-        throw new Error("disposed-throw");
-      }
+      if (!value) throw new Error("zero");
+      return value;
+    });
+    const seen = vi.fn();
+    const stop = input.subscribe(seen, { sync: true });
+    expect(() => source.set(0)).toThrow("zero");
+    source.set(1);
+    expect(input.get()).toBe(1);
+    source.set(2);
+    expect(seen.mock.calls).toEqual([[1], [2]]);
+    stop();
+  });
+
+  it("rejects self-disposal before mutating the graph in development", () => {
+    const source = writable(1);
+    const input = create(source, (value) => {
+      if (value === 0) input.dispose();
       return value * 10;
     });
-    expect(input.get()).toBe(10);
-    source.set(0);
     const seen = vi.fn();
-    const stop = watch(
-      () => {
-        try {
-          seen(input.get());
-        } catch {
-          seen("caught");
-        }
-      },
-      { sync: true },
-    );
-    expect(input.get()).toBe(10);
-    expect(seen.mock.calls).toEqual([["caught"]]);
-    expect(inspect(input)?.subs).toHaveLength(0);
+    const stop = input.subscribe(seen, { sync: true });
+    expect(() => source.set(0)).toThrow("dispose during computation");
+    expect(inspect(input)?.disposed).toBe(false);
     source.set(2);
-    expect(input.get()).toBe(10);
-    expect(seen.mock.calls).toEqual([["caught"]]);
+    expect(seen.mock.calls).toEqual([[10], [20]]);
     stop();
-    source.dispose();
   });
 
   it("detects a cycle and permits explicit disposal", () => {

@@ -35,7 +35,7 @@ export interface Runtime {
   currentObserver_: Observer | null;
   syncQueue_: RuntimeQueue;
   asyncQueue_: RuntimeQueue;
-  /** Development-only write guard; omitted from production evaluation. */
+  /** Development-only guard for mutations during computation; omitted from production evaluation. */
   __dev_currentComputation?: number;
   /** Development-only spy hook; omitted from production evaluation. */
   __dev_spy?: (event: DevSpyEvent) => void;
@@ -60,6 +60,13 @@ export const runtime: Runtime = /* @__PURE__ */ (() =>
     syncQueue_: { flags_: QueueFlags.None, items_: [], head_: 0, tail_: 0 },
     asyncQueue_: { flags_: QueueFlags.None, items_: [], head_: 0, tail_: 0 },
   }) as Runtime)();
+
+/** @internal */
+export function checkDevMutation(action: "write" | "dispose" | "flush" | "effect registration"): void {
+  if (runtime.__dev_currentComputation) {
+    throw new Error(`${action} during computation`);
+  }
+}
 
 /** @internal */
 export function getDevNodeId(node: object): number {
