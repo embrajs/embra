@@ -6,10 +6,10 @@
 
 Fine-grained reactive runtime with explicit lifecycle scopes, native DOM views, and React bindings.
 
-[![Docs](https://img.shields.io/badge/Docs-read-%23fdf9f5)](https://embrajs.github.io/embra)
+[![Docs](https://img.shields.io/badge/Docs-read-%23fdf9f5)](https://embra.js.org/embra)
 [![Build Status](https://github.com/embrajs/embra/actions/workflows/build.yml/badge.svg)](https://github.com/embrajs/embra/actions/workflows/build.yml)
 [![npm-version](https://img.shields.io/npm/v/embra.svg)](https://www.npmjs.com/package/embra)
-[![Coverage Status](https://embrajs.github.io/embra/coverage-badges/embra.svg)](https://embrajs.github.io/embra/coverage/)
+[![Coverage Status](https://embra.js.org/embra/coverage-badges/embra.svg)](https://embra.js.org/embra/coverage/)
 
 </div>
 
@@ -81,7 +81,7 @@ npm add embra
   npx skills add embrajs/embra
   ```
 
-- Or read the plain-text index [llms.txt](https://embrajs.github.io/embra/llms.txt) (also bundled at `node_modules/embra/llms.txt` alongside `skills/embra/references/`).
+- Or read the plain-text index [llms.txt](https://embra.js.org/embra/llms.txt) (also bundled at `node_modules/embra/llms.txt` alongside `skills/embra/references/`).
 
 ## Usage
 
@@ -315,7 +315,7 @@ console.log(report.total, report.text); // 0, "No leaks."
 
 ## Documentation
 
-Full API documentation is available at [embrajs.github.io/embra](https://embrajs.github.io/embra).
+Full API documentation is available at [embra.js.org/embra](https://embra.js.org/embra).
 
 ## License
 
