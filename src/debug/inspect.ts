@@ -9,7 +9,7 @@ import { NodeFlags } from "../reactivity/constants";
 import type { ComputedNode, Lens, Observer, Source, ValueNode, WatchNode } from "../reactivity/node";
 import { isReadable } from "../reactivity/reactivity";
 import { getDevNodeId, runtime } from "../reactivity/runtime";
-import type { Readable } from "../reactivity/types";
+import type { Owned, Readable, Writable } from "../reactivity/types";
 import { formatScopeTree, inspectScope, isLeakSnapshot, type LeakSnapshot, type ScopeSnapshot } from "./scope";
 
 /**
@@ -42,6 +42,36 @@ export interface NodeSnapshot<TValue = any> {
   readonly syncSubscriberCount: number;
   readonly asyncSubscriberCount: number;
 }
+
+/** @inline */
+type Snapshot<T, K extends NodeKind, Initialized extends boolean = true> = NodeSnapshot<T> & {
+  readonly kind: K;
+  readonly initialized: Initialized;
+};
+
+// A collection's $ may be widened to a partial interface, Iterable or unknown.
+// Map.get and Set.has accept keys, so the reverse check must allow any input
+// under strict function variance. Keep the resulting snapshot elements unknown.
+/** @inline */
+type ReadableInspection<T> =
+  | Snapshot<T, "writable" | "computed" | "derived" | "lens">
+  | Snapshot<undefined, "computed" | "derived" | "lens", false>
+  | (T extends ReadonlyReactiveList<infer V>
+      ? Snapshot<V[], "list">
+      : ReadonlyReactiveList<never> extends T
+        ? Snapshot<unknown[], "list">
+        : never)
+  | (T extends ReadonlyReactiveMap<infer K, infer V>
+      ? Snapshot<Map<K, V>, "map">
+      : ReadonlyReactiveMap<any, any> extends T
+        ? Snapshot<Map<unknown, unknown>, "map">
+        : never)
+  | (T extends ReadonlyReactiveSet<infer V>
+      ? Snapshot<Set<V>, "set">
+      : ReadonlyReactiveSet<any> extends T
+        ? Snapshot<Set<unknown>, "set">
+        : never)
+  | null;
 
 interface InternalTreeNode {
   node: unknown;
@@ -295,12 +325,16 @@ function inspectReactive(node: unknown): NodeSnapshot | null {
 /**
  * Inspects a disposal scope, `View`, reactive node, reactive collection, or `watch()` / `subscribe()`
  * handle without triggering lazy evaluation or dependency tracking. When called with no arguments,
- * inspects the currently executing `computed` or `watch` observer.
+ * inspects the current observer. Only `computed` and `derived` observers have a cached value.
  * Always returns `null` in production builds.
  *
  * @category Debug
  */
-export function inspect<TValue = any>(): NodeSnapshot<TValue> | null;
+export function inspect<TValue = any>():
+  | Snapshot<TValue, "computed" | "derived">
+  | Snapshot<undefined, "computed" | "derived", false>
+  | Snapshot<undefined, "watch">
+  | null;
 /**
  * Returns `null` for `null` or `undefined` targets.
  *
@@ -314,29 +348,37 @@ export function inspect(target: null | undefined): null;
  */
 export function inspect(target: BaseScope): ScopeSnapshot | null;
 /**
- * Inspects a reactive {@link Readable} (or {@link index.Writable | Writable}) node without triggering evaluation or tracking.
+ * Inspects a {@link index.writable | writable} node with its current value.
  *
  * @category Debug
  */
-export function inspect<TValue>(target: Readable<TValue>): NodeSnapshot<TValue> | null;
+export function inspect<TValue>(target: Owned<Writable<TValue>>): Snapshot<TValue, "writable"> | null;
+/**
+ * Inspects a {@link Readable} without triggering evaluation or tracking. Check `initialized` before
+ * reading a lazy value. For `collection.$`, `kind` identifies the shallow array, Map or Set copy.
+ * If the source type no longer identifies the collection, its keys and elements default to `unknown`.
+ *
+ * @category Debug
+ */
+export function inspect<TValue>(target: Readable<TValue>): ReadableInspection<TValue>;
 /**
  * Inspects a {@link ReadonlyReactiveList} without triggering tracking.
  *
  * @category Debug
  */
-export function inspect<TValue>(target: ReadonlyReactiveList<TValue>): NodeSnapshot<TValue[]> | null;
+export function inspect<TValue>(target: ReadonlyReactiveList<TValue>): Snapshot<TValue[], "list"> | null;
 /**
  * Inspects a {@link ReadonlyReactiveMap} without triggering tracking.
  *
  * @category Debug
  */
-export function inspect<K, V>(target: ReadonlyReactiveMap<K, V>): NodeSnapshot<Map<K, V>> | null;
+export function inspect<K, V>(target: ReadonlyReactiveMap<K, V>): Snapshot<Map<K, V>, "map"> | null;
 /**
  * Inspects a {@link ReadonlyReactiveSet} without triggering tracking.
  *
  * @category Debug
  */
-export function inspect<TValue>(target: ReadonlyReactiveSet<TValue>): NodeSnapshot<Set<TValue>> | null;
+export function inspect<TValue>(target: ReadonlyReactiveSet<TValue>): Snapshot<Set<TValue>, "set"> | null;
 /**
  * Inspects a scope-backed {@link IDisposable} (such as a `View` or widget exposing `dispose`).
  *

@@ -1,5 +1,5 @@
 import { batch, computed, derived, reactiveList, reactiveMap, reactiveSet, watch, withSetter, writable } from "embra";
-import { formatTree, inspect, type NodeSnapshot } from "embra/debug";
+import { formatTree, inspect, type NodeSnapshot, spy } from "embra/debug";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setDevMode } from "../../setup";
 
@@ -43,12 +43,61 @@ describe("inspect", () => {
     });
     expect(insideWatch).toMatchObject({
       kind: "watch",
+      initialized: true,
+      value: undefined,
       name: "myWatch",
       running: true,
       connected: true,
       deps: [b$],
     });
     stop();
+  });
+
+  it("inspects subscriptions by handle, never as the current observer", () => {
+    const source = writable(0);
+    const snapshots: unknown[] = [];
+    const stopSpy = spy((event) => {
+      if (event.type === "subscribe") snapshots.push(inspect());
+    });
+    const stop = source.subscribe(() => snapshots.push(inspect()), { sync: true });
+    try {
+      source.set(1);
+      // The initial delivery and the update each run the spy and subscriber.
+      expect(snapshots).toEqual([null, null, null, null]);
+      expect(inspect(stop)?.kind).toBe("subscribe");
+    } finally {
+      stop();
+      stopSpy();
+      source.dispose();
+    }
+  });
+
+  it("preserves a computed node's kind and cached value from compute-end through disposal", () => {
+    const input = writable(21);
+    const c = computed(() => 42);
+    const d = derived(input, (n) => n * 2);
+    const unused = derived(input, (n) => n);
+    const completed: unknown[] = [];
+    const stop = spy((event) => {
+      if (event.type === "compute-end") completed.push(inspect(event.node));
+    });
+    try {
+      c.get();
+      d.get();
+    } finally {
+      stop();
+      c.dispose();
+      d.dispose();
+      unused.dispose();
+      input.dispose();
+    }
+    const cached = [
+      { kind: "computed", initialized: true, value: 42 },
+      { kind: "derived", initialized: true, value: 42 },
+    ];
+    expect(completed).toMatchObject(cached);
+    expect([inspect(c), inspect(d)]).toMatchObject(cached);
+    expect(inspect(unused)).toMatchObject({ kind: "derived", initialized: false, value: undefined });
   });
 
   it("inspects writable, computed, and derived without triggering lazy evaluation", () => {

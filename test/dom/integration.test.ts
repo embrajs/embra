@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { derived, flush, type Readable, scope, scopeOne, withSetter, writable } from "embra";
+import { derived, flush, type Readable, scope, scopeMap, scopeOne, scopeSet, withSetter, writable } from "embra";
 import { formatTree, trackLeaks } from "embra/debug";
 import {
   bindAttr,
@@ -18,6 +18,7 @@ import {
   when,
 } from "embra/dom";
 import { describe, expect, it, vi } from "vitest";
+import { setDevMode } from "../setup";
 
 interface Item {
   id: string;
@@ -126,6 +127,70 @@ const Explorer = (): View<HTMLElement> =>
   );
 
 describe("integration: v4 CUJs", () => {
+  it("keeps a binding excluded until its last registration is removed", () => {
+    const host = scopeMap<string>();
+    const tracker = trackLeaks({ exclude: [host] });
+    const stop = bindValue(el("input"), writable(""));
+    try {
+      host.use("a", stop);
+      host.use("b", stop);
+      host.adopt("custom", stop, () => {});
+      host.remove("a");
+      expect(tracker.size).toBe(0);
+      host.remove("b");
+      expect(tracker.leaks()).toMatchObject([{ kind: "subscribe" }]);
+    } finally {
+      stop();
+      host.dispose();
+      tracker.stop();
+    }
+  });
+
+  it("keeps the view owned when its separate unmount handle is removed", () => {
+    const host = scopeSet();
+    const tracker = trackLeaks({ exclude: [host] });
+    const child = view(() => el("div"), { name: "Dialog" });
+    const unmount = mount(el("div"), child);
+    try {
+      host.useAll([child, unmount]);
+      host.remove(unmount);
+      expect(tracker.size).toBe(0);
+      expect(formatTree(host)).toContain("Dialog");
+      host.remove(child);
+      expect(tracker.size).toBe(1);
+    } finally {
+      unmount();
+      host.dispose();
+      tracker.stop();
+    }
+  });
+
+  it.each([true, false])("tracks a mounted form and its two-way bindings under the owning scope (dev: %s)", (dev) => {
+    setDevMode(dev);
+    const owner = scope();
+    const tracker = trackLeaks({ exclude: [owner] });
+    const host = el("div");
+    try {
+      const form = view((s) => {
+        const input = el("input");
+        const checkbox = el("input", { type: "checkbox" });
+        s.use(bindValue(input, writable("hello")));
+        s.use(bindChecked(checkbox, writable(true)));
+        return el("form", input, checkbox);
+      });
+      const unmount = mount(host, form);
+      const before = tracker.size;
+      owner.use(unmount);
+      expect(before).toBe(dev ? 1 : 0);
+      expect(tracker.size).toBe(0);
+      expect(tracker.leaks()).toEqual([]);
+    } finally {
+      owner.dispose();
+      tracker.stop();
+    }
+    expect(host.childNodes).toHaveLength(0);
+  });
+
   it("CUJ 1: composes pure JS Views, class widgets, control flow, and reports 0 leaks + full formatTree", () => {
     const report = trackLeaks(() => {
       const host = el("div");

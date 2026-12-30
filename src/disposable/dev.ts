@@ -29,6 +29,7 @@ interface RawStack {
 
 interface InternalDevScopeMeta extends DevScopeMeta {
   disposedErr?: RawStack;
+  mayHaveDuplicateParent?: boolean;
 }
 
 /**
@@ -180,21 +181,34 @@ export function linkDevValue(parent: object, value: unknown): void {
       if (!isTrackedEffect(childMeta.kind)) {
         parentMeta.children.add(child);
       }
-      childMeta.parents.add(parent);
+      if (childMeta.parents.has(parent)) {
+        childMeta.mayHaveDuplicateParent = true;
+      } else {
+        childMeta.parents.add(parent);
+      }
     }
   }
 }
 
 /** @internal */
-export function unlinkDevValue(parent: object, entry: ScopeEntry): void {
+export function unlinkDevValue(parent: object, entry: ScopeEntry, remaining?: ReadonlyMap<unknown, ScopeEntry>): void {
   if (!entry.f) {
     const child = resolveDevScope(entry.v);
     if (child) {
       const { meta } = getDevRegistry();
+      const childMeta = meta.get(child) as InternalDevScopeMeta;
+      // Only duplicate registrations can leave another handle for this resource.
+      if (remaining && childMeta.mayHaveDuplicateParent) {
+        for (const other of remaining.values()) {
+          if (!other.f && resolveDevScope(other.v) === child) return;
+        }
+        // Only other parents can still hold duplicates.
+        childMeta.mayHaveDuplicateParent = childMeta.parents.size > 1;
+      }
       const parentMeta = meta.get(parent);
       if (parentMeta) {
         parentMeta.children.delete(child);
-        (meta.get(child) as DevScopeMeta).parents.delete(parent);
+        childMeta.parents.delete(parent);
       }
     }
   }

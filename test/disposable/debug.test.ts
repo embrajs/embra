@@ -6,6 +6,7 @@ import {
   scopeMap,
   scopeOne,
   scopeSet,
+  toDetachable,
   watch,
   writable,
 } from "embra";
@@ -850,6 +851,32 @@ describe("debug", () => {
     expect(formatTree({ disposed: false, size: 0, children: [] })).toBe("");
 
     count$.dispose();
+  });
+
+  it("does not inspect unrelated entries when removing a uniquely registered child", () => {
+    const host = scopeMap();
+    const child = host.use("child", scope());
+    host.use("alias", toDetachable(child.dispose));
+    const sibling = scope();
+    let reads = 0;
+    host.use("sibling", {
+      get dispose() {
+        reads++;
+        return sibling.dispose;
+      },
+    });
+    host.use("unique", scope());
+    reads = 0;
+    host.flush("unique");
+    expect(reads).toBe(0);
+    host.remove("alias");
+    expect(inspect(host)?.children).toHaveLength(2);
+    host.remove("child");
+    host.use("child", child);
+    reads = 0;
+    host.flush("child");
+    expect(reads).toBe(0);
+    host.dispose();
   });
 
   it("keeps debug ownership until the last scopeMap registration is removed", () => {

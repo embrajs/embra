@@ -1,4 +1,5 @@
 import type { Disposer, Readable, Writable } from "embra";
+import { aliasDevDispose } from "../disposable/dev";
 import { dev_assertAttr, dev_assertTextOnly, setStyle } from "./shared";
 import type { AttrValue, StyleProp, StyleValue, WritableDomProp } from "./types";
 
@@ -235,7 +236,7 @@ export function bindValue(
   }
   el.addEventListener(event, commit);
 
-  return () => {
+  const stop = () => {
     active = false;
     stopSub();
     el.removeEventListener(event, commit);
@@ -244,6 +245,10 @@ export function bindValue(
       el.removeEventListener("compositionend", onEnd as () => void);
     }
   };
+  if (__DEV__) {
+    aliasDevDispose(stop, stopSub);
+  }
+  return stop;
 }
 
 /**
@@ -282,9 +287,13 @@ export function bindChecked(el: HTMLInputElement, checked$: Writable<boolean, bo
   };
   el.addEventListener("change", commit);
 
-  return () => {
+  const stop = () => {
     active = false;
     stopSub();
     el.removeEventListener("change", commit);
   };
+  if (__DEV__) {
+    aliasDevDispose(stop, stopSub);
+  }
+  return stop;
 }

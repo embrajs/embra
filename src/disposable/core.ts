@@ -98,7 +98,7 @@ export function removeMapEntry<K>(s: MapScopeState<K>, key: K): ScopeEntry | und
         }
       }
       if (__DEV__) {
-        unlinkDevValue(s, entry);
+        unlinkDevValue(s, entry, items);
       }
       return entry;
     }

@@ -2,6 +2,7 @@
 
 import {
   AbstractScope,
+  computed,
   type Emitter,
   type EventChannel,
   emitter,
@@ -12,6 +13,7 @@ import {
   type Readable,
   type ReadonlyEmitter,
   type ReadonlyEventChannel,
+  reactiveList,
   reactiveMap,
   reactiveSet,
   remit,
@@ -182,6 +184,86 @@ const _scopeTree: string = formatTree(ownedS);
 const label = writable("title");
 const active = writable(true);
 const _nodeSnap: NodeSnapshot<string> | null = inspect(label);
+const lazy = inspect(computed(() => 42));
+// @ts-expect-error Lazy values may not have been evaluated yet.
+lazy?.value.toFixed();
+if (lazy?.initialized) lazy.value.toFixed();
+
+const list = reactiveList([1]);
+const listSnap = inspect(list.$);
+// @ts-expect-error Collection snapshots contain a shallow copy.
+listSnap?.value.get(0);
+if (listSnap?.kind === "list") {
+  const _items: number[] = listSnap.value;
+}
+const mapSnap = inspect(map.$);
+if (mapSnap?.kind === "map") {
+  const _entries: Map<string, number> = mapSnap.value;
+}
+const setSnap = inspect(set.$);
+if (setSnap?.kind === "set") {
+  const _values: Set<number> = setSnap.value;
+}
+inspect(writable(list))?.value.get(0);
+
+// A collection source can be passed to a consumer through a narrower read interface.
+const lookup: Readable<{ get(index: number): number | undefined }> = list.$;
+const lookupSnap = inspect(lookup);
+if (lookupSnap?.initialized) {
+  // @ts-expect-error A list snapshot is an array even if the input exposes only get().
+  lookupSnap.value.get(0);
+}
+const store: Readable<{
+  get: (key: string) => number | undefined;
+  onChanged(fn: (keys: readonly string[]) => void): () => void;
+}> = map.$;
+const storeSnap = inspect(store);
+if (storeSnap?.initialized) {
+  // @ts-expect-error A native Map snapshot has no reactive listener API.
+  storeSnap.value.onChanged(() => {});
+}
+if (storeSnap?.kind === "map") {
+  // @ts-expect-error The partial interface does not establish the map's value type.
+  const _price: number | undefined = storeSnap.value.get("x");
+}
+const membership: Readable<{
+  has: (value: number) => boolean;
+  onChanged(fn: (values: readonly number[]) => void): () => void;
+}> = set.$;
+const membershipSnap = inspect(membership);
+if (membershipSnap?.initialized) {
+  // @ts-expect-error A native Set snapshot has no reactive listener API.
+  membershipSnap.value.onChanged(() => {});
+}
+if (membershipSnap?.kind === "set") {
+  // @ts-expect-error The partial interface does not establish the set's element type.
+  const _members: Set<number> = membershipSnap.value;
+}
+const iterable: Readable<Iterable<number>> = list.$;
+const iterSnap = inspect(iterable);
+if (iterSnap?.kind === "list" || iterSnap?.kind === "set") {
+  const _items: unknown[] | Set<unknown> = iterSnap.value;
+}
+// @ts-expect-error Map entries are pairs, not numbers.
+iterSnap?.kind === "map";
+const unknownSource: Readable<unknown> = map.$;
+const unknownSourceSnap = inspect(unknownSource);
+if (unknownSourceSnap?.kind === "map") {
+  const _map: Map<unknown, unknown> = unknownSourceSnap.value;
+}
+const observer = inspect<number>();
+if (observer?.initialized) {
+  // @ts-expect-error A running watch has no computed value.
+  observer.value.toFixed();
+}
+if (observer?.kind === "watch") {
+  const _effectValue: undefined = observer.value;
+}
+if (observer?.kind === "computed" && observer.initialized) observer.value.toFixed();
+// @ts-expect-error A collection cannot be the current observer.
+observer?.kind === "list";
+// @ts-expect-error Subscription callbacks run without tracking.
+observer?.kind === "subscribe";
 const _nodeTree: string = formatTree(label, "subs");
 const _watchStop = watch(() => void label.get());
 const _unknownSnap: ScopeSnapshot | NodeSnapshot | null = inspect(_watchStop);

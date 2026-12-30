@@ -228,6 +228,8 @@ const sourceProto = /* @__PURE__ */ (() =>
         this.flags_ = isComputed | NodeFlags.Disposed;
 
         if (__DEV__) {
+          // Keep the cached value's initialization state and derived identity for inspect().
+          this.flags_ |= prevFlags & (NodeFlags.Initialized | NodeFlags.DepsStatic);
           if (!isComputed) {
             (this as ValueNode).__dev_disposed_at ??= new Error();
           }
@@ -733,6 +735,7 @@ function recomputeComputed(node: ComputedNode): void {
     ) {
       node.value_ = value;
       if (__DEV__) {
+        node.flags_ |= NodeFlags.Initialized;
         runtime.__dev_spy?.({ type: "compute-end", node, nextValue: value, changed: true });
       }
       for (let link = node.subHead_; link !== null; link = link.subNext_) {
@@ -744,6 +747,7 @@ function recomputeComputed(node: ComputedNode): void {
       }
     } else {
       if (__DEV__) {
+        node.flags_ |= NodeFlags.Initialized;
         runtime.__dev_spy?.({ type: "compute-end", node, nextValue: node.value_, changed: false });
       }
     }

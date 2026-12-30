@@ -103,7 +103,10 @@ describe("packaged dist artifacts", () => {
       ),
       "Dev-only fields or debugger leaked into debug.mjs",
     );
-    assert.ok(!/\bdev_/.test(bundles["dom.mjs"]), "Dev identifier leaked into dom.mjs");
+    assert.ok(
+      !/\bdev_|__dev_scope|getDevRegistry|aliasDevDispose/.test(bundles["dom.mjs"]),
+      "Dev diagnostics leaked into dom.mjs",
+    );
     assert.ok(
       bundles["dom.mjs"].includes('"embra"') && !/ValueNode|ComputedNode|ScopeBase/.test(bundles["dom.mjs"]),
       "dom.mjs must externally import embra without duplicating core internals",

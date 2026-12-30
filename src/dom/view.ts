@@ -11,6 +11,7 @@ import {
   type Scope,
   type ScopeOptions,
 } from "embra";
+import { aliasDevDispose } from "../disposable/dev";
 import { bindAttr, bindProp, bindStyle, bindText } from "./bind";
 import { listen } from "./listen";
 import {
@@ -393,7 +394,7 @@ export function mount(host: MountHost, target: MountTarget): Disposer {
   } else {
     (host as ParentNode).append(root);
   }
-  return detachable(function unmount() {
+  const stop = detachable(function unmount() {
     if (detach(unmount)) {
       if (nodes) {
         removeNodes(nodes);
@@ -404,4 +405,8 @@ export function mount(host: MountHost, target: MountTarget): Disposer {
       }
     }
   });
+  if (__DEV__ && v) {
+    aliasDevDispose(stop, v.dispose);
+  }
+  return stop;
 }
