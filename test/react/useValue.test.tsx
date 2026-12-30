@@ -183,4 +183,15 @@ describe("useValue", () => {
     act(() => v$.set(2));
     expect(result.current).toBe(2);
   });
+
+  it("reads the live value on a parent render before an async notification", async () => {
+    const source = writable(1);
+    const app = renderHook(() => useValue(source, { sync: false }));
+    act(() => source.set(2));
+    app.rerender();
+    expect(app.result.current).toBe(2);
+    await act(async () => {
+      await Promise.resolve();
+    });
+  });
 });

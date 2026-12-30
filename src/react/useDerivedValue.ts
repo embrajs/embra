@@ -2,14 +2,21 @@ import { derived, type Readable, type ReadableValue, type ReadableValues } from 
 import { useMemo } from "react";
 import type { UseDerivedValueOptions } from "./types";
 import { useValue } from "./useValue";
-import { useStableSources } from "./utils";
 
 /**
- * Derives a value from a single {@link Readable} using a pure transform function,
- * subscribes to the result, and returns it.
+ * Derives a value from `source` and subscribes the component to updates (`sync: true` by default).
+ * Inline callbacks always see the current render's props.
  *
- * Prefer `useDerivedValue` over {@link useComputedValue} whenever dependencies are fixed.
- * Defaults to synchronous updates (`sync: true`).
+ * @example
+ * ```tsx
+ * import type { Readable } from "embra";
+ * import { useDerivedValue } from "embra/react";
+ *
+ * function Total({ quantity$, price }: { quantity$: Readable<number>; price: number }) {
+ *   const total = useDerivedValue(quantity$, (quantity) => quantity * price);
+ *   return <output>{total}</output>;
+ * }
+ * ```
  *
  * @category React
  */
@@ -19,10 +26,8 @@ export function useDerivedValue<T, R>(
   options?: UseDerivedValueOptions<R>,
 ): R;
 /**
- * Derives a value from a single {@link Readable}, `null`, or `undefined` using a pure transform function,
- * subscribes to the result, and returns it. `null` and `undefined` sources pass through without subscribing.
- *
- * Defaults to synchronous updates (`sync: true`).
+ * Derives a value from an optional source (`sync: true` by default).
+ * Passes `null` or `undefined` through to `compute` without subscribing.
  *
  * @category React
  */
@@ -32,10 +37,9 @@ export function useDerivedValue<T extends Readable | null | undefined, R>(
   options?: UseDerivedValueOptions<R>,
 ): R;
 /**
- * Derives a value from an array of {@link Readable}s (or `null` / `undefined` entries) using a pure transform function,
- * subscribes to the result, and returns it. `null` and `undefined` entries pass through without subscribing.
- *
- * Defaults to synchronous updates (`sync: true`).
+ * Derives a value from a fixed-length list of signals and subscribes the component to updates
+ * (`sync: true` by default). React compares `sources` by position, as with `useEffect` dependencies.
+ * Passes `null` and `undefined` entries through to `compute` without subscribing.
  *
  * @category React
  */
@@ -49,14 +53,13 @@ export function useDerivedValue<R>(
   compute: (...values: any[]) => R,
   options?: UseDerivedValueOptions<R>,
 ): R {
-  const stableSources = useStableSources(sources);
   const name = options?.name;
   const equal = options?.equal;
   const sync = options?.sync ?? true;
 
   const node = useMemo(
-    () => derived(stableSources as any, compute, { name, equal }),
-    [stableSources, compute, name, equal],
+    () => derived(sources as any, compute, { name, equal }),
+    Array.isArray(sources) ? [compute, name, equal, ...sources] : [compute, name, equal, sources],
   );
   return useValue(node, { sync });
 }

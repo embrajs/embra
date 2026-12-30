@@ -37,6 +37,8 @@ export interface Runtime {
   asyncQueue_: RuntimeQueue;
   /** Development-only guard for mutations during computation; omitted from production evaluation. */
   __dev_currentComputation?: number;
+  /** Development-only observer snapshot for `inspect()` during untracked spy dispatch. */
+  __dev_spyObserver?: Observer | null;
   /** Development-only spy hook; omitted from production evaluation. */
   __dev_spy?: (event: DevSpyEvent) => void;
   /** Development-only spy handlers shared across module copies; omitted from production evaluation. */

@@ -10,6 +10,7 @@ import {
   checkCollectionWrite,
   createCollectionSource,
   disposeCollection,
+  MISSING,
   notifyCollectionKey,
   queueAllChannel,
   queueChannel,
@@ -133,7 +134,7 @@ class ReactiveSetImpl<V> extends Set<V> implements ReactiveSet<V>, ReactiveColle
   public override has(value: V): boolean {
     const exists = super.has(value);
     if (runtime.currentObserver_ !== null) {
-      trackKey(this, value, exists ? true : runtime.NOOP_);
+      trackKey(this, value, exists ? true : MISSING);
     }
     return exists;
   }
@@ -184,7 +185,7 @@ class ReactiveSetImpl<V> extends Set<V> implements ReactiveSet<V>, ReactiveColle
     if (super.delete(value)) {
       queueChannel(this.cleanup_, value);
       queueChannel(this.changed_, value);
-      notifyCollectionKey(this, value, runtime.NOOP_);
+      notifyCollectionKey(this, value, MISSING);
       return true;
     }
     return false;
@@ -198,7 +199,7 @@ class ReactiveSetImpl<V> extends Set<V> implements ReactiveSet<V>, ReactiveColle
       queueAllChannel(this.cleanup_, super.values());
       queueAllChannel(this.changed_, super.values());
       super.clear();
-      notifyCollectionKey(this, runtime.NOOP_);
+      notifyCollectionKey(this, MISSING);
     }
   }
 
@@ -215,7 +216,7 @@ class ReactiveSetImpl<V> extends Set<V> implements ReactiveSet<V>, ReactiveColle
       if (list !== null) {
         let index = 0;
         for (const value of super.values()) {
-          if (list[index] === value) {
+          if (index < list.length && list[index] === value) {
             index++;
           } else if (!list.includes(value)) {
             this.delete(value);

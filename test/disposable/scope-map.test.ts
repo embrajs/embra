@@ -135,4 +135,33 @@ describe("scopeMap", () => {
     expect(() => sm.adopt("a", 1, clean)).toThrow(ReferenceError);
     expect(clean).not.toHaveBeenCalled();
   });
+
+  it("rejects adoption during abort and leaves cleanup errors to dispose", () => {
+    const sm = scopeMap<string>();
+    const failure = new Error("cleanup");
+    sm.use("k", () => {
+      throw failure;
+    });
+    let rejection: unknown;
+    sm.signal.addEventListener("abort", () => {
+      try {
+        sm.adopt("k", 1, vi.fn());
+      } catch (error) {
+        rejection = error;
+      }
+    });
+
+    expect(sm.dispose).toThrow(failure);
+    expect(rejection).toBeInstanceOf(ReferenceError);
+  });
+
+  it.each(["use", "adopt"])("rejects %s when cleanup closes the scope", (method) => {
+    const slot = scopeMap();
+    const next = vi.fn();
+    const replace = () => (method === "use" ? slot.use("k", next) : slot.adopt("k", 1, next));
+    slot.use("k", slot.dispose);
+    expect(replace).toThrow(ReferenceError);
+    expect(slot.size).toBe(0);
+    expect(next).not.toHaveBeenCalled();
+  });
 });

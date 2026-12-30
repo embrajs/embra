@@ -4,13 +4,19 @@ import type { UseComputedValueOptions } from "./types";
 import { useValue } from "./useValue";
 
 /**
- * Evaluates `compute` inside a dynamic {@link computed} node, subscribes to it,
- * and returns the latest value.
+ * Evaluates `compute` in a dynamic {@link computed} node and subscribes the component to updates
+ * (`sync: true` by default). Tracks any signals or collection keys read by `compute`; inline
+ * callbacks always see the current render's props. Use {@link useDerivedValue} for fixed sources.
  *
- * Prefer {@link useDerivedValue} when dependencies are fixed; use `useComputedValue`
- * for conditional or dynamic dependencies.
+ * @example
+ * ```ts
+ * import type { ReadonlyReactiveMap } from "embra";
+ * import { useComputedValue } from "embra/react";
  *
- * Defaults to synchronous updates (`sync: true`).
+ * function useStock(stock: ReadonlyReactiveMap<string, number>, sku: string) {
+ *   return useComputedValue(() => stock.get(sku) ?? 0);
+ * }
+ * ```
  *
  * @category React
  */

@@ -86,18 +86,15 @@ export function removeMapEntry<K>(s: MapScopeState<K>, key: K): ScopeEntry | und
       if (!entry.f) {
         const host = resolveDetachHost(entry.v);
         if (host) {
-          let keep = false;
           if (s.dup_) {
             for (const e of items.values()) {
               if (!e.f && isHost(e.v, host)) {
-                keep = true;
-                break;
+                // The remaining registration owns both the detach hook and debug edge.
+                return entry;
               }
             }
           }
-          if (!keep) {
-            unsubDetach(host as DetachHost, s);
-          }
+          unsubDetach(host as DetachHost, s);
         }
       }
       if (__DEV__) {

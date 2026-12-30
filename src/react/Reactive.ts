@@ -4,8 +4,8 @@ import type { ReactiveProps } from "./types";
 import { useValue } from "./useValue";
 
 /**
- * Renders a reactive region in isolation so that updates to the tracked sources
- * only re-render `<Reactive>` rather than its parent component.
+ * Subscribes a region of JSX to a {@link index.Readable | Readable} or the signals read by a
+ * render function. Signal updates re-render just this region (`sync: true` by default).
  *
  * @category React
  */

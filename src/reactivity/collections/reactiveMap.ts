@@ -12,6 +12,7 @@ import {
   createCollectionSource,
   disposeCollection,
   hasChannelListeners,
+  MISSING,
   notifyCollectionKey,
   queueAllChannel,
   queueChannel,
@@ -139,7 +140,7 @@ class ReactiveMapImpl<K, V> extends Map<K, V> implements ReactiveMap<K, V>, Reac
   public override get(key: K): V | undefined {
     const value = super.get(key);
     if (runtime.currentObserver_ !== null) {
-      trackKey(this, key, value !== undefined || super.has(key) ? value : runtime.NOOP_);
+      trackKey(this, key, value !== undefined || super.has(key) ? value : MISSING);
     }
     return value;
   }
@@ -147,7 +148,7 @@ class ReactiveMapImpl<K, V> extends Map<K, V> implements ReactiveMap<K, V>, Reac
   public override has(key: K): boolean {
     const exists = super.has(key);
     if (runtime.currentObserver_ !== null) {
-      trackKey(this, key, exists ? super.get(key) : runtime.NOOP_);
+      trackKey(this, key, exists ? super.get(key) : MISSING);
     }
     return exists;
   }
@@ -204,7 +205,7 @@ class ReactiveMapImpl<K, V> extends Map<K, V> implements ReactiveMap<K, V>, Reac
     if (super.delete(key)) {
       queueChannel(this.cleanup_, oldValue!);
       queueChannel(this.changed_, key);
-      notifyCollectionKey(this, key, runtime.NOOP_);
+      notifyCollectionKey(this, key, MISSING);
       return true;
     }
     return false;
@@ -218,7 +219,7 @@ class ReactiveMapImpl<K, V> extends Map<K, V> implements ReactiveMap<K, V>, Reac
       queueAllChannel(this.cleanup_, super.values());
       queueAllChannel(this.changed_, super.keys());
       super.clear();
-      notifyCollectionKey(this, runtime.NOOP_);
+      notifyCollectionKey(this, MISSING);
     }
   }
 
@@ -249,7 +250,7 @@ class ReactiveMapImpl<K, V> extends Map<K, V> implements ReactiveMap<K, V>, Reac
       if (keys !== null) {
         let index = 0;
         for (const key of super.keys()) {
-          if (keys[index] === key) {
+          if (index < keys.length && keys[index] === key) {
             index++;
           } else if (!keys.includes(key)) {
             this.delete(key);

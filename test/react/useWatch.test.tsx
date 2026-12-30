@@ -3,7 +3,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { writable } from "embra";
 import { useWatch } from "embra/react";
-import { StrictMode } from "react";
+import { StrictMode, useLayoutEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(cleanup);
@@ -11,37 +11,36 @@ afterEach(cleanup);
 describe("useWatch", () => {
   it("runs asynchronously by default and cleans up on unmount", async () => {
     const count$ = writable(0);
-    const seen: number[] = [];
+    const seen: string[] = [];
     const cleanupSpy = vi.fn();
 
     const { rerender, unmount } = renderHook(
       ({ label }) => {
-        void label;
         useWatch(() => {
-          seen.push(count$.value);
+          seen.push(`${label}:${count$.value}`);
           return cleanupSpy;
         });
       },
       { initialProps: { label: "a" } },
     );
 
-    expect(seen).toEqual([0]);
+    expect(seen).toEqual(["a:0"]);
 
     // Unrelated re-render does not restart watcher when deps are omitted
     rerender({ label: "b" });
-    expect(seen).toEqual([0]);
+    expect(seen).toEqual(["a:0"]);
     expect(cleanupSpy).not.toHaveBeenCalled();
 
     act(() => {
       count$.set(1);
       count$.set(2);
     });
-    expect(seen).toEqual([0]);
+    expect(seen).toEqual(["a:0"]);
 
     await act(async () => {
       await Promise.resolve();
     });
-    expect(seen).toEqual([0, 2]);
+    expect(seen).toEqual(["a:0", "b:2"]);
     expect(cleanupSpy).toHaveBeenCalledTimes(1);
 
     unmount();
@@ -51,7 +50,7 @@ describe("useWatch", () => {
     await act(async () => {
       await Promise.resolve();
     });
-    expect(seen).toEqual([0, 2]);
+    expect(seen).toEqual(["a:0", "b:2"]);
   });
 
   it("supports sync: true option and this.dispose() inside effect", () => {
@@ -80,49 +79,72 @@ describe("useWatch", () => {
     expect(seen).toEqual([1, 2]);
   });
 
-  it("restarts when deps change (including length changes) and uses latest effect closure", () => {
+  it("restarts only when a dependency changes and uses the latest callback", () => {
     const count$ = writable(1);
     const seen: string[] = [];
     const cleanupSpy = vi.fn();
 
     const { rerender } = renderHook(
-      ({ deps }: { deps?: number[] }) => {
+      ({ id, label }) => {
         useWatch(
           () => {
-            seen.push(`${deps ? deps.join(",") : "none"}:${count$.value}`);
+            seen.push(`${id}:${label}:${count$.value}`);
             return cleanupSpy;
           },
-          (deps ?? { sync: true }) as number[],
-          deps !== undefined ? { sync: true } : undefined,
+          [id, count$],
+          { sync: true },
         );
       },
-      { initialProps: { deps: [1] as number[] | undefined } },
+      { initialProps: { id: 1, label: "a" } },
     );
 
-    expect(seen).toEqual(["1:1"]);
-
-    // Same deps array values do not restart
-    rerender({ deps: [1] });
-    expect(seen).toEqual(["1:1"]);
+    rerender({ id: 1, label: "b" });
+    expect(seen).toEqual(["1:a:1"]);
     expect(cleanupSpy).not.toHaveBeenCalled();
 
-    // Changed deps value restarts
-    rerender({ deps: [2] });
+    act(() => count$.set(2));
+    expect(seen).toEqual(["1:a:1", "1:b:2"]);
     expect(cleanupSpy).toHaveBeenCalledTimes(1);
-    expect(seen).toEqual(["1:1", "2:1"]);
 
-    // Changed deps length restarts
-    rerender({ deps: [2, 3] });
+    rerender({ id: 2, label: "c" });
+    expect(seen).toEqual(["1:a:1", "1:b:2", "2:c:2"]);
     expect(cleanupSpy).toHaveBeenCalledTimes(2);
-    expect(seen).toEqual(["1:1", "2:1", "2,3:1"]);
+  });
 
-    // Switching deps -> undefined restarts cleanly
-    rerender({ deps: undefined });
-    expect(cleanupSpy).toHaveBeenCalledTimes(3);
-    expect(seen).toEqual(["1:1", "2:1", "2,3:1", "none:1"]);
+  it("restarts once per render for an inline object dependency", () => {
+    const report = vi.fn();
+    const { rerender } = renderHook(() => {
+      const filter = { query: "apple" };
+      useWatch(() => {
+        report(filter);
+      }, [filter]);
+    });
 
-    act(() => count$.set(5));
-    expect(seen).toEqual(["1:1", "2:1", "2,3:1", "none:1", "none:5"]);
+    rerender();
+    expect(report).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the old watch paired with its callback until the new watch starts", () => {
+    const count = writable(0);
+    const seen: string[] = [];
+    const hook = renderHook(
+      ({ id }) => {
+        useWatch(
+          () => {
+            seen.push(`${id}:${count.get()}`);
+          },
+          [id],
+          { sync: true },
+        );
+        useLayoutEffect(() => {
+          if (id === "b") count.set(1);
+        }, [id]);
+      },
+      { initialProps: { id: "a" } },
+    );
+
+    hook.rerender({ id: "b" });
+    expect(seen).toEqual(["a:0", "a:1", "b:1"]);
   });
 
   it("handles React.StrictMode double mount/cleanup", () => {

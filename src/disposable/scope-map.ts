@@ -36,15 +36,19 @@ class ScopeMapImpl<K> extends ScopeBase implements OwnedScope<ScopeMap<K>>, MapS
     }
     const existing = this.items_?.get(key);
     if (!existing || existing.f || existing.v !== value) {
-      flushMapKey(this, key);
+      if (existing) {
+        flushMapKey(this, key);
+        assertAlive(this);
+      }
       setMapEntry(this, key, { v: value });
     }
     return value;
   }
 
   adopt<T>(key: K, value: T, onDispose: (value: T) => void): T {
-    assertAlive(this);
+    assertAlive(this); // Abort listeners run before the scope drains its entries.
     flushMapKey(this, key);
+    assertAlive(this); // The previous entry's cleanup can dispose the scope.
     (this.items_ ??= new Map()).set(key, { v: value, f: onDispose });
     return value;
   }

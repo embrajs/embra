@@ -851,4 +851,19 @@ describe("debug", () => {
 
     count$.dispose();
   });
+
+  it("keeps debug ownership until the last scopeMap registration is removed", () => {
+    const host = scopeMap();
+    const tracker = trackLeaks({ exclude: [host] });
+    const child = host.use("a", scope());
+    host.use("b", child);
+    host.remove("a");
+    expect(inspect(host)?.children).toHaveLength(1);
+    expect(tracker.size).toBe(0);
+    host.remove("b");
+    expect(tracker.size).toBe(1);
+    child.dispose();
+    tracker.stop();
+    host.dispose();
+  });
 });

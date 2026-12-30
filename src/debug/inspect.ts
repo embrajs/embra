@@ -353,7 +353,7 @@ export function inspect(target: unknown): ScopeSnapshot | NodeSnapshot | null;
 export function inspect(...args: unknown[]): ScopeSnapshot | NodeSnapshot | null {
   if (__DEV__) {
     if (args.length === 0) {
-      return inspectReactive(runtime.currentObserver_);
+      return inspectReactive(runtime.currentObserver_ ?? runtime.__dev_spyObserver);
     }
     const target = args[0];
     const resolved = resolveReactiveTarget(target);
@@ -398,7 +398,8 @@ function buildTree(target: unknown, direction: "deps" | "subs", ancestors: Set<o
   return treeNode;
 }
 
-function formatValueSummary(value: unknown): string {
+/** @internal */
+export function formatValueSummary(value: unknown): string {
   if (typeof value === "string") {
     return JSON.stringify(value);
   }
@@ -409,13 +410,17 @@ function formatValueSummary(value: unknown): string {
     if (Array.isArray(value)) {
       return `Array(${value.length})`;
     }
+    if (isReactiveCollection(value) && value.flags_ & CollectionFlags.KindList) {
+      return `Array(${value.items_!.length})`;
+    }
     if (value instanceof Map) {
       return `Map(${value.size})`;
     }
     if (value instanceof Set) {
       return `Set(${value.size})`;
     }
-    return value.constructor?.name || "Object";
+    // Avoid serializing arbitrary objects, which invokes getters and toJSON on nested lazy signals.
+    return Object.getPrototypeOf(value)?.constructor?.name || "Object";
   }
   return String(value);
 }

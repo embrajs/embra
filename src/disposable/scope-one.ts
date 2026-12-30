@@ -45,7 +45,10 @@ class ScopeOneImpl<T> extends ScopeBase implements ScopeOne<T> {
       return value;
     }
     if (!existing || existing.f || existing.v !== value) {
-      this.flush();
+      if (existing) {
+        this.flush();
+        assertAlive(this);
+      }
       if (registerDetach(value, this)) {
         this.entry_ = { v: value };
         if (__DEV__) {
@@ -57,8 +60,8 @@ class ScopeOneImpl<T> extends ScopeBase implements ScopeOne<T> {
   }
 
   adopt<V extends T>(value: V, onDispose: (value: V) => void): V {
-    assertAlive(this);
     this.flush();
+    assertAlive(this);
     this.entry_ = { v: value, f: onDispose };
     return value;
   }

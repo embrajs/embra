@@ -318,15 +318,23 @@ function dispatchSpyEvent(raw: DevSpyEvent): void {
     event = raw;
   }
 
-  for (const entry of listeners) {
-    if (entry.match !== undefined && "node" in event && !entry.match(event.node)) {
-      continue;
+  const observer = runtime.currentObserver_;
+  const previous = runtime.__dev_spyObserver;
+  runtime.__dev_spyObserver = observer;
+  runtime.currentObserver_ = null;
+  try {
+    for (const entry of listeners) {
+      try {
+        if (entry.match === undefined || !("node" in event) || entry.match(event.node)) {
+          entry.fn(event);
+        }
+      } catch (error) {
+        console.error("[embra/debug] spy listener threw:", error);
+      }
     }
-    try {
-      entry.fn(event);
-    } catch (error) {
-      console.error("[embra/debug] spy listener threw:", error);
-    }
+  } finally {
+    runtime.currentObserver_ = observer;
+    runtime.__dev_spyObserver = previous;
   }
 }
 
@@ -533,7 +541,7 @@ function syncRuntimeSpy(): void {
 
 /**
  * Subscribes to reactivity lifecycle events in development builds and returns an idempotent,
- * scope-detachable cleanup function.
+ * scope-detachable cleanup function. Reads in filters and listeners are untracked.
  * Call without a listener to log events to the console (cascading groups by default).
  * In production builds, logs a one-time warning and returns a no-op cleanup.
  *

@@ -18,6 +18,7 @@ import { checkDevMutation, runtime } from "./runtime";
 
 import type {
   Cleanup,
+  EffectContext,
   Owned,
   Readable,
   ReadableOptions,
@@ -302,6 +303,8 @@ export interface UntilOptions extends WatchOptions {
  *
  * Pass a {@link Readable} directly to wait for a single source to become truthy,
  * or pass a predicate function to track arbitrary reactive reads via {@link watch}.
+ * If a {@link Readable} source is disposed before resolving, its subscription is released
+ * while the promise stays pending until `signal` aborts.
  *
  * @example
  * ```ts
@@ -360,23 +363,18 @@ export function until<T>(
     signal?.addEventListener("abort", onAbort, { once: true });
 
     try {
-      const isSource = isReadable(source);
-      stop = watch(function () {
+      function check(this: EffectContext, value?: T) {
         try {
-          const value = isSource ? source.get() : source();
-          if (!value) {
-            if (isSource && (unwrapDep(source) as Source).flags_ & NodeFlags.Disposed) {
-              this.dispose();
-            }
-            return;
-          }
+          if (isFn(source)) value = source();
+          if (!value) return;
           resolve(value as Exclude<T, false | 0 | 0n | "" | null | undefined>);
         } catch (error) {
           reject(error);
         }
         signal?.removeEventListener("abort", onAbort);
         this.dispose();
-      }, options);
+      }
+      stop = isFn(source) ? watch(check, options) : source.subscribe(check, { sync: options?.sync });
     } catch (error) {
       // Registration can fail while flushing writes from the initial check.
       signal?.removeEventListener("abort", onAbort);

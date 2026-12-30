@@ -104,4 +104,14 @@ describe("scopeOne", () => {
     expect(() => so.adopt("v", clean)).toThrow(ReferenceError);
     expect(clean).not.toHaveBeenCalled();
   });
+
+  it.each(["use", "adopt"])("rejects %s when cleanup closes the scope", (method) => {
+    const slot = scopeOne();
+    const next = vi.fn();
+    const replace = () => (method === "use" ? slot.use(next) : slot.adopt(1, next));
+    slot.use(slot.dispose);
+    expect(replace).toThrow(ReferenceError);
+    expect(slot.size).toBe(0);
+    expect(next).not.toHaveBeenCalled();
+  });
 });

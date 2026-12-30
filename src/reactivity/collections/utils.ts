@@ -48,10 +48,14 @@ export interface ReactiveCollection {
   __dev_disposed_at?: Error;
 }
 
+// Private sentinel for absent keys (distinct from any user value).
+export const MISSING = /* @__PURE__ */ Symbol();
+
 const SYNC_SUB = { sync: true, immediate: false } as const;
+const NO_EQUAL = { equal: false } as const;
 
 function createInternalValueNode<T>(value: T): ValueNode<T> {
-  const node = new ValueNode(value, { equal: false });
+  const node = new ValueNode(value, NO_EQUAL);
   if (__DEV__) {
     node.flags_ |= NodeFlags.Internal;
   }
@@ -225,7 +229,7 @@ function setKeyNode(node: ValueNode, value: any, dirty: Source[] | undefined): v
 
 export function notifyCollectionKey(collection: ReactiveCollection, key: any, value?: any): void {
   const keys = collection.keys_;
-  const target = key === runtime.NOOP_ ? keys : keys?.get(key);
+  const target = key === MISSING ? keys : keys?.get(key);
   if (target) {
     notifyTrackedKey(collection, target, value);
   } else {
@@ -239,7 +243,7 @@ function notifyTrackedKey(collection: ReactiveCollection, target: ValueNode | Ma
     const dirty: Source[] | undefined = __DEV__ && runtime.__dev_spy ? [] : undefined;
     if (target === collection.keys_) {
       for (const node of target.values()) {
-        setKeyNode(node, runtime.NOOP_, dirty);
+        setKeyNode(node, MISSING, dirty);
       }
     } else {
       setKeyNode(target as ValueNode, value, dirty);

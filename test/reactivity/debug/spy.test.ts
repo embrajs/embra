@@ -1,5 +1,5 @@
 import { batch, computed, flush, reactiveList, reactiveMap, scope, watch, writable } from "embra";
-import { type SpyEvent, type SpyLogger, spy } from "embra/debug";
+import { inspect, type SpyEvent, type SpyLogger, spy } from "embra/debug";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runtime } from "../../../src/reactivity/runtime";
 import { setDevMode } from "../../setup";
@@ -837,5 +837,34 @@ describe("spy", () => {
     c$.dispose();
     sum$.dispose();
     midComputed$.dispose();
+  });
+
+  it("isolates listener and filter reads while allowing inspection of the running watch", () => {
+    const x = writable(0);
+    const y = writable(0);
+    const z = writable(0);
+    const seen: number[] = [];
+    let kind: string | undefined;
+    const unspy = spy(
+      (e) => {
+        if (e.type === "effect-end") {
+          kind = inspect()?.kind;
+          y.get();
+        }
+      },
+      { filter: () => z.get() === 0 },
+    );
+    const stop = watch(() => {
+      seen.push(x.get());
+    });
+    unspy();
+    y.set(1);
+    z.set(1);
+    flush();
+    x.set(2);
+    flush();
+    stop();
+    expect(kind).toBe("watch");
+    expect(seen).toEqual([0, 2]);
   });
 });

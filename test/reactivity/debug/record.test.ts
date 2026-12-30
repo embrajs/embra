@@ -1,4 +1,4 @@
-import { batch, computed, flush, reactiveList, watch, writable } from "embra";
+import { batch, computed, flush, reactiveList, reactiveMap, watch, writable } from "embra";
 import { record } from "embra/debug";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runtime } from "../../../src/reactivity/runtime";
@@ -278,5 +278,31 @@ describe("record", () => {
     });
     expect(asyncRec.result).toBe("prod-async");
     expect(asyncRec.text).toBe("");
+  });
+
+  it("summarizes reactive collections without tracking or evaluating nested lazy signals", () => {
+    const list = reactiveList([1, 2]);
+    const map = reactiveMap([["a", 1]]);
+    const inner = writable(0);
+    const read = vi.fn(() => 42);
+    const lazy = computed(read);
+    const make = vi.fn(() => ({ inner, lazy }));
+    const outer = computed(make);
+    const report = record(() => {
+      list.push(3);
+      map.set("b", 2);
+      outer.get();
+      inner.set(1);
+      outer.get();
+    });
+    list.dispose();
+    map.dispose();
+    outer.dispose();
+    expect(report.error).toBeUndefined();
+    expect(report.text).toContain("Array(3) -> Array(3)");
+    expect(report.text).not.toContain("ReactiveListImpl");
+    expect(report.text).toContain("Map(2) -> Map(2)");
+    expect(make).toHaveBeenCalledOnce();
+    expect(read).not.toHaveBeenCalled();
   });
 });

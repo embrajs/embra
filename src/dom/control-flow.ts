@@ -26,6 +26,7 @@ interface KeyedEntry<T> {
 }
 
 const EMPTY = {};
+const NO_EQUAL = { equal: false } as const;
 const isPresent = (val: any) => val != null && val !== false;
 
 const dev_whenOpt: ScopeOptions = { name: "when" };
@@ -49,7 +50,7 @@ function dev_assertEachRoot(result: BranchResult): void {
   }
 }
 
-function mountBranchNodes(result: BranchResult, sub: OwnedViewScope): BranchNodes {
+function mountBranchNodes(result: BranchResult, sub: OwnedViewScope, row?: boolean): BranchNodes {
   if (!result) {
     return null;
   }
@@ -58,10 +59,8 @@ function mountBranchNodes(result: BranchResult, sub: OwnedViewScope): BranchNode
   if (__DEV__) {
     dev_assertFragmentOwner(target, sub);
   }
-  if (target.nodeType === 11 /* DOCUMENT_FRAGMENT_NODE */) {
-    if (isV || target === sub.frag_) {
-      return target as unknown as ChildNode;
-    }
+  // Rows need their children as move cursors after a fragment empties.
+  if (target.nodeType === 11 /* DOCUMENT_FRAGMENT_NODE */ && (row || (!isV && target !== sub.frag_))) {
     if (__DEV__ && dev_hasDynamicAnchor(target)) {
       throw new Error(
         "Branch renderer cannot return a DocumentFragment containing a control-flow anchor mixed with other nodes. Wrap them in a static root Element.",
@@ -121,7 +120,7 @@ function mountSwitch(
         if (handler) {
           const sub = __DEV__ ? viewScope(dev_branchOpt) : viewScope();
           try {
-            const nextInner = getKey && key !== false ? sub.use(writable(val)) : null;
+            const nextInner = getKey && key !== false ? sub.use(writable(val, NO_EQUAL)) : null;
             const arg = getKey ? nextInner : val;
             const res = __DEV__ ? dev_runInBranchScope(sub, () => handler(sub, arg)) : handler(sub, arg);
             const nodes = mountBranchNodes(res, sub);
@@ -312,7 +311,7 @@ export function each<T, K extends string | number>(
                 if (__DEV__) {
                   dev_assertEachRoot(res);
                 }
-                const nodes_ = mountBranchNodes(res, sub);
+                const nodes_ = mountBranchNodes(res, sub, true);
                 if (__DEV__) {
                   dev_sealSetupScope(sub);
                 }

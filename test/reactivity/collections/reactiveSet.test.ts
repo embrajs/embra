@@ -1,4 +1,4 @@
-import { batch, computed, derived, reactiveSet, watch } from "embra";
+import { batch, computed, DETACHED_DISPOSER, derived, reactiveSet, watch } from "embra";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setDevMode } from "../../setup";
 
@@ -280,5 +280,26 @@ describe("ReactiveSet", () => {
       expect((set as unknown as { keys_: Map<string, unknown> | null }).keys_).toBeNull();
       stop2();
     });
+  });
+
+  it("removes undefined when the replacement is empty", () => {
+    const items = reactiveSet([undefined]);
+    const clean = vi.fn();
+    items.onDisposeValue(clean);
+    items.replace([]);
+    expect(items.size).toBe(0);
+    expect(clean).toHaveBeenCalledWith(undefined);
+    items.dispose();
+  });
+
+  it("tracks DETACHED_DISPOSER as an ordinary Set member", () => {
+    const set = reactiveSet();
+    const found = computed(() => set.has(DETACHED_DISPOSER));
+    expect(found.get()).toBe(false);
+    set.add(DETACHED_DISPOSER);
+    expect(found.get()).toBe(true);
+    set.clear();
+    expect(found.get()).toBe(false);
+    set.dispose();
   });
 });

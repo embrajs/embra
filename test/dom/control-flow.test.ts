@@ -244,6 +244,27 @@ describe("when", () => {
 
     expect(report.leaks).toEqual([]);
   });
+
+  it("forwards same-reference publications through the existing when branch", () => {
+    const list = reactiveList([1]);
+    const host = el("div");
+    const unmount = mount(
+      host,
+      when(list.$, (s, items) =>
+        s.h(
+          "span",
+          derived(items, (x) => x.length),
+        ),
+      ),
+    );
+    const first = host.firstChild;
+    list.push(2);
+    flush();
+    expect(host.firstChild).toBe(first);
+    expect(host.textContent).toBe("2");
+    unmount();
+    list.dispose();
+  });
 });
 
 describe("match", () => {
@@ -376,6 +397,29 @@ describe("match", () => {
     });
 
     expect(report.leaks).toEqual([]);
+  });
+
+  it("forwards same-reference updates to a match branch with a stable discriminant", () => {
+    const item = { kind: "row" as const, title: "a" };
+    const state = writable(item, { equal: false });
+    const host = el("div");
+    const unmount = mount(
+      host,
+      match(state, "kind", {
+        row: (s, value) =>
+          s.h(
+            "span",
+            derived(value, (x) => x.title),
+          ),
+      }),
+    );
+    const first = host.firstChild;
+    item.title = "b";
+    state.set(item);
+    flush();
+    expect(host.firstChild).toBe(first);
+    expect(host.textContent).toBe("b");
+    unmount();
   });
 });
 
@@ -996,6 +1040,40 @@ describe("each", () => {
     );
     expect(prodApp.el.textContent).toBe("fbA1r");
     prodApp.dispose();
+  });
+
+  it.each([false, true])("moves all nodes of a static fragment row and disposes its view, adopted=%s", (adopt) => {
+    const rows = writable([1, 2]);
+    const host = el("div");
+    const cleanup = vi.fn();
+    const unmount = mount(
+      host,
+      each(
+        rows,
+        (x) => x,
+        (s, item) => {
+          const row = view((child) => {
+            child.use(cleanup);
+            const frag = document.createDocumentFragment();
+            frag.append(String(item.get()), "!");
+            return frag;
+          });
+          return adopt ? s.h(row) : row;
+        },
+      ),
+    );
+    const first = host.firstChild;
+    expect(host.textContent).toBe("1!2!");
+    rows.set([2, 1]);
+    flush();
+    expect(host.textContent).toBe("2!1!");
+    expect(host.childNodes[2]).toBe(first);
+    rows.set([1]);
+    flush();
+    expect(cleanup).toHaveBeenCalledOnce();
+    unmount();
+    expect(cleanup).toHaveBeenCalledTimes(2);
+    expect(host.childNodes).toHaveLength(0);
   });
 });
 

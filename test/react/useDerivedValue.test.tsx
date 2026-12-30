@@ -44,36 +44,24 @@ describe("useDerivedValue", () => {
     expect(compute).toHaveBeenCalledTimes(2);
   });
 
-  it("handles changing source references, array length, and single <-> array switches cleanly", () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+  it("switches subscriptions when a source changes in a single render", () => {
     const a$ = writable(1);
     const b$ = writable(2);
     const c$ = writable(3);
-
-    const { result, rerender } = renderHook(
-      ({ sources }: { sources: Readable<number> | readonly Readable<number>[] }) =>
-        useDerivedValue(sources as any, (...vals: number[]) =>
-          Array.isArray(sources) ? vals.reduce((acc, v) => acc + v, 0) : vals[0] * 10,
-        ),
-      { initialProps: { sources: [a$, b$] as Readable<number> | readonly Readable<number>[] } },
-    );
-
+    const sum = (a: number, b: number) => a + b;
+    const render = vi.fn((other$: Readable<number>) => useDerivedValue([a$, other$], sum));
+    const { result, rerender } = renderHook(render, { initialProps: b$ });
     expect(result.current).toBe(3);
 
-    rerender({ sources: [a$, b$, c$] });
-    expect(result.current).toBe(6);
+    rerender(c$);
+    expect(result.current).toBe(4);
+    expect(render).toHaveBeenCalledTimes(2);
+
+    act(() => b$.set(10));
+    expect(render).toHaveBeenCalledTimes(2);
 
     act(() => c$.set(10));
-    expect(result.current).toBe(13);
-
-    rerender({ sources: a$ });
-    expect(result.current).toBe(10);
-
-    act(() => a$.set(4));
-    expect(result.current).toBe(40);
-
-    expect(errorSpy).not.toHaveBeenCalled();
-    errorSpy.mockRestore();
+    expect(result.current).toBe(11);
   });
 
   it("uses fresh props closure and supports equal, sync: false, and StrictMode", async () => {

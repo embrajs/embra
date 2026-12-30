@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, render, renderHook } from "@testing-library/react";
-import { isWritable, type Readable, writable } from "embra";
+import { isWritable, type Readable, reactiveMap, writable } from "embra";
 import { useComputed, useDerived, useValue, useWritable } from "embra/react";
 import { memo, StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -62,6 +62,7 @@ describe("local node hooks (useWritable, useComputed, useDerived)", () => {
 
     rerender({ factor: 10 });
     expect(result.current).toBe(node);
+    expect(subHook.result.current).toBe(6);
     // Downstream re-evaluation uses latest committed factor
     act(() => a$.set(4));
     expect(subHook.result.current).toBe(40);
@@ -84,6 +85,7 @@ describe("local node hooks (useWritable, useComputed, useDerived)", () => {
 
     singleHook.rerender({ offset: 20 });
     expect(singleHook.result.current).toBe(firstSingle);
+    expect(firstSingle.get()).toBe(11);
     act(() => a$.set(5));
     expect(firstSingle.get()).toBe(25);
 
@@ -122,5 +124,103 @@ describe("local node hooks (useWritable, useComputed, useDerived)", () => {
 
     optionalHook.rerender({ maybe: null });
     expect(optionalHook.result.current.get()).toBe(5);
+  });
+
+  it("useComputed recreates its node when deps change and preserves it for shallowly equal deps", () => {
+    const a$ = writable(1);
+    const b$ = writable(10);
+    const stock = reactiveMap([
+      ["apple", 3],
+      ["banana", 7],
+    ]);
+
+    const { result, rerender } = renderHook(
+      ({ source$, sku, opts }: { source$: Readable<number>; sku: string; opts?: { name?: string } }) =>
+        useComputed(() => source$.get() + (stock.get(sku) ?? 0), [source$, sku], opts),
+      {
+        initialProps: { source$: a$, sku: "apple", opts: { name: "item" } },
+        wrapper: StrictMode,
+      },
+    );
+
+    const first = result.current;
+    expect(first.get()).toBe(4);
+
+    // Same shallow deps preserve node reference
+    rerender({ source$: a$, sku: "apple", opts: { name: "item" } });
+    expect(result.current).toBe(first);
+
+    // Changing deps recreates the node immediately with the new callback and new tracked keys
+    rerender({ source$: b$, sku: "banana", opts: { name: "item" } });
+    const second = result.current;
+    expect(second).not.toBe(first);
+    expect(second.get()).toBe(17);
+
+    // Tracks new source & collection key, ignores old ones
+    act(() => {
+      a$.set(99);
+      stock.set("apple", 99);
+    });
+    expect(second.get()).toBe(17);
+
+    act(() => {
+      stock.set("banana", 20);
+    });
+    expect(second.get()).toBe(30);
+
+    stock.dispose();
+  });
+
+  it("accepts an inline function dependency without scheduling another render", () => {
+    const products$ = writable(["apple", "lime"]);
+    const render = vi.fn((query: string) => {
+      const matches = (item: string) => item.includes(query);
+      return useValue(useComputed(() => products$.get().filter(matches), [matches]));
+    });
+    const { result, rerender } = renderHook(render, { initialProps: "app" });
+    expect(result.current).toEqual(["apple"]);
+
+    rerender("lime");
+    expect(result.current).toEqual(["lime"]);
+    expect(render).toHaveBeenCalledTimes(2);
+  });
+
+  it("uses the new compute on the first render with changed node options", () => {
+    const amount = writable(10);
+    const hook = renderHook(({ name, rate }) => useValue(useComputed(() => amount.get() * rate, { name })), {
+      initialProps: { name: "price", rate: 2 },
+      wrapper: StrictMode,
+    });
+    expect(hook.result.current).toBe(20);
+    hook.rerender({ name: "total", rate: 3 });
+    expect(hook.result.current).toBe(30);
+  });
+
+  it("uses the new transform on the first render with a new source", () => {
+    const a = writable(1);
+    const b = writable(10);
+    function Price({ amount, rate }: { amount: Readable<number>; rate: number }) {
+      const price = useDerived(amount, (v) => v * rate);
+      return <span>{useValue(price)}</span>;
+    }
+    const app = render(<Price amount={a} rate={2} />, { wrapper: StrictMode });
+    app.rerender(<Price amount={b} rate={3} />);
+    expect(app.container.textContent).toBe("30");
+    act(() => b.set(12));
+    expect(app.container.textContent).toBe("36");
+  });
+
+  it("does not feed inline object results back into owner renders", () => {
+    const x = writable(1);
+    const renderSpy = vi.fn();
+    const hook = renderHook(() => {
+      renderSpy();
+      const a = useValue(useComputed(() => ({ x: x.get() })));
+      const b = useValue(useDerived(x, (v) => ({ x: v })));
+      return [a.x, b.x];
+    });
+    act(() => x.set(2));
+    expect(hook.result.current).toEqual([2, 2]);
+    expect(renderSpy).toHaveBeenCalledTimes(2);
   });
 });

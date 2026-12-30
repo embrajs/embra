@@ -1,4 +1,4 @@
-import { batch, computed, derived, flush, reactiveMap, watch, writable } from "embra";
+import { batch, computed, DETACHED_DISPOSER, derived, event, flush, reactiveMap, watch, writable } from "embra";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setDevMode } from "../../setup";
 
@@ -1092,5 +1092,42 @@ describe("ReactiveMap", () => {
 
       stop();
     });
+  });
+
+  it("removes undefined when the replacement is empty", () => {
+    const items = reactiveMap([[undefined, 1]]);
+    const clean = vi.fn();
+    items.onDisposeValue(clean);
+    items.replace([]);
+    expect(items.size).toBe(0);
+    expect(clean).toHaveBeenCalledWith(1);
+    items.dispose();
+  });
+
+  it("tracks DETACHED_DISPOSER as an ordinary Map key", () => {
+    const map = reactiveMap();
+    const found = computed(() => map.has(DETACHED_DISPOSER));
+    expect(found.get()).toBe(false);
+    map.set(DETACHED_DISPOSER, DETACHED_DISPOSER);
+    expect(found.get()).toBe(true);
+    map.clear();
+    expect(found.get()).toBe(false);
+    map.dispose();
+  });
+
+  it("distinguishes a no-op subscription from a missing registration", () => {
+    const channel = event<void>();
+    channel.dispose();
+    const map = reactiveMap<string, () => void>();
+    const found = computed(() => map.has("x"));
+    expect(found.get()).toBe(false);
+    map.set(
+      "x",
+      channel.on(() => {}),
+    );
+    expect(found.get()).toBe(true);
+    map.delete("x");
+    expect(found.get()).toBe(false);
+    map.dispose();
   });
 });

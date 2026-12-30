@@ -1,4 +1,15 @@
-import { batch, computed, derived, type Readable, reactiveList, until, watch, withSetter, writable } from "embra";
+import {
+  batch,
+  computed,
+  derived,
+  type Readable,
+  reactiveList,
+  type SubscribeOptions,
+  until,
+  watch,
+  withSetter,
+  writable,
+} from "embra";
 import { trackLeaks } from "embra/debug";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { setDevMode } from "../setup";
@@ -310,5 +321,27 @@ describe("until", () => {
 
       stopSibling();
     });
+  });
+
+  it("releases a direct until subscription on disposal and keeps the wait abortable", async () => {
+    const source = writable(false);
+    const controller = new AbortController();
+    const tracker = trackLeaks();
+    const pending = until(source, { signal: controller.signal });
+    expect(tracker.size).toBe(1);
+    source.dispose();
+    const active = tracker.size;
+    controller.abort("closed");
+    await expect(pending).rejects.toBe("closed");
+    tracker.stop();
+    expect(active).toBe(0);
+  });
+
+  it("checks the initial value even when reusing subscription options", async () => {
+    const options: SubscribeOptions = { sync: true, immediate: false };
+    const ready = writable(true);
+    const pending = until(ready, options);
+    ready.dispose();
+    await expect(Promise.race([pending, Promise.resolve(false)])).resolves.toBe(true);
   });
 });

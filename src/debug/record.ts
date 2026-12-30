@@ -1,5 +1,5 @@
 import { isFn, isObject } from "../base/utils";
-import { formatNodeLabel } from "./inspect";
+import { formatNodeLabel, formatValueSummary } from "./inspect";
 import { type SpyCause, type SpyEvent, type SpyFilter, spy, warnDevOnly } from "./spy";
 
 /**
@@ -40,40 +40,15 @@ export interface RecordResult<T> {
   readonly error?: unknown;
   readonly events: readonly SpyEvent[];
   readonly stats: RecordStats;
+  /** Plain-text timeline summarizing values (see {@link events} for raw values). */
   readonly text: string;
-}
-
-function formatRecordValue(value: unknown): string {
-  if (typeof value === "string") {
-    return JSON.stringify(value);
-  }
-  if (isFn(value)) {
-    return `[Function${value.name ? `: ${value.name}` : ""}]`;
-  }
-  if (isObject(value)) {
-    if (Array.isArray(value)) {
-      return `Array(${value.length})`;
-    }
-    if (value instanceof Map) {
-      return `Map(${value.size})`;
-    }
-    if (value instanceof Set) {
-      return `Set(${value.size})`;
-    }
-    try {
-      return JSON.stringify(value);
-    } catch {
-      return value.constructor?.name || "Object";
-    }
-  }
-  return String(value);
 }
 
 function formatCauseSuffix(cause: SpyCause | undefined): string {
   if (cause === undefined) {
     return "";
   }
-  return ` <- triggered by ${formatNodeLabel(cause.source)}: ${formatRecordValue(cause.prevValue)} -> ${formatRecordValue(cause.nextValue)}`;
+  return ` <- triggered by ${formatNodeLabel(cause.source)}: ${formatValueSummary(cause.prevValue)} -> ${formatValueSummary(cause.nextValue)}`;
 }
 
 function formatError(error: unknown): string {
@@ -100,7 +75,7 @@ function formatEventLine(event: SpyEvent, includeTiming: boolean, state: { depth
       state.depth = Math.max(0, state.depth - 1);
       return event.error !== undefined ? `${pad()}} [error: ${formatError(event.error)}]` : `${pad()}}`;
     case "set":
-      return `${pad()}set ${formatNodeLabel(event.node)}: ${formatRecordValue(event.prevValue)} -> ${formatRecordValue(event.nextValue)}${event.changed ? "" : " (unchanged)"}`;
+      return `${pad()}set ${formatNodeLabel(event.node)}: ${formatValueSummary(event.prevValue)} -> ${formatValueSummary(event.nextValue)}${event.changed ? "" : " (unchanged)"}`;
     case "compute-start":
       state.depth++;
       return null;
@@ -112,9 +87,9 @@ function formatEventLine(event: SpyEvent, includeTiming: boolean, state: { depth
         return `${pad()}compute ${formatNodeLabel(event.node)} threw: ${formatError(event.error)}${time}${cause}`;
       }
       if (event.changed) {
-        return `${pad()}compute ${formatNodeLabel(event.node)}: ${formatRecordValue(event.prevValue)} -> ${formatRecordValue(event.nextValue)}${time}${cause}`;
+        return `${pad()}compute ${formatNodeLabel(event.node)}: ${formatValueSummary(event.prevValue)} -> ${formatValueSummary(event.nextValue)}${time}${cause}`;
       }
-      return `${pad()}compute ${formatNodeLabel(event.node)}: ${formatRecordValue(event.nextValue)} (unchanged)${time}${cause}`;
+      return `${pad()}compute ${formatNodeLabel(event.node)}: ${formatValueSummary(event.nextValue)} (unchanged)${time}${cause}`;
     }
     case "effect-start":
       state.depth++;
@@ -129,7 +104,7 @@ function formatEventLine(event: SpyEvent, includeTiming: boolean, state: { depth
       return `${pad()}effect ${formatNodeLabel(event.node)}${time}${cause}`;
     }
     case "subscribe":
-      return `${pad()}subscribe(${event.sync ? "sync" : "async"}) ${formatNodeLabel(event.node)} -> ${formatRecordValue(event.value)} (${event.count} listeners)${formatCauseSuffix(event.cause)}`;
+      return `${pad()}subscribe(${event.sync ? "sync" : "async"}) ${formatNodeLabel(event.node)} -> ${formatValueSummary(event.value)} (${event.count} listeners)${formatCauseSuffix(event.cause)}`;
     case "dispose":
       return `${pad()}dispose ${formatNodeLabel(event.node)}`;
   }
