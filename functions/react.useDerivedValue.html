@@ -114,14 +114,10 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Derives a value from a single
-                    <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a> using a pure
-                    transform function, subscribes to the result, and returns it.
-                  </p>
-                  <p>
-                    Prefer <code>useDerivedValue</code> over
-                    <a href="react.useComputedValue.html" class="tsd-kind-function">useComputedValue</a> whenever
-                    dependencies are fixed. Defaults to synchronous updates (<code>sync: true</code>).
+                    Derives a value from <code>source</code> and subscribes the component to updates (<code
+                      >sync: true</code
+                    >
+                    by default). Inline callbacks always see the current render's props.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -176,13 +172,27 @@
                 <h4 class="tsd-returns-title">
                   Returns <a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedvaluer">R</a>
                 </h4>
+                <div class="tsd-comment tsd-typography">
+                  <div class="tsd-tag-example">
+                    <h4 class="tsd-anchor-link" id="example">
+                      Example<a href="#example" aria-label="Permalink" class="tsd-anchor-icon"
+                        ><svg viewBox="0 0 24 24" aria-hidden="true">
+                          <use href="../assets/icons.svg#icon-anchor"></use>
+                        </svg></a
+                      >
+                    </h4>
+                    <pre
+                    ><code class="tsx"><span class="hl-3">import</span><span class="hl-1"> </span><span class="hl-3">type</span><span class="hl-1"> { </span><span class="hl-4">Readable</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra&quot;</span><span class="hl-1">;</span><br/><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">useDerivedValue</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra/react&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">function</span><span class="hl-1"> </span><span class="hl-0">Total</span><span class="hl-1">({ </span><span class="hl-4">quantity$</span><span class="hl-1">, </span><span class="hl-4">price</span><span class="hl-1"> }: { </span><span class="hl-4">quantity$</span><span class="hl-1">: </span><span class="hl-8">Readable</span><span class="hl-1">&lt;</span><span class="hl-8">number</span><span class="hl-1">&gt;; </span><span class="hl-4">price</span><span class="hl-1">: </span><span class="hl-8">number</span><span class="hl-1"> }) {</span><br/><span class="hl-1">  </span><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-7">total</span><span class="hl-1"> = </span><span class="hl-0">useDerivedValue</span><span class="hl-1">(</span><span class="hl-4">quantity$</span><span class="hl-1">, (</span><span class="hl-4">quantity</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">quantity</span><span class="hl-1"> * </span><span class="hl-4">price</span><span class="hl-1">);</span><br/><span class="hl-1">  </span><span class="hl-3">return</span><span class="hl-1"> </span><span class="hl-11">&lt;</span><span class="hl-12">output</span><span class="hl-11">&gt;</span><span class="hl-5">{</span><span class="hl-4">total</span><span class="hl-5">}</span><span class="hl-11">&lt;/</span><span class="hl-12">output</span><span class="hl-11">&gt;</span><span class="hl-1">;</span><br/><span class="hl-1">}</span>
+</code><button type="button">Copy</button></pre>
+                  </div>
+                </div>
                 <aside class="tsd-sources">
                   <ul>
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/react/useDerivedValue.ts#L16"
-                        >src/react/useDerivedValue.ts:16</a
+                        href="https://github.com/embrajs/embra/blob/1bd4aaef61f81beab0573459bc7eadcc2a47d5e6/src/react/useDerivedValue.ts#L23"
+                        >src/react/useDerivedValue.ts:23</a
                       >
                     </li>
                   </ul>
@@ -242,13 +252,9 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Derives a value from a single
-                    <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a>,
-                    <code>null</code>, or <code>undefined</code> using a pure transform function, subscribes to the
-                    result, and returns it. <code>null</code> and <code>undefined</code> sources pass through without
-                    subscribing.
+                    Derives a value from an optional source (<code>sync: true</code> by default). Passes
+                    <code>null</code> or <code>undefined</code> through to <code>compute</code> without subscribing.
                   </p>
-                  <p>Defaults to synchronous updates (<code>sync: true</code>).</p>
                 </div>
                 <section class="tsd-panel">
                   <h4>Type Parameters</h4>
@@ -314,8 +320,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/react/useDerivedValue.ts#L29"
-                        >src/react/useDerivedValue.ts:29</a
+                        href="https://github.com/embrajs/embra/blob/1bd4aaef61f81beab0573459bc7eadcc2a47d5e6/src/react/useDerivedValue.ts#L34"
+                        >src/react/useDerivedValue.ts:34</a
                       >
                     </li>
                   </ul>
@@ -379,13 +385,13 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Derives a value from an array of
-                    <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a>s (or
-                    <code>null</code> / <code>undefined</code> entries) using a pure transform function, subscribes to
-                    the result, and returns it. <code>null</code> and <code>undefined</code> entries pass through
-                    without subscribing.
+                    Derives a value from a fixed-length list of signals and subscribes the component to updates (<code
+                      >sync: true</code
+                    >
+                    by default). React compares <code>sources</code> by position, as with
+                    <code>useEffect</code> dependencies. Passes <code>null</code> and <code>undefined</code> entries
+                    through to <code>compute</code> without subscribing.
                   </p>
-                  <p>Defaults to synchronous updates (<code>sync: true</code>).</p>
                 </div>
                 <section class="tsd-panel">
                   <h4>Type Parameters</h4>
@@ -456,8 +462,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/react/useDerivedValue.ts#L42"
-                        >src/react/useDerivedValue.ts:42</a
+                        href="https://github.com/embrajs/embra/blob/1bd4aaef61f81beab0573459bc7eadcc2a47d5e6/src/react/useDerivedValue.ts#L46"
+                        >src/react/useDerivedValue.ts:46</a
                       >
                     </li>
                   </ul>

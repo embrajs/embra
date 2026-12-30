@@ -37,28 +37,28 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>15/15</span>
+                <span class='fraction'>7/7</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>8/8</span>
+                <span class='fraction'>4/4</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>5/5</span>
+                <span class='fraction'>3/3</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>14/14</span>
+                <span class='fraction'>7/7</span>
             </div>
         
             
@@ -128,7 +128,11 @@
 <a name='L50'></a><a href='#L50'>50</a>
 <a name='L51'></a><a href='#L51'>51</a>
 <a name='L52'></a><a href='#L52'>52</a>
-<a name='L53'></a><a href='#L53'>53</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -151,49 +155,71 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">14x</span>
-<span class="cline-any cline-yes">14x</span>
-<span class="cline-any cline-yes">14x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">14x</span>
-<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">13x</span>
+<span class="cline-any cline-yes">13x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">13x</span>
+<span class="cline-any cline-yes">13x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">13x</span>
 <span class="cline-any cline-yes">10x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">14x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">14x</span>
-<span class="cline-any cline-yes">14x</span>
-<span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">14x</span>
-<span class="cline-any cline-yes">8x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-yes">15x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { arrayShallowEqual, type EffectContext, type WatchEffect, type WatchOptions, watch } from "embra";
-import { type DependencyList, useEffect, useRef, useState } from "react";
-import { useIsomorphicLayoutEffect } from "./utils";
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { type EffectContext, type WatchEffect, type WatchOptions, watch } from "embra";
+import { type DependencyList, useEffect } from "react";
+import { useCallbackRef } from "./utils";
 &nbsp;
 /**
- * Runs a reactive {@link watch} effect inside `useEffect` and automatically disposes it on unmount.
- * When `deps` is omitted, the watcher starts once on mount and stays active across re-renders.
+ * Runs a {@link watch} in `useEffect` and disposes it on unmount (`sync: false` by default).
+ * Signal reads drive reruns using the latest committed callback. Only a change to `sync` restarts the watch.
  *
  * @category React
  */
 export function useWatch(effect: WatchEffect, options?: WatchOptions): void;
 /**
- * Runs a reactive {@link watch} effect inside `useEffect`, restarting it whenever `deps` changes,
- * and automatically disposes it on unmount.
+ * Runs a {@link watch} in `useEffect` and disposes it on unmount (`sync: false` by default).
+ * Signal value changes rerun the watch with the latest committed callback.
+ *
+ * List React dependencies in a fixed-length `deps` array as you would with `useEffect`, including
+ * signals and collections passed as props. Embra automatically tracks their value changes.
+ * Omit stable locals such as {@link useWritable} and module stores.
+ *
+ * A change to any dependency or `sync` restarts the watch.
+ *
+ * @example
+ * ```ts
+ * import type { Readable } from "embra";
+ * import { useWatch } from "embra/react";
+ *
+ * function usePageTitle(title: string, unread$: Readable&lt;number&gt;) {
+ *   useWatch(() =&gt; {
+ *     document.title = `${title} (${unread$.get()})`;
+ *   }, [title, unread$]);
+ * }
+ * ```
  *
  * @category React
  */
@@ -204,24 +230,10 @@ export function useWatch(
   options?: WatchOptions,
 ): void {
   const hasDeps = Array.isArray(depsOrOptions);
-  const deps = hasDeps ? depsOrOptions : undefined;
   const sync = (hasDeps ? options : (depsOrOptions as WatchOptions | undefined))?.sync;
 &nbsp;
-  const effectRef = useRef(effect);
-  useIsomorphicLayoutEffect(() =&gt; {
-    effectRef.current = effect;
-  });
-&nbsp;
-  const [depsState, setDepsState] = useState&lt;{ deps: DependencyList | undefined; version: number }&gt;(() =&gt; ({
-    deps,
-    version: 0,
-  }));
-&nbsp;
-  let depsVersion = depsState.version;
-  if (deps !== undefined ? !arrayShallowEqual(depsState.deps, deps) : depsState.deps !== undefined) {
-    depsVersion = depsState.version + 1;
-    setDepsState({ deps, version: depsVersion });
-  }
+  const inputs = hasDeps ? [sync, ...depsOrOptions] : [sync];
+  const effectRef = useCallbackRef(effect, inputs);
 &nbsp;
   useEffect(() =&gt; {
     return watch(
@@ -230,7 +242,7 @@ export function useWatch(
       },
       { sync },
     );
-  }, [depsVersion, sync]);
+  }, inputs);
 }
 &nbsp;</pre></td></tr></table></pre>
 
@@ -239,7 +251,7 @@ export function useWatch(
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-30T10:53:31.580Z
+                at 2026-12-30T14:49:04.828Z
             </div>
         <script src="../../prettify.js"></script>
         <script src="../../sorter.js"></script>

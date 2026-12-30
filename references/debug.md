@@ -71,6 +71,6 @@ host.dispose();
 
 ## 3. Live Spying & Recording (`spy` / `record`)
 
-- **`spy(listenerOrConsoleOptions?, options?)`**: live reactivity lifecycle events (`batch-start`/`end`, `flush-start`/`end`, `set`, `compute-start`/`end`, `effect-start`/`end`, `subscribe`, `dispose`) with multi-source `causes` and latest `cause`; returns a scope-detachable cleanup in development builds (no-op with one-time warning in production).
+- **`spy(listenerOrConsoleOptions?, options?)`**: live reactivity lifecycle events (`batch-start`/`end`, `flush-start`/`end`, `set`, `compute-start`/`end`, `effect-start`/`end`, `subscribe`, `dispose`) with multi-source `causes` and latest `cause`; returns a scope-detachable cleanup in development builds (no-op with one-time warning in production). Reads in filters and listeners are untracked.
   - `options.filter` accepts a node name substring, `RegExp`, target reference (signal, collection, `collection.$`, `withSetter` lens, or `watch()` / `subscribe()` cleanup handle), or predicate function.
-- **`record(fn, options?)`**: captures all reactivity events during sync or async `fn` and returns `{ result, error?, events, stats, text }` (deterministic plain-text timeline; `timing: false` by default).
+- **`record(fn, options?)`**: captures all reactivity events during sync or async `fn` and returns `{ result, error?, events, stats, text }` (deterministic plain-text timeline summarizing values; see `events` for raw values; `timing: false` by default).

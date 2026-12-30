@@ -37,28 +37,28 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>9/9</span>
+                <span class='fraction'>7/7</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/0</span>
+                <span class='fraction'>2/2</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>4/4</span>
+                <span class='fraction'>3/3</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>8/8</span>
+                <span class='fraction'>6/6</span>
             </div>
         
             
@@ -135,7 +135,25 @@
 <a name='L57'></a><a href='#L57'>57</a>
 <a name='L58'></a><a href='#L58'>58</a>
 <a name='L59'></a><a href='#L59'>59</a>
-<a name='L60'></a><a href='#L60'>60</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -180,28 +198,58 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">22x</span>
-<span class="cline-any cline-yes">22x</span>
-<span class="cline-any cline-yes">22x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">22x</span>
-<span class="cline-any cline-yes">22x</span>
-<span class="cline-any cline-yes">12x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">22x</span>
-<span class="cline-any cline-yes">13x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-yes">18x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { derived, type Readable, type ReadableOptions, type ReadableValue, type ReadableValues } from "embra";
-import { useMemo, useRef } from "react";
-import { useIsomorphicLayoutEffect, useStableSources } from "./utils";
+import { useMemo } from "react";
+import { useCallbackRef } from "./utils";
 &nbsp;
 /**
- * Creates a component-local {@link derived} {@link Readable} node from a single {@link Readable}.
- * Prefer `useDerived` over {@link useComputed} whenever dependencies are fixed.
- * Always invokes the latest `compute` function committed by the component.
+ * Returns a lazy {@link Readable} derived from `source` with a pure calculation.
+ * Uses the latest committed callback on each recomputation without recreating the signal while
+ * `source`, `name`, and `equal` stay the same.
+ *
+ * Use {@link useDerivedValue} when React props should update the rendered value directly.
+ *
+ * @example
+ * ```ts
+ * import type { Readable } from "embra";
+ * import { useDerived } from "embra/react";
+ *
+ * function useLength(text$: Readable&lt;string&gt;) {
+ *   return useDerived(text$, (text) =&gt; text.length);
+ * }
+ * ```
  *
  * @category React
  */
@@ -211,9 +259,8 @@ export function useDerived&lt;T, R&gt;(
   options?: ReadableOptions&lt;R&gt;,
 ): Readable&lt;R&gt;;
 /**
- * Creates a component-local {@link derived} {@link Readable} node from a single {@link Readable}, `null`, or `undefined`.
- * `null` and `undefined` sources pass through as `null` / `undefined` without subscribing.
- * Always invokes the latest `compute` function committed by the component.
+ * Returns a lazy {@link Readable} from an optional source.
+ * Passes `null` or `undefined` through to `compute` without subscribing.
  *
  * @category React
  */
@@ -223,9 +270,19 @@ export function useDerived&lt;T extends Readable | null | undefined, R&gt;(
   options?: ReadableOptions&lt;R&gt;,
 ): Readable&lt;R&gt;;
 /**
- * Creates a component-local {@link derived} {@link Readable} node from an array of {@link Readable}s (or `null` / `undefined` entries).
- * `null` and `undefined` entries pass through as `null` / `undefined` without subscribing.
- * Always invokes the latest `compute` function committed by the component.
+ * Returns a lazy {@link Readable} derived from a fixed-length list of signals.
+ * React compares `sources` by position, as with `useEffect` dependencies.
+ * Passes `null` and `undefined` entries through to `compute` without subscribing.
+ *
+ * @example
+ * ```ts
+ * import type { Readable } from "embra";
+ * import { useDerived } from "embra/react";
+ *
+ * function useTotal(quantity$: Readable&lt;number&gt;, price$: Readable&lt;number&gt;) {
+ *   return useDerived([quantity$, price$], (quantity, price) =&gt; quantity * price);
+ * }
+ * ```
  *
  * @category React
  */
@@ -239,18 +296,15 @@ export function useDerived&lt;R&gt;(
   compute: (...values: any[]) =&gt; R,
   options?: ReadableOptions&lt;R&gt;,
 ): Readable&lt;R&gt; {
-  const stableSources = useStableSources(sources);
   const name = options?.name;
   const equal = options?.equal;
 &nbsp;
-  const computeRef = useRef(compute);
-  useIsomorphicLayoutEffect(() =&gt; {
-    computeRef.current = compute;
-  });
+  const deps = Array.isArray(sources) ? [name, equal, ...sources] : [name, equal, sources];
+  const computeRef = useCallbackRef(compute, deps);
 &nbsp;
   return useMemo(
-    () =&gt; derived(stableSources as any, (...values: any[]) =&gt; computeRef.current(...values), { name, equal }),
-    [stableSources, name, equal],
+    () =&gt; derived(sources as any, (...values: any[]) =&gt; computeRef.current(...values), { name, equal }),
+    deps,
   );
 }
 &nbsp;</pre></td></tr></table></pre>
@@ -260,7 +314,7 @@ export function useDerived&lt;R&gt;(
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-30T10:53:31.580Z
+                at 2026-12-30T14:49:04.828Z
             </div>
         <script src="../../prettify.js"></script>
         <script src="../../sorter.js"></script>

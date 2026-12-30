@@ -115,12 +115,15 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Creates a component-local <a href="index.derived.html" class="tsd-kind-function">derived</a>
-                    <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a> node from a
-                    single <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a>. Prefer
-                    <code>useDerived</code> over
-                    <a href="react.useComputed.html" class="tsd-kind-function">useComputed</a> whenever dependencies are
-                    fixed. Always invokes the latest <code>compute</code> function committed by the component.
+                    Returns a lazy
+                    <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a> derived from
+                    <code>source</code> with a pure calculation. Uses the latest committed callback on each
+                    recomputation without recreating the signal while
+                    <code>source</code>, <code>name</code>, and <code>equal</code> stay the same.
+                  </p>
+                  <p>
+                    Use <a href="react.useDerivedValue.html" class="tsd-kind-function">useDerivedValue</a> when React
+                    props should update the rendered value directly.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -178,13 +181,27 @@
                   ><a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedr">R</a
                   ><span class="tsd-signature-symbol">&gt;</span>
                 </h4>
+                <div class="tsd-comment tsd-typography">
+                  <div class="tsd-tag-example">
+                    <h4 class="tsd-anchor-link" id="example">
+                      Example<a href="#example" aria-label="Permalink" class="tsd-anchor-icon"
+                        ><svg viewBox="0 0 24 24" aria-hidden="true">
+                          <use href="../assets/icons.svg#icon-anchor"></use>
+                        </svg></a
+                      >
+                    </h4>
+                    <pre
+                    ><code class="ts"><span class="hl-3">import</span><span class="hl-1"> </span><span class="hl-3">type</span><span class="hl-1"> { </span><span class="hl-4">Readable</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra&quot;</span><span class="hl-1">;</span><br/><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">useDerived</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra/react&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">function</span><span class="hl-1"> </span><span class="hl-0">useLength</span><span class="hl-1">(</span><span class="hl-4">text$</span><span class="hl-1">: </span><span class="hl-8">Readable</span><span class="hl-1">&lt;</span><span class="hl-8">string</span><span class="hl-1">&gt;) {</span><br/><span class="hl-1">  </span><span class="hl-3">return</span><span class="hl-1"> </span><span class="hl-0">useDerived</span><span class="hl-1">(</span><span class="hl-4">text$</span><span class="hl-1">, (</span><span class="hl-4">text</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">text</span><span class="hl-1">.</span><span class="hl-4">length</span><span class="hl-1">);</span><br/><span class="hl-1">}</span>
+</code><button type="button">Copy</button></pre>
+                  </div>
+                </div>
                 <aside class="tsd-sources">
                   <ul>
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/react/useDerived.ts#L12"
-                        >src/react/useDerived.ts:12</a
+                        href="https://github.com/embrajs/embra/blob/1bd4aaef61f81beab0573459bc7eadcc2a47d5e6/src/react/useDerived.ts#L24"
+                        >src/react/useDerived.ts:24</a
                       >
                     </li>
                   </ul>
@@ -245,13 +262,10 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Creates a component-local <a href="index.derived.html" class="tsd-kind-function">derived</a>
-                    <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a> node from a
-                    single <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a>,
-                    <code>null</code>, or <code>undefined</code>.
-                    <code>null</code> and <code>undefined</code> sources pass through as <code>null</code> /
-                    <code>undefined</code> without subscribing. Always invokes the latest <code>compute</code> function
-                    committed by the component.
+                    Returns a lazy
+                    <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a> from an optional
+                    source. Passes <code>null</code> or <code>undefined</code> through to <code>compute</code> without
+                    subscribing.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -321,8 +335,8 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/react/useDerived.ts#L24"
-                        >src/react/useDerived.ts:24</a
+                        href="https://github.com/embrajs/embra/blob/1bd4aaef61f81beab0573459bc7eadcc2a47d5e6/src/react/useDerived.ts#L35"
+                        >src/react/useDerived.ts:35</a
                       >
                     </li>
                   </ul>
@@ -387,13 +401,11 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Creates a component-local <a href="index.derived.html" class="tsd-kind-function">derived</a>
-                    <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a> node from an
-                    array of <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a>s (or
-                    <code>null</code> / <code>undefined</code> entries).
-                    <code>null</code> and <code>undefined</code> entries pass through as <code>null</code> /
-                    <code>undefined</code> without subscribing. Always invokes the latest <code>compute</code> function
-                    committed by the component.
+                    Returns a lazy
+                    <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a> derived from a
+                    fixed-length list of signals. React compares <code>sources</code> by position, as with
+                    <code>useEffect</code> dependencies. Passes <code>null</code> and <code>undefined</code> entries
+                    through to <code>compute</code> without subscribing.
                   </p>
                 </div>
                 <section class="tsd-panel">
@@ -463,13 +475,27 @@
                   ><a class="tsd-signature-type tsd-kind-type-parameter" href="#usederivedr-2">R</a
                   ><span class="tsd-signature-symbol">&gt;</span>
                 </h4>
+                <div class="tsd-comment tsd-typography">
+                  <div class="tsd-tag-example">
+                    <h4 class="tsd-anchor-link" id="example-1">
+                      Example<a href="#example-1" aria-label="Permalink" class="tsd-anchor-icon"
+                        ><svg viewBox="0 0 24 24" aria-hidden="true">
+                          <use href="../assets/icons.svg#icon-anchor"></use>
+                        </svg></a
+                      >
+                    </h4>
+                    <pre
+                    ><code class="ts"><span class="hl-3">import</span><span class="hl-1"> </span><span class="hl-3">type</span><span class="hl-1"> { </span><span class="hl-4">Readable</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra&quot;</span><span class="hl-1">;</span><br/><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">useDerived</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra/react&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">function</span><span class="hl-1"> </span><span class="hl-0">useTotal</span><span class="hl-1">(</span><span class="hl-4">quantity$</span><span class="hl-1">: </span><span class="hl-8">Readable</span><span class="hl-1">&lt;</span><span class="hl-8">number</span><span class="hl-1">&gt;, </span><span class="hl-4">price$</span><span class="hl-1">: </span><span class="hl-8">Readable</span><span class="hl-1">&lt;</span><span class="hl-8">number</span><span class="hl-1">&gt;) {</span><br/><span class="hl-1">  </span><span class="hl-3">return</span><span class="hl-1"> </span><span class="hl-0">useDerived</span><span class="hl-1">([</span><span class="hl-4">quantity$</span><span class="hl-1">, </span><span class="hl-4">price$</span><span class="hl-1">], (</span><span class="hl-4">quantity</span><span class="hl-1">, </span><span class="hl-4">price</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">quantity</span><span class="hl-1"> * </span><span class="hl-4">price</span><span class="hl-1">);</span><br/><span class="hl-1">}</span>
+</code><button type="button">Copy</button></pre>
+                  </div>
+                </div>
                 <aside class="tsd-sources">
                   <ul>
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/react/useDerived.ts#L36"
-                        >src/react/useDerived.ts:36</a
+                        href="https://github.com/embrajs/embra/blob/1bd4aaef61f81beab0573459bc7eadcc2a47d5e6/src/react/useDerived.ts#L57"
+                        >src/react/useDerived.ts:57</a
                       >
                     </li>
                   </ul>

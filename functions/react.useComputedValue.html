@@ -96,16 +96,13 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Evaluates <code>compute</code> inside a dynamic
-                    <a href="index.computed.html" class="tsd-kind-function">computed</a> node, subscribes to it, and
-                    returns the latest value.
+                    Evaluates <code>compute</code> in a dynamic
+                    <a href="index.computed.html" class="tsd-kind-function">computed</a> node and subscribes the
+                    component to updates (<code>sync: true</code> by default). Tracks any signals or collection keys
+                    read by <code>compute</code>; inline callbacks always see the current render's props. Use
+                    <a href="react.useDerivedValue.html" class="tsd-kind-function">useDerivedValue</a> for fixed
+                    sources.
                   </p>
-                  <p>
-                    Prefer <a href="react.useDerivedValue.html" class="tsd-kind-function">useDerivedValue</a> when
-                    dependencies are fixed; use <code>useComputedValue</code>
-                    for conditional or dynamic dependencies.
-                  </p>
-                  <p>Defaults to synchronous updates (<code>sync: true</code>).</p>
                 </div>
                 <section class="tsd-panel">
                   <h4>Type Parameters</h4>
@@ -142,13 +139,27 @@
                 <h4 class="tsd-returns-title">
                   Returns <a class="tsd-signature-type tsd-kind-type-parameter" href="#usecomputedvaluet">T</a>
                 </h4>
+                <div class="tsd-comment tsd-typography">
+                  <div class="tsd-tag-example">
+                    <h4 class="tsd-anchor-link" id="example">
+                      Example<a href="#example" aria-label="Permalink" class="tsd-anchor-icon"
+                        ><svg viewBox="0 0 24 24" aria-hidden="true">
+                          <use href="../assets/icons.svg#icon-anchor"></use>
+                        </svg></a
+                      >
+                    </h4>
+                    <pre
+                    ><code class="ts"><span class="hl-3">import</span><span class="hl-1"> </span><span class="hl-3">type</span><span class="hl-1"> { </span><span class="hl-4">ReadonlyReactiveMap</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra&quot;</span><span class="hl-1">;</span><br/><span class="hl-3">import</span><span class="hl-1"> { </span><span class="hl-4">useComputedValue</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&quot;embra/react&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">function</span><span class="hl-1"> </span><span class="hl-0">useStock</span><span class="hl-1">(</span><span class="hl-4">stock</span><span class="hl-1">: </span><span class="hl-8">ReadonlyReactiveMap</span><span class="hl-1">&lt;</span><span class="hl-8">string</span><span class="hl-1">, </span><span class="hl-8">number</span><span class="hl-1">&gt;, </span><span class="hl-4">sku</span><span class="hl-1">: </span><span class="hl-8">string</span><span class="hl-1">) {</span><br/><span class="hl-1">  </span><span class="hl-3">return</span><span class="hl-1"> </span><span class="hl-0">useComputedValue</span><span class="hl-1">(() </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-4">stock</span><span class="hl-1">.</span><span class="hl-0">get</span><span class="hl-1">(</span><span class="hl-4">sku</span><span class="hl-1">) ?? </span><span class="hl-6">0</span><span class="hl-1">);</span><br/><span class="hl-1">}</span>
+</code><button type="button">Copy</button></pre>
+                  </div>
+                </div>
                 <aside class="tsd-sources">
                   <ul>
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/react/useComputedValue.ts#L17"
-                        >src/react/useComputedValue.ts:17</a
+                        href="https://github.com/embrajs/embra/blob/1bd4aaef61f81beab0573459bc7eadcc2a47d5e6/src/react/useComputedValue.ts#L23"
+                        >src/react/useComputedValue.ts:23</a
                       >
                     </li>
                   </ul>

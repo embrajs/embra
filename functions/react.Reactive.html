@@ -85,8 +85,10 @@
               <div class="tsd-description">
                 <div class="tsd-comment tsd-typography">
                   <p>
-                    Renders a reactive region in isolation so that updates to the tracked sources only re-render
-                    <code>&lt;Reactive&gt;</code> rather than its parent component.
+                    Subscribes a region of JSX to a
+                    <a href="../interfaces/index.Readable.html" class="tsd-kind-interface">Readable</a> or the signals
+                    read by a render function. Signal updates re-render just this region (<code>sync: true</code> by
+                    default).
                   </p>
                 </div>
                 <div class="tsd-parameters">
@@ -108,7 +110,7 @@
                     <li>
                       Defined in
                       <a
-                        href="https://github.com/embrajs/embra/blob/fc20d7aa96e5f9d8d3f58328f073aa7e22ef24bb/src/react/Reactive.ts#L12"
+                        href="https://github.com/embrajs/embra/blob/1bd4aaef61f81beab0573459bc7eadcc2a47d5e6/src/react/Reactive.ts#L12"
                         >src/react/Reactive.ts:12</a
                       >
                     </li>
