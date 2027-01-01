@@ -289,7 +289,9 @@ export function checkCollectionWrite(collection: ReactiveCollection): void {
     if (collection.__dev_disposed_at) {
       console.error(`${collection.constructor.name.replace(/Impl$/, "")} disposed at:`, collection.__dev_disposed_at);
     }
-    throw new Error("disposed");
+    const err = new Error("disposed");
+    runtime.__dev_devtoolsHook?.onError?.(collection, err);
+    throw err;
   }
   checkDevMutation("write");
 }

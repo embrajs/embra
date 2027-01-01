@@ -1,5 +1,6 @@
 import { isReadable } from "embra";
 import { useDebugValue, useMemo, useSyncExternalStore } from "react";
+import { markDevReactManaged } from "../disposable/dev";
 import type { UnwrapReadable, UseValueOptions } from "./types";
 
 interface Snapshot<T> {
@@ -33,13 +34,17 @@ export function useValue<T>(source: T, options?: UseValueOptions): UnwrapReadabl
     };
     return {
       subscribe(onStoreChange: () => void) {
-        return readable.subscribe(
+        const stop = readable.subscribe(
           (value) => {
             snapshot = { value };
             onStoreChange();
           },
           { sync, immediate: false },
         );
+        if (__DEV__) {
+          markDevReactManaged(stop);
+        }
+        return stop;
       },
       getSnapshot,
     };

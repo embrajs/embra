@@ -1,5 +1,6 @@
 import { type EffectContext, type WatchEffect, type WatchOptions, watch } from "embra";
 import { type DependencyList, useEffect, useMemo } from "react";
+import { markDevReactManaged } from "../disposable/dev";
 import { useIsomorphicLayoutEffect } from "./utils";
 
 /**
@@ -46,11 +47,15 @@ export function useWatch(
   });
 
   useEffect(() => {
-    return watch(
+    const stop = watch(
       function (this: EffectContext) {
         return effectRef.current.call(this);
       },
       { sync },
     );
+    if (__DEV__) {
+      markDevReactManaged(stop);
+    }
+    return stop;
   }, inputs);
 }

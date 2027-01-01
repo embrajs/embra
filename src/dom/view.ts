@@ -16,8 +16,11 @@ import { bindAttr, bindProp, bindStyle, bindText } from "./bind";
 import { listen } from "./listen";
 import {
   appendStatic,
+  type DevScopeDom,
   dev_assertFragmentOwner,
   dev_assertTextOnly,
+  dev_linkBranchDom,
+  dev_linkNodeScope,
   dev_state,
   dev_watchFragNodes,
   isNode,
@@ -328,7 +331,15 @@ export function view<T extends Node>(fn: (s: ViewScope) => T | View<T>, options?
       const nodes = toNodes(root);
       if (nodes.length) {
         s.adopt(nodes, removeNodes);
+        if (__DEV__) {
+          const dom: DevScopeDom = { kind: "nodes", nodes };
+          dev_state.dev_scopeDom.set(s, dom);
+          dev_state.dev_scopeDom.set(root, dom);
+          for (const n of nodes) dev_linkNodeScope(n, s);
+        }
       }
+    } else if (__DEV__) {
+      dev_linkBranchDom(s, root as unknown as ChildNode);
     }
     if (__DEV__) {
       dev_sealSetupScope(s);

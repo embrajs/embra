@@ -77,12 +77,28 @@ export function setAttr(el: Element, attr: string, value: AttrValue): void {
 }
 
 /** @internal */
+export type DevScopeDom =
+  | { readonly kind: "el"; readonly el: Node }
+  | { readonly kind: "nodes"; readonly nodes: readonly ChildNode[] }
+  | { readonly kind: "anchor"; readonly anchor: Comment; getNodes(): readonly ChildNode[] };
+
+/** @internal */
+export interface DevBindingMeta {
+  readonly kind: "text" | "prop" | "attr" | "style" | "class" | "value" | "checked";
+  readonly node: Node;
+  readonly key?: string;
+}
+
+/** @internal */
 export interface DevState {
   dev_dynamicFrags: WeakSet<Node>;
   dev_adoptedDynamicFrags: WeakMap<Node, Scope>;
   dev_dynamicAnchors: WeakSet<Node>;
   dev_scopeIds: WeakMap<Scope, number>;
   dev_sealedScopes: WeakSet<Scope>;
+  dev_scopeDom: WeakMap<object, DevScopeDom>;
+  dev_nodeScopes: WeakMap<Node, object[]>;
+  dev_bindings: WeakMap<object, DevBindingMeta>;
   dev_nextScopeId: number;
   dev_minScopeId: number;
 }
@@ -95,6 +111,9 @@ export function dev_getState(): DevState {
     dev_dynamicAnchors: new WeakSet(),
     dev_scopeIds: new WeakMap(),
     dev_sealedScopes: new WeakSet(),
+    dev_scopeDom: new WeakMap(),
+    dev_nodeScopes: new WeakMap(),
+    dev_bindings: new WeakMap(),
     dev_nextScopeId: 1,
     dev_minScopeId: 0,
   }) as DevState;
@@ -102,6 +121,40 @@ export function dev_getState(): DevState {
 
 /** @internal */
 export const dev_state: DevState = /* @__PURE__ */ dev_getState();
+
+/** @internal */
+export function dev_linkNodeScope(node: Node, scope: object): void {
+  const list = dev_state.dev_nodeScopes.get(node);
+  if (list) {
+    list.push(scope);
+  } else {
+    dev_state.dev_nodeScopes.set(node, [scope]);
+  }
+}
+
+/** @internal */
+export function dev_linkBranchDom(scope: object, nodes: ChildNode | ChildNode[] | null): void {
+  if (!nodes) return;
+  if (Array.isArray(nodes)) {
+    dev_state.dev_scopeDom.set(scope, { kind: "nodes", nodes });
+    for (const n of nodes) dev_linkNodeScope(n, scope);
+  } else {
+    const existing = nodes.nodeType === 11 ? dev_state.dev_scopeDom.get(nodes) : undefined;
+    if (existing) {
+      dev_state.dev_scopeDom.set(scope, existing);
+      if (existing.kind === "anchor") {
+        dev_linkNodeScope(existing.anchor, scope);
+      } else {
+        for (const n of (existing as { readonly nodes: readonly ChildNode[] }).nodes) {
+          dev_linkNodeScope(n, scope);
+        }
+      }
+    } else {
+      dev_state.dev_scopeDom.set(scope, { kind: "el", el: nodes });
+      dev_linkNodeScope(nodes, scope);
+    }
+  }
+}
 
 /** @internal */
 export function dev_assertTextOnly(node: Node): void {

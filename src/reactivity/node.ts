@@ -296,7 +296,9 @@ const ValueNode: ValueNodeConstructor = /* @__PURE__ */ defineNode(
           if (this.__dev_disposed_at) {
             console.error("ValueNode disposed at:", this.__dev_disposed_at);
           }
-          throw new Error("disposed");
+          const err = new Error("disposed");
+          runtime.__dev_devtoolsHook?.onError?.(this, err);
+          throw err;
         }
         checkDevMutation("write");
       }
@@ -739,7 +741,7 @@ function recomputeComputed(node: ComputedNode): void {
     ) {
       node.value_ = value;
       if (__DEV__) {
-        node.flags_ |= NodeFlags.Initialized;
+        settleDevCompute(node, track, false);
         runtime.__dev_spy?.({ type: "compute-end", node, nextValue: value, changed: true });
       }
       for (let link = node.subHead_; link !== null; link = link.subNext_) {
@@ -751,7 +753,7 @@ function recomputeComputed(node: ComputedNode): void {
       }
     } else {
       if (__DEV__) {
-        node.flags_ |= NodeFlags.Initialized;
+        settleDevCompute(node, track, false);
         runtime.__dev_spy?.({ type: "compute-end", node, nextValue: node.value_, changed: false });
       }
     }
@@ -760,6 +762,7 @@ function recomputeComputed(node: ComputedNode): void {
       ~(NodeFlags.Dirty | NodeFlags.Pending | NodeFlags.Running);
   } catch (error) {
     if (__DEV__) {
+      settleDevCompute(node, track, true);
       runtime.__dev_spy?.({ type: "compute-end", node, nextValue: node.value_, changed: false, error });
     }
     throw error;
@@ -772,6 +775,16 @@ function recomputeComputed(node: ComputedNode): void {
       runtime.__dev_currentComputation!--;
     }
   }
+}
+
+function settleDevCompute(node: ComputedNode, track: boolean, failed: boolean): void {
+  if (track) {
+    trimDependencies(node);
+  }
+  node.flags_ = failed
+    ? (node.flags_ | NodeFlags.Dirty) & ~(NodeFlags.Pending | NodeFlags.Running)
+    : (node.flags_ | NodeFlags.Initialized | NodeFlags.Connected) &
+      ~(NodeFlags.Dirty | NodeFlags.Pending | NodeFlags.Running);
 }
 
 function runEffectCleanup(effect: WatchNode): void {
@@ -820,9 +833,10 @@ export function subscribeSource(
         node.flags_ |= NodeFlags.Running;
         try {
           if (__DEV__) {
-            emitDevSubscribe(source, node, value);
+            invokeDevSubscribe(source, node, value);
+          } else {
+            node.callback_(value);
           }
-          node.callback_(value);
         } finally {
           node.flags_ &= ~NodeFlags.Running;
           if (node.flags_ & NodeFlags.Disposed) {
@@ -838,17 +852,36 @@ export function subscribeSource(
   return node.dispose;
 }
 
-function emitDevSubscribe(source: Source, effect: WatchNode, value: unknown): void {
-  if (!(effect.flags_ & NodeFlags.Internal)) {
-    const isAsync = !!(effect.flags_ & NodeFlags.QueueModeAsync);
-    runtime.__dev_spy?.({
-      type: "subscribe",
-      node: runtime.__dev_collectionBySource?.get(source) ?? source,
+function invokeDevSubscribe(source: Source, effect: WatchNode, value: unknown): void {
+  const isInternal = !!(effect.flags_ & NodeFlags.Internal);
+  const hook = isInternal ? null : runtime.__dev_devtoolsHook;
+  if (!isInternal) {
+    emitDevSubscribe(source, effect, value);
+    hook?.onSubscribeStart?.(
+      runtime.__dev_collectionBySource?.get(source) ?? source,
+      effect,
       value,
-      sync: !isAsync,
-      count: countMatchingSubscribers(source, isAsync),
-    });
+      !(effect.flags_ & NodeFlags.QueueModeAsync),
+    );
   }
+  try {
+    effect.callback_(value);
+    hook?.onSubscribeEnd?.(effect);
+  } catch (error) {
+    hook?.onSubscribeEnd?.(effect, error);
+    throw error;
+  }
+}
+
+function emitDevSubscribe(source: Source, effect: WatchNode, value: unknown): void {
+  const isAsync = !!(effect.flags_ & NodeFlags.QueueModeAsync);
+  runtime.__dev_spy?.({
+    type: "subscribe",
+    node: runtime.__dev_collectionBySource?.get(source) ?? source,
+    value,
+    sync: !isAsync,
+    count: countMatchingSubscribers(source, isAsync),
+  });
 }
 
 function countMatchingSubscribers(source: Source, async: boolean): number {
@@ -884,9 +917,10 @@ export function runEffect(effect: WatchNode): void {
       const value = source.value_;
       link.value_ = value;
       if (__DEV__) {
-        emitDevSubscribe(source, effect, value);
+        invokeDevSubscribe(source, effect, value);
+      } else {
+        effect.callback_(value);
       }
-      effect.callback_(value);
     } else {
       runEffectCleanup(effect);
       if (!(effect.flags_ & NodeFlags.Disposed)) {
@@ -896,12 +930,14 @@ export function runEffect(effect: WatchNode): void {
         effect.cleanup_ = effect.callback_() || null;
       }
       if (__DEV__) {
+        settleDevEffect(effect);
         runtime.__dev_spy?.({ type: "effect-end", node: effect });
       }
     }
   } catch (error) {
     if (__DEV__) {
       if (!isSub) {
+        settleDevEffect(effect);
         runtime.__dev_spy?.({ type: "effect-end", node: effect, error });
       }
     }
@@ -915,6 +951,13 @@ export function runEffect(effect: WatchNode): void {
       trimDependencies(effect);
     }
   }
+}
+
+function settleDevEffect(effect: WatchNode): void {
+  if (!(effect.flags_ & NodeFlags.Disposed)) {
+    trimDependencies(effect);
+  }
+  effect.flags_ &= ~NodeFlags.Running;
 }
 
 function hasEffectChange(effect: WatchNode): boolean {
@@ -942,7 +985,21 @@ function hasEffectChange(effect: WatchNode): boolean {
 
 export function flushSync(): void {
   const queue = runtime.syncQueue_;
-  if (!(queue.flags_ & QueueFlags.Running) && queue.head_ < queue.tail_) flushEffects(NodeFlags.None);
+  if (!(queue.flags_ & QueueFlags.Running) && queue.head_ < queue.tail_) {
+    if (__DEV__) {
+      const hook = runtime.__dev_devtoolsHook;
+      hook?.onSyncFlushStart?.();
+      try {
+        flushEffects(NodeFlags.None);
+        hook?.onSyncFlushEnd?.();
+      } catch (error) {
+        hook?.onSyncFlushEnd?.(error);
+        throw error;
+      }
+    } else {
+      flushEffects(NodeFlags.None);
+    }
+  }
 }
 
 function flushEffects(mode: NodeFlags): void {

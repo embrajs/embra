@@ -88,7 +88,7 @@ describe("packaged dist artifacts", () => {
     }
 
     assert.ok(
-      !/__dev_|registerDevScope|getDevRegistry|checkCollectionWrite|checkDevMutation|during computation|_detach/.test(
+      !/__dev_|registerDevScope|getDevRegistry|getOwned|markDevReactManaged|createDevtoolsBridge|checkCollectionWrite|checkDevMutation|during computation|_detach/.test(
         bundles["index.mjs"],
       ),
       "Dev diagnostics or unmangled internals leaked into index.mjs",
@@ -104,7 +104,9 @@ describe("packaged dist artifacts", () => {
       "Dev-only fields or debugger leaked into debug.mjs",
     );
     assert.ok(
-      !/\bdev_|__dev_scope|getDevRegistry|aliasDevDispose/.test(bundles["dom.mjs"]),
+      !/\bdev_|__dev_scope|getDevRegistry|aliasDevDispose|dev_scopeDom|dev_nodeScopes|dev_bindings/.test(
+        bundles["dom.mjs"],
+      ),
       "Dev diagnostics leaked into dom.mjs",
     );
     assert.ok(
@@ -116,7 +118,10 @@ describe("packaged dist artifacts", () => {
       bundles["react.mjs"].includes('"embra"') && bundles["react.mjs"].includes('"react"'),
       "react.mjs must externally import embra and react",
     );
-    assert.ok(!/ValueNode|ComputedNode|ScopeBase/.test(bundles["react.mjs"]), "Core internals leaked into react.mjs");
+    assert.ok(
+      !/ValueNode|ComputedNode|ScopeBase|__dev_scope|markDevReactManaged|getDevRegistry/.test(bundles["react.mjs"]),
+      "Core or dev internals leaked into react.mjs",
+    );
     assert.ok(
       bundles["react.dev.mjs"].includes('"embra"') && bundles["react.dev.mjs"].includes('"react"'),
       "react.dev.mjs must externally import embra and react",

@@ -1,7 +1,15 @@
 import type { Disposer, Readable, Writable } from "embra";
-import { aliasDevDispose } from "../disposable/dev";
-import { dev_assertAttr, dev_assertTextOnly, setStyle } from "./shared";
+import { aliasDevDispose, resolveDevScope } from "../disposable/dev";
+import { type DevBindingMeta, dev_assertAttr, dev_assertTextOnly, dev_state, setStyle } from "./shared";
 import type { AttrValue, StyleProp, StyleValue, WritableDomProp } from "./types";
+
+function dev_trackBinding(stop: Disposer, kind: DevBindingMeta["kind"], node: Node, key?: string): Disposer {
+  const watchNode = resolveDevScope(stop);
+  if (watchNode) {
+    dev_state.dev_bindings.set(watchNode, key !== undefined ? { kind, node, key } : { kind, node });
+  }
+  return stop;
+}
 
 /**
  * Binds `node.textContent` to a reactive `Readable` (`null` and `undefined` render as `""`;
@@ -23,7 +31,7 @@ import type { AttrValue, StyleProp, StyleValue, WritableDomProp } from "./types"
  */
 export function bindText(node: Element | Text, value$: Readable<string | number | null | undefined>): Disposer {
   let prev = node.textContent;
-  return value$.subscribe((v) => {
+  const stop = value$.subscribe((v) => {
     if (__DEV__) {
       if (v != null && typeof v !== "string" && typeof v !== "number") {
         throw new TypeError("bindText() expects a string, number, null or undefined.");
@@ -36,6 +44,7 @@ export function bindText(node: Element | Text, value$: Readable<string | number 
       node.textContent = next;
     }
   });
+  return __DEV__ ? dev_trackBinding(stop, "text", node) : stop;
 }
 
 /**
@@ -68,11 +77,12 @@ export function bindProp<T extends Element, K extends WritableDomProp<T>>(
   key: K,
   value$: Readable<T[K]>,
 ): Disposer {
-  return value$.subscribe((v) => {
+  const stop = value$.subscribe((v) => {
     if ((el as any)[key] !== v) {
       (el as any)[key] = v;
     }
   });
+  return __DEV__ ? dev_trackBinding(stop, "prop", el, key as string) : stop;
 }
 
 /**
@@ -97,7 +107,7 @@ export function bindProp<T extends Element, K extends WritableDomProp<T>>(
  */
 export function bindAttr(el: Element, name: string, value$: Readable<AttrValue>): Disposer {
   let prev = el.getAttribute(name);
-  return value$.subscribe((v) => {
+  const stop = value$.subscribe((v) => {
     if (__DEV__) {
       dev_assertAttr(name, v);
     }
@@ -111,6 +121,7 @@ export function bindAttr(el: Element, name: string, value$: Readable<AttrValue>)
       }
     }
   });
+  return __DEV__ ? dev_trackBinding(stop, "attr", el, name) : stop;
 }
 
 /**
@@ -130,13 +141,14 @@ export function bindAttr(el: Element, name: string, value$: Readable<AttrValue>)
 export function bindStyle(el: HTMLElement | SVGElement, prop: StyleProp, value$: Readable<StyleValue>): Disposer {
   const style = el.style;
   let prev = prop[0] === "-" ? style.getPropertyValue(prop).trim() : ((style as any)[prop] as string);
-  return value$.subscribe((v) => {
+  const stop = value$.subscribe((v) => {
     const next = v ?? "";
     if (next !== prev) {
       prev = next;
       setStyle(style, prop, next);
     }
   });
+  return __DEV__ ? dev_trackBinding(stop, "style", el, prop) : stop;
 }
 
 /**
@@ -162,7 +174,7 @@ export function bindClassToggle(el: Element, token: string, active$: Readable<bo
   }
   const list = el.classList;
   const tokens = /\s/.test(trimmed) ? trimmed.split(/\s+/) : null;
-  return active$.subscribe((v) => {
+  const stop = active$.subscribe((v) => {
     const on = Boolean(v);
     if (tokens) {
       for (const t of tokens) {
@@ -172,6 +184,7 @@ export function bindClassToggle(el: Element, token: string, active$: Readable<bo
       list.toggle(trimmed, on);
     }
   });
+  return __DEV__ ? dev_trackBinding(stop, "class", el, trimmed) : stop;
 }
 
 /**
@@ -209,6 +222,9 @@ export function bindValue(
   };
 
   const stopSub = value$.subscribe(sync, { sync: true });
+  if (__DEV__) {
+    dev_trackBinding(stopSub, "value", el);
+  }
 
   const useIme = el.localName !== "select";
   const event = useIme ? "input" : "change";
@@ -278,6 +294,9 @@ export function bindChecked(el: HTMLInputElement, checked$: Writable<boolean, bo
   };
 
   const stopSub = checked$.subscribe(sync, { sync: true });
+  if (__DEV__) {
+    dev_trackBinding(stopSub, "checked", el);
+  }
 
   const commit = () => {
     checked$.set(el.checked);

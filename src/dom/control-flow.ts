@@ -10,7 +10,16 @@ import {
   type Writable,
   writable,
 } from "embra";
-import { dev_assertFragmentOwner, dev_state, isView, removeNodes, toNodes } from "./shared";
+import {
+  type DevScopeDom,
+  dev_assertFragmentOwner,
+  dev_linkBranchDom,
+  dev_linkNodeScope,
+  dev_state,
+  isView,
+  removeNodes,
+  toNodes,
+} from "./shared";
 import type { BranchResult, DynamicFragment, Present, RowResult, View, ViewScope } from "./types";
 import { dev_hasDynamicAnchor, dev_runInBranchScope, dev_sealSetupScope, type OwnedViewScope, viewScope } from "./view";
 
@@ -93,6 +102,17 @@ function mountSwitch(
   let activeNodes: BranchNodes = null;
   let inner$: Owned<Writable<any>> | null = null;
 
+  if (__DEV__) {
+    const dom: DevScopeDom = {
+      kind: "anchor",
+      anchor,
+      getNodes: () => (activeNodes ? (Array.isArray(activeNodes) ? activeNodes : [activeNodes]) : []),
+    };
+    dev_state.dev_scopeDom.set(owner, dom);
+    dev_state.dev_scopeDom.set(frag, dom);
+    dev_linkNodeScope(anchor, owner);
+  }
+
   owner.use(() => {
     removeNodes(activeNodes);
     activeNodes = null;
@@ -126,6 +146,7 @@ function mountSwitch(
             const nodes = mountBranchNodes(res, sub);
             if (__DEV__) {
               dev_sealSetupScope(sub);
+              dev_linkBranchDom(sub, nodes);
             }
             if (nodes) {
               if (Array.isArray(nodes)) {
@@ -262,6 +283,26 @@ export function each<T, K extends string | number>(
 
   const owner = __DEV__ ? scope(dev_eachOpt) : scope();
   const entries = owner.use(scopeMap<K>());
+  if (__DEV__) {
+    const dom: DevScopeDom = {
+      kind: "anchor",
+      anchor,
+      getNodes: () => {
+        const out: ChildNode[] = [];
+        for (const key of entries.keys()) {
+          const ns = (entries.get(key) as KeyedEntry<T>).nodes_;
+          if (ns) {
+            if (Array.isArray(ns)) out.push(...ns);
+            else out.push(ns);
+          }
+        }
+        return out;
+      },
+    };
+    dev_state.dev_scopeDom.set(owner, dom);
+    dev_state.dev_scopeDom.set(frag, dom);
+    dev_linkNodeScope(anchor, owner);
+  }
   const flushEntry = (key: K, entry: KeyedEntry<T>) => {
     removeNodes(entry.nodes_);
     entries.flush(key);
@@ -314,6 +355,7 @@ export function each<T, K extends string | number>(
                 const nodes_ = mountBranchNodes(res, sub, true);
                 if (__DEV__) {
                   dev_sealSetupScope(sub);
+                  dev_linkBranchDom(sub, nodes_);
                 }
                 entry = entries.use(key, { item_, index_, nodes_, gen_: run, pos_: 0, dispose: sub.dispose });
               } catch (err) {

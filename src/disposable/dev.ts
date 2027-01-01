@@ -28,6 +28,7 @@ interface RawStack {
 }
 
 interface InternalDevScopeMeta extends DevScopeMeta {
+  readonly ref: WeakRef<object>;
   disposedErr?: RawStack;
   mayHaveDuplicateParent?: boolean;
 }
@@ -41,6 +42,37 @@ export interface DevRegistry {
   readonly meta: WeakMap<object, DevScopeMeta>;
   readonly byDispose: WeakMap<object, object>;
   readonly leakTrackers: Set<Set<object>>;
+  readonly live: Set<WeakRef<object>>;
+  readonly reactManaged: WeakSet<object>;
+  onChange?: () => void;
+  getOwned(target: unknown): unknown[];
+}
+
+function getOwned(target: unknown): unknown[] {
+  const scope = resolveDevScope(target) ?? target;
+  if (!scope || typeof scope !== "object") return [];
+  const out: unknown[] = [];
+  const push = (raw: unknown): void => {
+    const resolved = resolveDevScope(raw) ?? raw;
+    if (!out.includes(resolved)) {
+      out.push(resolved);
+    }
+  };
+  const s = scope as { items_?: unknown[] | Map<unknown, ScopeEntry> | null; entry_?: ScopeEntry | null };
+  if (Array.isArray(s.items_)) {
+    for (let i = 0; i < s.items_.length; i++) {
+      push(s.items_[i]);
+    }
+  } else if (s.items_ instanceof Map) {
+    for (const entry of s.items_.values()) {
+      if (!entry.f) {
+        push(entry.v);
+      }
+    }
+  } else if (s.entry_ && !s.entry_.f) {
+    push(s.entry_.v);
+  }
+  return out;
 }
 
 /** @internal */
@@ -49,7 +81,18 @@ export function getDevRegistry(): DevRegistry {
     meta: new WeakMap(),
     byDispose: new WeakMap(),
     leakTrackers: new Set(),
+    live: new Set(),
+    reactManaged: new WeakSet(),
+    getOwned,
   }) as DevRegistry;
+}
+
+/** @internal */
+export function markDevReactManaged(target: unknown): void {
+  const resolved = resolveDevScope(target);
+  if (resolved) {
+    getDevRegistry().reactManaged.add(resolved);
+  }
 }
 
 type StackEntry = ((...args: any[]) => unknown) | (abstract new (...args: any[]) => unknown);
@@ -112,15 +155,18 @@ export function registerDevScope(
   entryFn?: StackEntry,
   fallbackSkip?: number,
 ): void {
-  const { meta, byDispose, leakTrackers } = getDevRegistry();
+  const registry = getDevRegistry();
+  const { meta, byDispose, leakTrackers, live } = registry;
   const createdRaw = captureRawStack(entryFn, fallbackSkip);
   let resolvedName: string | undefined = name;
   let hasName = name !== undefined;
   let resolvedCreatedAt: string | undefined;
   let resolvedDisposedAt: string | undefined;
+  const ref = new WeakRef(scope);
 
   const entry: InternalDevScopeMeta = {
     kind,
+    ref,
     get name(): string | undefined {
       if (!hasName) {
         hasName = true;
@@ -140,9 +186,11 @@ export function registerDevScope(
 
   meta.set(scope, entry);
   byDispose.set(scope.dispose, scope);
+  live.add(ref);
   for (const tracker of leakTrackers) {
     tracker.add(scope);
   }
+  registry.onChange?.();
 }
 
 /** @internal */
@@ -156,10 +204,12 @@ export function aliasDevDispose(alias: () => void, target: () => void): void {
 
 /** @internal */
 export function markDevDisposed(scope: object, disposeFn?: () => void): void {
-  const { meta, leakTrackers } = getDevRegistry();
+  const registry = getDevRegistry();
+  const { meta, leakTrackers, live } = registry;
   const entry = meta.get(scope) as InternalDevScopeMeta | undefined;
   if (entry) {
     entry.disposedErr = captureRawStack(disposeFn);
+    live.delete(entry.ref);
     for (const parent of entry.parents) {
       (meta.get(parent) as DevScopeMeta).children.delete(scope);
     }
@@ -168,13 +218,15 @@ export function markDevDisposed(scope: object, disposeFn?: () => void): void {
   for (const tracker of leakTrackers) {
     tracker.delete(scope);
   }
+  registry.onChange?.();
 }
 
 /** @internal */
 export function linkDevValue(parent: object, value: unknown): void {
   const child = resolveDevScope(value);
   if (child) {
-    const { meta } = getDevRegistry();
+    const registry = getDevRegistry();
+    const { meta } = registry;
     const parentMeta = meta.get(parent);
     const childMeta = meta.get(child) as InternalDevScopeMeta | undefined;
     if (parentMeta && childMeta && childMeta.disposedErr === undefined) {
@@ -186,6 +238,7 @@ export function linkDevValue(parent: object, value: unknown): void {
       } else {
         childMeta.parents.add(parent);
       }
+      registry.onChange?.();
     }
   }
 }
@@ -195,7 +248,8 @@ export function unlinkDevValue(parent: object, entry: ScopeEntry, remaining?: Re
   if (!entry.f) {
     const child = resolveDevScope(entry.v);
     if (child) {
-      const { meta } = getDevRegistry();
+      const registry = getDevRegistry();
+      const { meta } = registry;
       const childMeta = meta.get(child) as InternalDevScopeMeta;
       // Only duplicate registrations can leave another handle for this resource.
       if (remaining && childMeta.mayHaveDuplicateParent) {
@@ -209,6 +263,7 @@ export function unlinkDevValue(parent: object, entry: ScopeEntry, remaining?: Re
       if (parentMeta) {
         parentMeta.children.delete(child);
         childMeta.parents.delete(parent);
+        registry.onChange?.();
       }
     }
   }
@@ -216,13 +271,15 @@ export function unlinkDevValue(parent: object, entry: ScopeEntry, remaining?: Re
 
 /** @internal */
 export function clearDevChildren(parent: object): void {
-  const { meta } = getDevRegistry();
+  const registry = getDevRegistry();
+  const { meta } = registry;
   const parentMeta = meta.get(parent);
-  if (parentMeta) {
+  if (parentMeta && parentMeta.children.size > 0) {
     for (const child of parentMeta.children) {
       (meta.get(child) as DevScopeMeta).parents.delete(parent);
     }
     parentMeta.children.clear();
+    registry.onChange?.();
   }
 }
 

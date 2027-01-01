@@ -31,6 +31,7 @@ export interface EmbraGlobalBucket {
   runtime_?: unknown;
   __dev_scope?: unknown;
   __dev_dom?: unknown;
+  __dev_devtools?: unknown;
 }
 
 interface EmbraGlobalRoot {
