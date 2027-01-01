@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.0-rc.6](https://github.com/embrajs/embra/compare/v0.1.0-rc.5...v0.1.0-rc.6) (2027-01-01)
+
+### Features
+
+* **debug:** add devtools bridge tracking ([c24d5b3](https://github.com/embrajs/embra/commit/c24d5b338d36c57794a362bbc27beb12458c527a))
+
 ## [0.1.0-rc.5](https://github.com/embrajs/embra/compare/v0.1.0-rc.4...v0.1.0-rc.5) (2026-12-30)
 
 ### Features

@@ -1,6 +1,6 @@
 {
   "name": "embra",
-  "version": "0.1.0-rc.5",
+  "version": "0.1.0-rc.6",
   "description": "Fine-grained reactive runtime with explicit lifecycle scopes, DOM views, and React bindings.",
   "homepage": "https://github.com/embrajs/embra#readme",
   "bugs": {
